@@ -11,7 +11,7 @@
 - **Quyết định kỹ thuật:** mobile stack và local database đã chốt: React Native + Expo, `expo-sqlite` (SQLite). Trước khi triển khai, chốt backend, giao thức API, realtime, hosting và cách build APK. Ghi quyết định trong tài liệu dự án; không để nhiều lựa chọn thay thế chưa quyết định trong task thực thi.
 - **Tài liệu và bảo mật:** cập nhật `README.md` khi thay đổi setup/build/run/test; cập nhật `AI_ASSISTANCE.md` theo yêu cầu học phần. Không commit secrets, signing credentials hoặc thông tin tài khoản thật. API key nhúng trong app không được xem là bí mật.
 - **Trạng thái giao diện:** màn hình tải dữ liệu cần thể hiện Loading, Empty, Success và Error phù hợp; lỗi có hướng khôi phục rõ ràng, không để màn hình trắng.
-- **Cấu trúc dự án:** ứng dụng React Native + Expo và cấu hình pnpm nằm trong `mobile/`; tài liệu nằm trong `docs/`, ảnh trang giới thiệu trong `assets/`, còn trang giới thiệu tại `index.html`.
+- **Cấu trúc dự án:** ứng dụng React Native + Expo và cấu hình pnpm nằm ở thư mục gốc; màn hình ứng dụng nằm trong `screens/`, tài liệu trong `docs/`, ảnh trong `assets/`, còn trang giới thiệu tại `index.html`.
 
 ## 1. Phạm vi MVP
 
@@ -62,7 +62,7 @@ Mọi thay đổi phạm vi cần nêu rõ lý do, tác động tới tiến đ�
 
 **Phụ thuộc:** Phase 0.
 
-- Dựng client React Native + Expo trong `mobile/` và backend; dùng pnpm trong thư mục ứng dụng, chạy app trên Android qua Expo Go và cấu hình môi trường triển khai độc lập.
+- Dựng client React Native + Expo ở thư mục gốc và backend; dùng pnpm từ thư mục gốc, chạy app trên Android qua Expo Go và cấu hình môi trường triển khai độc lập.
 - Cài đặt CI chạy lint, unit tests và build; không đưa secrets vào repo hoặc artifact.
 - Xác nhận các thư viện native của MVP hoạt động trong Expo Go. Nếu cần thư viện native không có sẵn trong Expo Go, chuyển sang development build và cập nhật hướng dẫn chạy.
 - Xây dựng auth/guest token tối thiểu nếu cần cho luồng đã chốt; áp dụng kiểm tra quyền ở backend cho mọi Trip.

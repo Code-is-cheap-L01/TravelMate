@@ -14,24 +14,38 @@ Nhóm bạn trẻ, học sinh, sinh viên hoặc đồng nghiệp trẻ từ 3 �
 
 TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực theo chu trình khép kín "All-in-one Contextual Loop". Ứng dụng kết nối liền mạch 3 mô-đun cốt lõi: Lịch trình cộng tác thời gian thực, Màn hình Live Trip Mode dẫn dắt 1-chạm mở trực tiếp Google Maps, và Ghi chi phí ngữ cảnh tự động điền sẵn tên địa điểm/thành viên kèm thuật toán tối ưu công nợ ròng để quyết toán nhanh
 
-## Chạy giao diện mẫu bằng Expo Go
+## Chạy ứng dụng bằng Expo Go
 
-Mã nguồn và cấu hình React Native + Expo nằm trong `mobile/`. Giao diện hiện tại là một màn hình với dữ liệu minh họa, chưa kết nối backend.
+Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Các màn hình hiện dùng dữ liệu minh họa, chưa kết nối backend.
 
 1. Cài Node.js, pnpm và ứng dụng Expo Go trên điện thoại.
-2. Tại thư mục gốc dự án, chạy `pnpm --dir mobile install`.
-3. Chạy `pnpm --dir mobile start`.
+2. Tại thư mục gốc dự án, chạy `pnpm install`.
+3. Chạy `pnpm start`.
 4. Quét mã QR hiển thị trong terminal bằng Expo Go. Điện thoại và máy tính cần cùng mạng Wi-Fi.
 
-Nút **Đã đến** để thử tương tác trong ứng dụng; **Mở bản đồ** mở điểm đến mẫu trong Google Maps.
+Ứng dụng mở luồng màn hình mẫu từ onboarding; dữ liệu chưa được lưu sau khi đóng ứng dụng.
 
 ## Cấu trúc dự án
 
 ```text
 TravelMate/
-├── mobile/       # Ứng dụng React Native + Expo và pnpm-lock.yaml
-├── assets/       # Ảnh giao diện dùng cho trang giới thiệu
+├── screens/
+│   ├── auth/       # Đăng nhập, đăng ký và xác nhận
+│   ├── onboarding/
+│   ├── home/
+│   ├── trip/       # Tổng quan chuyến đi, lịch trình và Live Trip
+│   ├── expense/    # Ghi chi phí, chia hóa đơn và quyết toán
+│   ├── profile/
+│   ├── settings/
+│   └── shared/     # Màn hình/thành phần dùng chung
+├── assets/       # Ảnh giao diện và mockup Figma
 ├── docs/         # Tài liệu sản phẩm và kế hoạch triển khai
+├── App.js        # Điểm vào ứng dụng, đọc màn hình từ screens/
+├── app.json      # Cấu hình Expo
+├── package.json
+├── pnpm-lock.yaml
 ├── index.html    # Trang giới thiệu dự án
 └── README.md
 ```
+
+Mỗi chức năng được tổ chức trong thư mục riêng dưới `screens/`; các màn hình hoặc thành phần dùng chung đặt trong `screens/shared/`. Không cần tạo `README.md` riêng cho từng chức năng; tài liệu dự án tập trung tại `README.md` ở thư mục gốc.

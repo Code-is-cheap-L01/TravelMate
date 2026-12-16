@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: travelmate-backend
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_CACHE_ENCRYPTION_KEY
+        generateValue: false
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: ENABLE_TEST_SEED
+        value: "false"

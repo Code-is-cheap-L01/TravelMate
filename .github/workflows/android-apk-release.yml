@@ -1,0 +1,101 @@
+name: Android APK Build & Release (API Level 33+)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS build profile (preview or production)'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+          - preview
+          - production
+      release_version:
+        description: 'Release tag / version (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Android APK via EAS Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify app entry & screens exist before building APK
+        run: |
+          if [ ! -d "screens" ]; then
+            echo "ERROR: Missing screens/ directory referenced by App.js. Merge mobile client screens before triggering APK build."
+            exit 1
+          fi
+
+      - name: Verify EXPO_TOKEN secret is configured
+        run: |
+          if [ -z "${EXPO_TOKEN}" ]; then
+            echo "ERROR: EXPO_TOKEN repository secret is not set. Add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build Android APK (minSdk 24, compatible with Android 13 API 33 & API 36)
+        id: eas_build
+        run: |
+          PROFILE="${{ inputs.profile || 'preview' }}"
+          BUILD_JSON=$(eas build --platform android --profile "$PROFILE" --non-interactive --wait --json)
+          APK_URL=$(node -e "const data = JSON.parse(process.argv[1]); const item = Array.isArray(data) ? data[0] : data; console.log(item?.artifacts?.buildUrl ?? '');" "$BUILD_JSON")
+          if [ -z "$APK_URL" ]; then
+            echo "ERROR: Could not extract APK artifact URL from EAS build output."
+            exit 1
+          fi
+          VERSION="${{ inputs.release_version || github.ref_name }}"
+          APK_FILE="TravelMate-${VERSION}-android-api33.apk"
+          curl -fSL "$APK_URL" -o "$APK_FILE"
+          echo "apk_file=$APK_FILE" >> "$GITHUB_OUTPUT"
+          echo "apk_url=$APK_URL" >> "$GITHUB_OUTPUT"
+          echo "release_version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: travelmate-android-apk-${{ steps.eas_build.outputs.release_version }}
+          path: ${{ steps.eas_build.outputs.apk_file }}
+          retention-days: 30
+
+      - name: Publish GitHub Release with direct APK download link
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.eas_build.outputs.apk_file }}
+          body: |
+            ## TravelMate Android Release ${{ steps.eas_build.outputs.release_version }}
+
+            - **Tương thích Android:** minSdk 24 (Android 7.0+), kiểm thử trên Android 13 (API Level 33) và Android 16 (API Level 36).
+            - **File cài đặt trực tiếp:** Tải file `.apk` đính kèm bên dưới và cài đặt trực tiếp trên thiết bị Android.
+            - **Backend API:** `${{ vars.API_BASE_URL || 'https://travelmate-backend.onrender.com/v1' }}`

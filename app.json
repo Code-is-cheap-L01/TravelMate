@@ -3,6 +3,16 @@
     "name": "TravelMate",
     "slug": "travelmate",
     "version": "1.0.0",
+    "android": { "package": "com.travelmate.live" },
+    "plugins": [
+      [
+        "expo-location",
+        { "isAndroidBackgroundLocationEnabled": true, "isAndroidForegroundServiceEnabled": false }
+      ],
+      "expo-notifications",
+      "expo-sqlite",
+      "expo-font"
+    ],
     "orientation": "portrait",
     "userInterfaceStyle": "light"
   }

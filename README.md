@@ -23,7 +23,7 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 3. Chạy `pnpm start`.
 4. Quét mã QR hiển thị trong terminal bằng Expo Go. Điện thoại và máy tính cần cùng mạng Wi-Fi.
 
-Ứng dụng mở luồng màn hình mẫu từ onboarding; dữ liệu chưa được lưu sau khi đóng ứng dụng.
+Trên nhánh `Task_4`, ứng dụng mở thẳng [Live Trip Mode](docs/live-trip.md). Tiến độ và chi phí nháp được lưu trên máy. Dùng bản cài Android riêng để kiểm thử geofencing nền. Chạy `pnpm test` và `pnpm typecheck` với Node.js 22.13+ hoặc 24. Chạy `pnpm test:web` với Chrome để kiểm tra giao diện.
 
 ## Cấu trúc dự án
 

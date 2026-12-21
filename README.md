@@ -16,31 +16,46 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 
 ## Chạy ứng dụng bằng Expo Go
 
-Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Các màn hình hiện dùng dữ liệu minh họa, chưa kết nối backend.
+Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Trang chủ tải chuyến đi minh họa từ backend; các màn hình khác hiện là UI mẫu.
 
 1. Cài Node.js, pnpm và ứng dụng Expo Go trên điện thoại.
 2. Tại thư mục gốc dự án, chạy `pnpm install`.
 3. Chạy `pnpm start`.
 4. Quét mã QR hiển thị trong terminal bằng Expo Go. Điện thoại và máy tính cần cùng mạng Wi-Fi.
 
-Ứng dụng mở luồng màn hình mẫu từ onboarding; dữ liệu chưa được lưu sau khi đóng ứng dụng.
+## Chạy backend và kiểm thử trên điện thoại
+
+Backend hiện cung cấp endpoint chỉ đọc cho chuyến đi minh họa; dữ liệu được seed vào PostgreSQL trên Neon branch dev/test và app lấy dữ liệu qua API. Endpoint demo tự tắt khi `NODE_ENV=production`.
+
+1. Cài dependencies tại thư mục gốc bằng `pnpm install`.
+2. Tạo `.env` từ `.env.example` nếu chưa có; nếu `.env` đã tồn tại, giữ nguyên và bổ sung các biến còn thiếu. Đặt `DATABASE_URL` trỏ đến Neon branch dev/test, không dùng production.
+3. Tạo schema và dữ liệu mẫu bằng `pnpm backend:migrate` rồi `pnpm backend:seed`.
+4. Mở terminal thứ nhất, chạy `pnpm start:backend`. API lắng nghe trên cổng `3001` và mạng LAN; kiểm tra `http://localhost:3001/health`.
+5. Mở terminal thứ hai, chạy `pnpm start` và quét QR bằng Expo Go trên điện thoại. Điện thoại và máy tính phải cùng mạng Wi-Fi; nếu tự nhận diện địa chỉ API không hoạt động, đặt `EXPO_PUBLIC_API_URL=http://<IPv4-máy-tính>:3001` trong `.env` rồi khởi động lại Expo.
+
+Trang chủ hiển thị trạng thái tải/lỗi và có nút thử kết nối lại. Các màn onboarding, khảo sát, hồ sơ, cài đặt và xác thực hiện là giao diện mẫu; backend xác thực và thao tác ghi chưa được triển khai.
 
 ## Cấu trúc dự án
 
 ```text
 TravelMate/
-├── screens/
-│   ├── auth/       # Đăng nhập, đăng ký và xác nhận
-│   ├── onboarding/
-│   ├── home/
-│   ├── trip/       # Tổng quan chuyến đi, lịch trình và Live Trip
-│   ├── expense/    # Ghi chi phí, chia hóa đơn và quyết toán
-│   ├── profile/
-│   ├── settings/
-│   └── shared/     # Màn hình/thành phần dùng chung
+├── src/
+│   ├── components/
+│   │   ├── home/
+│   │   ├── auth/       # Đăng nhập, đăng ký và xác nhận
+│   │   ├── logout/
+│   │   ├── onboarding/
+│   │   ├── profile/
+│   │   ├── settings/
+│   │   ├── shared/     # Thành phần dùng chung
+│   │   └── surveys/
+│   ├── constants/      # Màu sắc và cấu hình dùng chung
+│   ├── hooks/          # Hook tải dữ liệu demo
+│   └── services/       # Kết nối API
 ├── assets/       # Ảnh giao diện và mockup Figma
 ├── docs/         # Tài liệu sản phẩm và kế hoạch triển khai
-├── App.js        # Điểm vào ứng dụng, đọc màn hình từ screens/
+├── App.js        # Entry Expo, chuyển tới src/App.tsx
+├── backend/      # API Express, migration và dữ liệu mẫu
 ├── app.json      # Cấu hình Expo
 ├── package.json
 ├── pnpm-lock.yaml
@@ -48,4 +63,4 @@ TravelMate/
 └── README.md
 ```
 
-Mỗi chức năng được tổ chức trong thư mục riêng dưới `screens/`; các màn hình hoặc thành phần dùng chung đặt trong `screens/shared/`. Không cần tạo `README.md` riêng cho từng chức năng; tài liệu dự án tập trung tại `README.md` ở thư mục gốc.
+Các module được tổ chức trong thư mục riêng dưới `src/components/`; các thành phần dùng chung đặt trong `src/components/shared/`. Hằng số dùng chung và hook dùng chung được đặt lần lượt trong `src/constants/` và `src/hooks/`. Không cần tạo `README.md` riêng cho từng chức năng; tài liệu dự án tập trung tại `README.md` ở thư mục gốc.

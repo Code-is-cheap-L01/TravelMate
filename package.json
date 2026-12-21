@@ -5,13 +5,30 @@
   "packageManager": "pnpm@10.30.3",
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
-    "start": "expo start",
+    "start": "expo start --lan",
     "android": "expo start --android",
-    "ios": "expo start --ios"
+    "ios": "expo start --ios",
+    "start:backend": "tsx watch backend/src/server.ts",
+    "backend:migrate": "tsx backend/src/migrate.ts",
+    "backend:seed": "tsx backend/src/seed-demo.ts",
+    "backend:build": "tsc -p backend/tsconfig.json",
+    "backend:start": "node backend/dist/server.js"
   },
   "dependencies": {
+    "dotenv": "^18.0.10",
     "expo": "~58.1.3",
+    "expo-constants": "^58.0.16",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
   }
 }

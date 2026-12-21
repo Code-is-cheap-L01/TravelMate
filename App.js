@@ -1,5 +1,1 @@
-import TravelMateScreens from './screens/TravelMate/TravelMateScreens';
-
-export default function App() {
-  return <TravelMateScreens />;
-}
+export { default } from './src/App';

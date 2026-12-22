@@ -1,3 +1,4 @@
+import LiveTrip from "../live/LiveTrip";
 import { useState } from "react";
 import {
   Pressable,
@@ -20,6 +21,7 @@ import TripWorkspace from "./TripWorkspace";
 
 type Screen =
   | "home"
+  | "live"
   | "trip"
   | "profile"
   | "settings"
@@ -31,12 +33,13 @@ type Screen =
   | "logout";
 
 const tabs: Array<{
-  key: "home" | "trip" | "profile" | "settings";
+  key: "live" | "home" | "trip" | "profile" | "settings";
   label: string;
   icon: string;
 }> = [
   { key: "home", label: "Khám phá", icon: "⌂" },
   { key: "trip", label: "Chuyến đi", icon: "◈" },
+  { key: "live", label: "Trực tiếp", icon: "◎" },
   { key: "profile", label: "Hồ sơ", icon: "◉" },
   { key: "settings", label: "Cài đặt", icon: "⚙" },
 ];
@@ -46,6 +49,7 @@ export default function App() {
 
   const mainScreen =
     screen === "home" ||
+    screen === "live" ||
     screen === "trip" ||
     screen === "profile" ||
     screen === "settings";
@@ -61,6 +65,7 @@ export default function App() {
         {screen === "home" ? (
           <HomeScreen onOpenProfile={() => setScreen("profile")} />
         ) : null}
+        {screen === "live" ? <LiveTrip /> : null}
         {screen === "trip" ? <TripWorkspace /> : null}
         {screen === "profile" ? (
           <ProfileScreen onEdit={() => setScreen("settings")} />

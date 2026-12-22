@@ -24,7 +24,16 @@
       }
     },
     "plugins": [
-      "expo-sqlite"
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      "expo-notifications",
+      "expo-sqlite",
+      "expo-font"
     ]
   }
 }

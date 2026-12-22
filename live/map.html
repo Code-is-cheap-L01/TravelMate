@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      /* LEAFLET_CSS */
+      body {
+        margin: 0;
+      }
+      #map {
+        height: 100vh;
+        background: #edf2f7;
+      }
+      nav {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+      }
+      button,
+      #empty {
+        background: white;
+        border: 1px solid #d3d9e3;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font: 600 12px sans-serif;
+        color: #075bc4;
+        box-shadow: 0 1px 4px #14233b24;
+        cursor: pointer;
+      }
+      #retry,
+      #empty {
+        position: absolute;
+        left: 10px;
+        bottom: 24px;
+        z-index: 1000;
+      }
+      .trip-stop {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        border-radius: 50%;
+        border: 2px solid white;
+        color: white;
+        font: 700 13px sans-serif;
+        box-shadow: 0 2px 5px #11294363;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map" aria-label="Bản đồ lịch trình"></div>
+    <nav><button id="fit">Toàn tuyến</button> <button id="locate" hidden>Vị trí tôi</button></nav>
+    <button id="retry" hidden>Không tải được bản đồ · Thử lại</button>
+    <span id="empty" hidden>Chưa có tọa độ điểm dừng</span>
+    <script>
+      /* LEAFLET_JS */
+    </script>
+    <script>
+      const get = (id) => document.getElementById(id)
+      const view = L.map('map', {
+        zoomSnap: 0.25,
+        minZoom: 2,
+        maxZoom: 19,
+        scrollWheelZoom: false,
+        attributionControl: false,
+      })
+      L.control.attribution({ prefix: false }).addTo(view)
+      const layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution:
+          '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+        keepBuffer: 1,
+      }).addTo(view)
+      layer.on('tileerror', () => (get('retry').hidden = false))
+      layer.on('load', () => {
+        get('retry').hidden = ![...document.querySelectorAll('.leaflet-tile')].some(
+          (img) => img.complete && !img.naturalWidth,
+        )
+      })
+      get('retry').onclick = () => {
+        get('retry').hidden = true
+        layer.redraw()
+      }
+      const group = L.layerGroup().addTo(view)
+      let previous, dot
+      function select(id) {
+        if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(id)
+        else window.parent.postMessage({ stopId: id }, '*')
+      }
+      function draw(points, path) {
+        group.clearLayers()
+        get('empty').hidden = points.length > 0
+        get('fit').hidden = !points.length
+        if (!points.length) {
+          view.setView([16, 107], 5)
+          return
+        }
+        // Leaflet creates marker elements only once a viewport has been set.
+        const bounds = L.latLngBounds(points)
+        if (path?.length) bounds.extend(L.latLngBounds(path))
+        get('fit').onclick = () =>
+          view.fitBounds(bounds, { padding: [36, 58], maxZoom: 16, animate: false })
+        get('fit').click()
+        if (path?.length) {
+          L.polyline(path, { color: 'white', weight: 8, opacity: 0.85, interactive: false }).addTo(
+            group,
+          )
+          L.polyline(path, {
+            className: 'road-route',
+            color: '#006ffd',
+            weight: 5,
+            interactive: false,
+          }).addTo(group)
+        }
+        for (const p of points) {
+          const size = p.active ? 34 : 28
+          const marker = L.marker(p, {
+            title: p.name,
+            zIndexOffset: p.active ? 500 : 0,
+            icon: L.divIcon({ className: 'trip-stop', iconSize: [size, size] }),
+          }).addTo(group)
+          const element = marker.getElement()
+          element.textContent = String(p.position)
+          element.style.background = p.active
+            ? '#006ffd'
+            : p.status === 'completed'
+              ? '#12765f'
+              : p.status === 'skipped'
+                ? '#71727a'
+                : '#173965'
+          element.setAttribute('aria-label', 'Điểm ' + p.position + ' · ' + p.name)
+          marker.on('click', () => select(p.id))
+        }
+      }
+      window.updateTrip = ({ points, position, path }) => {
+        const key = JSON.stringify([points, path])
+        if (previous !== key) {
+          previous = key
+          draw(points, path)
+        }
+        if (dot) dot.remove()
+        get('locate').hidden = !position
+        if (position) {
+          dot = L.circleMarker(position, {
+            color: 'white',
+            weight: 3,
+            radius: 8,
+            fillOpacity: 1,
+            fillColor: '#009aff',
+            interactive: false,
+          }).addTo(view)
+          get('locate').onclick = () => view.setView(position, 16, { animate: false })
+        }
+      }
+      window.addEventListener('message', (e) => {
+        if (e.source === window.parent && e.data?.trip) window.updateTrip(e.data.trip)
+      })
+    </script>
+  </body>
+</html>

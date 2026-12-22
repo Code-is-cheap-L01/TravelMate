@@ -24,26 +24,33 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 3. Chạy `pnpm start`.
 4. Quét mã QR hiển thị trong terminal bằng Expo Go. Điện thoại và máy tính cần cùng mạng Wi-Fi.
 
-## Chạy backend và kiểm thử trên điện thoại
 
-Backend hiện cung cấp endpoint chỉ đọc cho chuyến đi minh họa; dữ liệu được seed vào PostgreSQL trên Neon branch dev/test và app lấy dữ liệu qua API. Endpoint demo tự tắt khi `NODE_ENV=production`.
+## Chạy API demo và kiểm thử trên điện thoại
 
-1. Cài dependencies tại thư mục gốc bằng `pnpm install`.
+Server demo riêng cung cấp endpoint chỉ đọc cho chuyến đi minh họa; dữ liệu được seed vào PostgreSQL trên Neon branch dev/test và app lấy dữ liệu qua API. Endpoint demo tự tắt khi `NODE_ENV=production`.
+
+1. Chạy `pnpm install` và `npm ci --prefix backend` tại thư mục gốc.
 2. Tạo `.env` từ `.env.example` nếu chưa có; nếu `.env` đã tồn tại, giữ nguyên và bổ sung các biến còn thiếu. Đặt `DATABASE_URL` trỏ đến Neon branch dev/test, không dùng production.
-3. Tạo schema và dữ liệu mẫu bằng `pnpm backend:migrate` rồi `pnpm backend:seed`.
-4. Mở terminal thứ nhất, chạy `pnpm start:backend`. API lắng nghe trên cổng `3001` và mạng LAN; kiểm tra `http://localhost:3001/health`.
+3. Tạo schema và dữ liệu mẫu bằng `pnpm demo:migrate` rồi `pnpm backend:seed`.
+4. Mở terminal thứ nhất, chạy `pnpm start:demo`. API lắng nghe trên cổng `3001` và mạng LAN; kiểm tra `http://localhost:3001/health`.
 5. Mở terminal thứ hai, chạy `pnpm start` và quét QR bằng Expo Go trên điện thoại. Điện thoại và máy tính phải cùng mạng Wi-Fi; nếu tự nhận diện địa chỉ API không hoạt động, đặt `EXPO_PUBLIC_API_URL=http://<IPv4-máy-tính>:3001` trong `.env` rồi khởi động lại Expo.
 
-Trang chủ hiển thị trạng thái tải/lỗi và có nút thử kết nối lại. Các màn onboarding, khảo sát, hồ sơ, cài đặt và xác thực hiện là giao diện mẫu; backend xác thực và thao tác ghi chưa được triển khai.
+Trang chủ hiển thị trạng thái tải/lỗi và có nút thử kết nối lại. Các màn onboarding, khảo sát, hồ sơ, cài đặt và xác thực hiện là giao diện mẫu; ứng dụng chưa kết nối các màn hình này với API xác thực của Task 2.
 
 ---
 
+
+Chọn tab **Trực tiếp** để mở [Live Trip Mode](docs/live-trip.md). Tiến độ và chi phí nháp được lưu trên máy. Dùng bản cài Android riêng để kiểm thử geofencing nền. Chạy `pnpm test` và `pnpm typecheck` với Node.js 22.13+ hoặc 24. Chạy `pnpm test:web` với Chrome để kiểm tra giao diện.
+
+
+Tab **Chuyến đi** lưu chi phí bằng SQLite. Khi để trống `EXPO_PUBLIC_API_URL`, hàng đợi sử dụng server giả lập. API demo không hỗ trợ đồng bộ. API `/v1/sync` của Task 2 cần xác thực và chưa được nối với hàng đợi này.
 
 ## Cấu trúc dự án
 
 ```text
 TravelMate/
 
+├── live/         # Bản đồ và hành trình trực tiếp
 ├── src/
 │   ├── components/
 │   │   ├── home/
@@ -69,34 +76,6 @@ TravelMate/
 ```
 
 Các module được tổ chức trong thư mục riêng dưới `src/components/`; các thành phần dùng chung đặt trong `src/components/shared/`. Hằng số dùng chung và hook dùng chung được đặt lần lượt trong `src/constants/` và `src/hooks/`. Không cần tạo `README.md` riêng cho từng chức năng; tài liệu dự án tập trung tại `README.md` ở thư mục gốc.
-
-├── .github/workflows/
-│   ├── backend-ci.yml              # CI kiểm tra secret, typecheck, build & test Backend
-│   └── android-apk-release.yml     # CI/CD build Android APK (EAS Build) & xuất bản GitHub Release
-├── backend/
-│   ├── migrations/                 # SQL migrations có version (001_initial_schema.sql, 002_backend_infra.sql)
-│   ├── src/                        # Node.js 24 LTS + TypeScript + Express + WebSocket (/v1)
-│   ├── tests/                      # Unit & PostgreSQL integration tests (Vitest + Supertest + PGlite)
-│   ├── .env.example                # Mẫu biến môi trường backend (không chứa secret thật)
-│   └── package.json
-├── screens/                        # Mã nguồn màn hình React Native (ghép từ nhánh Frontend)
-├── assets/                         # Ảnh giao diện và mockup Figma
-├── docs/
-│   ├── api_document.md             # API Contract /v1 (REST + Offline Sync + WebSocket)
-│   ├── database_schema.md          # Thiết kế schema PostgreSQL
-│   ├── backend_architecture_and_cicd.md  # Tài liệu kiến trúc Backend, CSDL & CI/CD
-│   ├── detail_document.md          # Đặc tả sản phẩm chi tiết
-│   └── plan.md                     # Kế hoạch triển khai MVP
-├── App.js                          # Điểm vào ứng dụng Expo
-├── app.json                        # Cấu hình Expo & release version Android (API 33+)
-├── eas.json                        # Cấu hình EAS Build tạo file APK độc lập
-├── render.yaml                     # Blueprint triển khai Backend trên Render
-├── index.html                      # Trang giới thiệu dự án (Landing Page)
-├── AI_ASSISTANCE.md                # Ghi nhận minh bạch việc sử dụng AI
-└── README.md
-```
-
----
 
 ## 1. Chạy, Kiểm thử & Triển khai Backend (`backend/`)
 

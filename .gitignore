@@ -1,10 +1,15 @@
 node_modules/
+
+node_modules
+live/map.generated.json
+
 .expo/
 dist/
 web-build/
 .env
 .env.*
 !.env.example
+
 !**/.env.example
 *.apk
 *.aab

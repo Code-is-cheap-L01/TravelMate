@@ -1,6 +1,7 @@
 # Tài Liệu Kỹ Thuật Task 5 — Offline-First, Ghi Chi Phí Nhanh & Quyết Toán VietQR
 
 ## 1. Mục tiêu
+
 Đảm bảo ứng dụng TravelMate vẫn hoạt động mượt mà khi đi du lịch bị mất sóng 4G, cho phép ghi nhận chi phí gắn với lịch trình trong thời gian **≤ 10 giây**, tối ưu công nợ cuối chuyến và tạo mã **VietQR động** thanh toán trực tiếp trên máy.
 
 ---
@@ -31,19 +32,22 @@ Người dùng bấm "Lưu" (kể cả khi mất sóng 4G)
 ```
 
 ### Giải thích ngắn gọn 3 khái niệm chính
+
 - **Local Database (`expo-sqlite`):** Lưu toàn bộ lịch trình, thành viên, chi phí và hàng đợi đồng bộ ngay trong bộ nhớ điện thoại. Mất mạng hay tắt app mở lại đều không mất dữ liệu.
 - **Optimistic UI:** Giao diện cập nhật **ngay lập tức** như thể đã lưu xong, không bắt người dùng chờ quay vòng loading. Sau đó hệ thống mới âm thầm đẩy lên server ở phía sau.
 - **Background Sync Queue:** Hàng đợi ghi lại mọi thao tác thay đổi chưa gửi được lên server. Có 3 cơ chế bảo vệ:
   1. **Chống trùng (Idempotency):** Mỗi thao tác có một `mutationId` riêng. Nếu mạng lag gửi lặp 2 lần, server nhận ra cùng ID và không tạo khoản chi trùng.
   2. **Exponential Backoff:** Gặp lỗi 503/mất mạng thì nghỉ tăng dần `1s → 2s → 4s → 8s → ...` (tối đa `60s`) thay vì spam liên tục làm nóng máy/tốn pin.
-  3. **Xử lý xung đột rõ ràng (409):** Nếu bị xung đột phiên bản, giữ lại bản ghi trong hàng đợi để người dùng chọn *Bỏ (giữ server)* hoặc *Áp dụng lại*, tuyệt đối không tự ghi đè làm mất dữ liệu.
+  3. **Xử lý xung đột rõ ràng (409):** Nếu bị xung đột phiên bản, giữ lại bản ghi trong hàng đợi để người dùng chọn _Bỏ (giữ server)_ hoặc _Áp dụng lại_, tuyệt đối không tự ghi đè làm mất dữ liệu.
 
 ---
 
 ## 3. Luồng ghi chi phí ngữ cảnh (≤ 10 giây)
+
 Khi người dùng bấm **`+ Ghi chi`** hoặc **`Xong & Ghi chi`** trên một hoạt động ở tab **Lịch trình**:
+
 1. Bottom Sheet tự gắn `activityId` của điểm dừng đó.
-2. Tự động **điền sẵn tên khoản chi** bằng tên địa điểm (ví dụ: *Cơm niêu Thuận Kiều*).
+2. Tự động **điền sẵn tên khoản chi** bằng tên địa điểm (ví dụ: _Cơm niêu Thuận Kiều_).
 3. Tự động **chọn mặc định toàn bộ thành viên** đang tham gia (ai vắng thì bấm 1 chạm bỏ chọn).
 4. Cung cấp nút chọn nhanh mệnh giá (`50k`, `100k`, `200k`, `500k`, `+50k`) và đồng hồ đo thời gian thực từ lúc mở popup đến lúc bấm **Lưu**.
 5. Quy tắc chia đều số nguyên VND (`splitEquallyVnd`):
@@ -55,6 +59,7 @@ Khi người dùng bấm **`+ Ghi chi`** hoặc **`Xong & Ghi chi`** trên một
 ## 4. Thuật toán quyết toán công nợ (Greedy Debt Settlement)
 
 ### Công thức số dư ròng
+
 Với mỗi thành viên $i$:
 
 $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền phần được chia}_i$$
@@ -65,6 +70,7 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
 - Thành viên đã rời nhóm (`isActive = false`) vẫn được giữ lịch sử để không làm sai lệch nợ chung.
 
 ### Cách thuật toán hoạt động
+
 1. Tách thành 2 danh sách: `creditors` (chủ nợ, dư > 0) và `debtors` (con nợ, nợ = |dư| > 0).
 2. Mỗi vòng lặp:
    - Sắp xếp `creditors` giảm dần theo số được nhận (bằng nhau thì theo `memberId` tăng dần để kết quả luôn cố định).
@@ -74,6 +80,7 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
 3. Dừng khi cả 2 danh sách rỗng.
 
 ### Ví dụ minh họa (chuyến Đà Lạt mẫu)
+
 - 4 người: An, Bình, Chi, Dũng.
 - 3 hóa đơn:
   - An trả `200.000đ` chia 4 → mỗi người chịu `50.000đ`.
@@ -93,12 +100,14 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
   3. An → Chi: `10.000đ`
 
 ### Độ phức tạp & giới hạn
+
 - Độ phức tạp: mỗi bước loại bỏ ít nhất 1 thành viên nên tối đa $N - 1$ bước. Thời gian $O(N^2 \log N)$, không gian $O(N)$ — rất nhanh với nhóm du lịch thực tế (3–20 người).
 - Ghi chú trung thực: Greedy giảm rất mạnh số giao dịch và đảm bảo ổn định, nhưng trong một vài bộ số hiếm không cam kết luôn đạt số giao dịch tối thiểu toàn cục như bài toán NP-hard tổng quát.
 
 ---
 
 ## 5. Mã VietQR động Offline (EMVCo / NAPAS 247)
+
 - Toàn bộ chuỗi QR được sinh **trực tiếp trên thiết bị** (`src/utils/vietqr.js`) và vẽ bằng ma trận QR thuần JS (`src/utils/qrMatrix.js`), **không phụ thuộc Internet hay API bên thứ ba**.
 - Cấu trúc các trường TLV chính:
   - `00`: `01` (Payload Format Indicator)
@@ -113,22 +122,45 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
 ---
 
 ## 6. Kiểm thử tự động (Automated Tests)
+
 Chạy trực tiếp bằng Node.js built-in test runner (`node --test`), không cần cài thêm Jest:
+
 ```bash
 node --test tests/*.test.js
 ```
+
 Gồm 3 bộ test:
+
 - `tests/debtSettlement.test.js`: chia tiền có dư, bất biến tổng = 0, chuỗi vòng tròn triệt tiêu, người trả không tham gia chia, thành viên rời nhóm.
 - `tests/syncQueue.test.js`: hàng đợi offline, auto flush online, idempotency chống trùng, backoff retry 503, xử lý xung đột 409, khôi phục sau restart.
 - `tests/vietqr.test.js`: vector CRC16 chuẩn `"123456789" -> "29B1"`, cấu trúc TLV VietQR, bỏ dấu tiếng Việt, kiểm tra ma trận QR.
 
 ---
 
-## 7. Danh sách ảnh chụp màn hình cần nộp (tự chụp trên Expo Go)
-1. **Tab Lịch trình** hiển thị danh sách hoạt động & trạng thái.
-2. **Popup Ghi chi phí nhanh** mở từ 1 hoạt động (thấy tên đã điền sẵn, chọn sẵn cả nhóm, đồng hồ `≤ 10s`).
-3. **Chế độ Offline** (bật nút *Tắt 4G thử*, ghi 1 khoản chi → thấy banner màu vàng *1 mục chờ gửi*).
-4. **Tab Chi phí & Nợ** thấy số dư ròng từng người và danh sách giao dịch rút gọn.
-5. **Popup Mã VietQR động** hiển thị QR, số tiền, nội dung CK và nhãn *Offline-ready*.
-6. **Tab Đồng bộ** lúc đang có bản ghi *Chờ đồng bộ / Xung đột 409* và sau khi bấm *Đồng bộ ngay* (*Đã đồng bộ*).
-7. **Ảnh chụp Terminal** chạy `node --test tests/*.test.js` pass hết các test.
+## 7. Ảnh chụp màn hình thực tế
+
+1. **Tab Lịch trình (Online)**
+   ![Tab Lịch trình online](./screenshots/01_lich_trinh_online.png)
+
+2. **Popup Ghi chi phí nhanh (≤ 10s)**
+   ![Popup Ghi chi phí nhanh](./screenshots/02_ghi_chi_nhanh.png)
+
+3. **Chế độ Offline & hàng đợi chờ gửi**
+   ![Chế độ Offline và hàng đợi](./screenshots/03_offline_hang_doi.png)
+
+4. **Tab Chi phí & Nợ (bù trừ Greedy)**
+   ![Tab Chi phí và Nợ](./screenshots/04_chi_phi_va_no.png)
+
+5. **Popup Mã VietQR động (Offline-ready)**
+   ![Popup Mã VietQR động offline](./screenshots/05_vietqr_offline.png)
+
+6. **Tab Đồng bộ**
+   - **Lỗi server 503 (Exponential Backoff Retry)**
+     ![Đồng bộ lỗi 503](./screenshots/06a_dong_bo_loi_503.png)
+   - **Xung đột phiên bản 409**
+     ![Đồng bộ xung đột 409](./screenshots/06b_dong_bo_xung_dot_409.png)
+   - **Hoàn tất đồng bộ**
+     ![Đồng bộ hoàn tất](./screenshots/06c_dong_bo_xong.png)
+
+7. **Terminal chạy automated tests (`node --test tests/*.test.js` — pass 16, fail 0)**
+   ![Unit test pass 16/16](./screenshots/07_unit_test_pass.png)

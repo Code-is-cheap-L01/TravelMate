@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool } from './db.js';
+import { pool } from './demo/db.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);

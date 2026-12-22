@@ -3,11 +3,11 @@ import { loadConfig } from '../config.js';
 import { runMigrations } from '../db/migrate.js';
 import { PgDatabase } from '../db/pg-pool.js';
 import { PgliteDatabase } from '../db/pglite-pool.js';
-import { AuthService } from '../services/auth.service.js';
-import { ExpenseService } from '../services/expense.service.js';
-import { RealtimeHub } from '../services/realtime.service.js';
-import { StopService } from '../services/stop.service.js';
-import { TripService } from '../services/trip.service.js';
+import { AuthService } from '../modules/auth/auth.service.js';
+import { ExpenseService } from '../modules/expense/expense.service.js';
+import { RealtimeHub } from '../modules/realtime/realtime.service.js';
+import { StopService } from '../modules/stop/stop.service.js';
+import { TripService } from '../modules/trip/trip.service.js';
 
 /**
  * Seeds a realistic QA/grading dataset (3 guest users, 1 Đà Lạt trip, stops, expenses, and invite).

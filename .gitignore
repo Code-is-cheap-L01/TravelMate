@@ -1,15 +1,13 @@
+# Dependencies and generated files
 node_modules/
-
-node_modules
-live/map.generated.json
-
 .expo/
 dist/
 web-build/
+src/features/live-trip/map/map.generated.json
+*.apk
+*.aab
+
+# Local configuration
 .env
 .env.*
 !.env.example
-
-!**/.env.example
-*.apk
-*.aab

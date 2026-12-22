@@ -4,7 +4,7 @@ import { createApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
 import { PgliteDatabase } from '../../src/db/pglite-pool.js';
-import type { RealtimeHub } from '../../src/services/realtime.service.js';
+import type { RealtimeHub } from '../../src/modules/realtime/realtime.service.js';
 
 export interface TestContext {
   db: PgliteDatabase;

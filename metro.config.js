@@ -13,10 +13,10 @@ const js = read(require.resolve('leaflet/dist/leaflet.js')).replace(
   /\/\/# sourceMappingURL=.*$/m,
   '',
 )
-const html = read(path.join(__dirname, 'live/map.html'))
+const html = read(path.join(__dirname, 'src/features/live-trip/map/map.html'))
   .replace('/* LEAFLET_CSS */', () => css)
   .replace('/* LEAFLET_JS */', () => js)
-const output = path.join(__dirname, 'live/map.generated.json')
+const output = path.join(__dirname, 'src/features/live-trip/map/map.generated.json')
 const content = JSON.stringify({ html })
 if (!fs.existsSync(output) || read(output) !== content) fs.writeFileSync(output, content)
 const config = getDefaultConfig(__dirname)

@@ -12,7 +12,7 @@
 - **Quyết định kỹ thuật:** TypeScript cho client và backend; React Native + Expo cho mobile; Node.js 24 LTS + Express trên Render cho API; PostgreSQL trên Neon cho server; SQLite qua `expo-sqlite` cho lưu trữ cục bộ. Dùng HTTPS REST/JSON và WSS; tiếp tục dùng pnpm cho dependencies, scripts và Neon CLI.
 - **Tài liệu và bảo mật:** cập nhật `README.md` khi thay đổi setup/build/run/test; cập nhật `AI_ASSISTANCE.md` theo yêu cầu học phần. Không commit secrets, signing credentials hoặc thông tin tài khoản thật. API key nhúng trong app không được xem là bí mật.
 - **Trạng thái giao diện:** màn hình tải dữ liệu cần thể hiện Loading, Empty, Success và Error phù hợp; lỗi có hướng khôi phục rõ ràng, không để màn hình trắng.
-- **Cấu trúc dự án:** ứng dụng React Native + Expo và cấu hình pnpm nằm ở thư mục gốc; module giao diện nằm trong `src/components/`, backend trong `backend/`, tài liệu trong `docs/`, ảnh trong `assets/`, còn trang giới thiệu tại `index.html`.
+- **Cấu trúc dự án:** ứng dụng React Native + Expo và cấu hình pnpm nằm ở thư mục gốc; module giao diện nằm trong `src/features/`, backend trong `backend/`, tài liệu trong `docs/`, ảnh trong `assets/`, còn trang giới thiệu tại `index.html`.
 
 ## 1. Phạm vi MVP
 

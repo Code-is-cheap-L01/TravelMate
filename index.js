@@ -1,3 +1,13 @@
 import { registerRootComponent } from 'expo'
-import App from './App'
+import TravelMate from './src/App'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+
+function App() {
+  return (
+    <SafeAreaProvider>
+      <TravelMate />
+    </SafeAreaProvider>
+  )
+}
+
 registerRootComponent(App)

@@ -1,4 +1,4 @@
-import LiveTrip from "../live/LiveTrip";
+import LiveTrip from "./features/live-trip/LiveTrip";
 import { useState } from "react";
 import {
   Pressable,
@@ -8,16 +8,16 @@ import {
   Text,
   View,
 } from "react-native";
-import { AuthScreen } from "./components/auth/AuthScreens";
-import { HomeScreen } from "./components/home/HomeScreen";
-import { LogoutScreen } from "./components/logout/LogoutScreen";
-import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
-import { ProfileScreen } from "./components/profile/ProfileScreen";
-import { SettingsScreen } from "./components/settings/SettingsScreen";
-import { SurveyScreen } from "./components/surveys/SurveyScreen";
-import { colors } from "./constants/theme";
+import { AuthScreen } from "./features/auth/AuthScreens";
+import { HomeScreen } from "./features/home/HomeScreen";
+import { LogoutScreen } from "./features/auth/LogoutScreen";
+import { OnboardingScreen } from "./features/onboarding/OnboardingScreen";
+import { ProfileScreen } from "./features/profile/ProfileScreen";
+import { SettingsScreen } from "./features/settings/SettingsScreen";
+import { SurveyScreen } from "./features/onboarding/SurveyScreen";
+import { colors } from "./shared/theme";
 // @ts-ignore - Component JS cua Task 5 chua co file khai bao type rieng
-import TripWorkspace from "./TripWorkspace";
+import TripWorkspace from "./features/expenses/TripWorkspace";
 
 type Screen =
   | "home"

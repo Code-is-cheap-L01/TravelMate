@@ -49,33 +49,42 @@ Tab **Chuyến đi** lưu chi phí bằng SQLite. Khi để trống `EXPO_PUBLIC
 
 ```text
 TravelMate/
-
-├── live/         # Bản đồ và hành trình trực tiếp
+├── index.js                 # Khởi động Expo và thiết lập SafeAreaProvider
 ├── src/
-│   ├── components/
-│   │   ├── home/
-│   │   ├── auth/       # Đăng nhập, đăng ký và xác nhận
-│   │   ├── logout/
-│   │   ├── onboarding/
-│   │   ├── profile/
-│   │   ├── settings/
-│   │   ├── shared/     # Thành phần dùng chung
-│   │   └── surveys/
-│   ├── constants/      # Màu sắc và cấu hình dùng chung
-│   ├── hooks/          # Hook tải dữ liệu demo
-│   └── services/       # Kết nối API
-├── assets/       # Ảnh giao diện và mockup Figma
-├── docs/         # Tài liệu sản phẩm và kế hoạch triển khai
-├── App.js        # Entry Expo, chuyển tới src/App.tsx
-├── backend/      # API Express, migration và dữ liệu mẫu
-├── app.json      # Cấu hình Expo
-├── package.json
-├── pnpm-lock.yaml
-├── index.html    # Trang giới thiệu dự án
-└── README.md
+│   ├── App.tsx              # Điều hướng giữa các màn hình
+│   ├── shared/              # Thành phần giao diện và bảng màu dùng chung
+│   └── features/
+│       ├── auth/            # Đăng nhập, đăng ký, xác nhận và đăng xuất
+│       ├── home/            # Trang chủ, hook và API đọc chuyến đi mẫu
+│       ├── onboarding/      # Giới thiệu và khảo sát
+│       ├── profile/
+│       ├── settings/
+│       ├── expenses/        # Chi phí, chia tiền, lưu trữ, đồng bộ và VietQR
+│       └── live-trip/       # Hành trình, bản đồ, GPS và thông báo
+├── tests/                   # expenses, live-trip và kiểm thử giao diện e2e
+├── backend/
+│   ├── src/
+│   │   ├── modules/         # Route và service theo nghiệp vụ
+│   │   ├── demo/            # Kết nối, schema và dữ liệu mẫu của demo-server.ts
+│   │   ├── db/              # Truy cập PostgreSQL và PGlite
+│   │   ├── middleware/
+│   │   ├── scripts/
+│   │   └── utils/
+│   ├── migrations/
+│   └── tests/
+├── assets/screenshots/
+│   ├── design/              # Thiết kế màn hình ban đầu
+│   ├── expenses/            # Chi phí, đồng bộ, VietQR và kết quả kiểm thử
+│   └── live-trip/           # Bản đồ và hành trình trực tiếp
+├── docs/
+└── index.html               # Trang giới thiệu
 ```
 
-Các module được tổ chức trong thư mục riêng dưới `src/components/`; các thành phần dùng chung đặt trong `src/components/shared/`. Hằng số dùng chung và hook dùng chung được đặt lần lượt trong `src/constants/` và `src/hooks/`. Không cần tạo `README.md` riêng cho từng chức năng; tài liệu dự án tập trung tại `README.md` ở thư mục gốc.
+Đặt màn hình, hook và mã xử lý cùng tính năng trong một thư mục con của `src/features/`. Chuyển phần được nhiều tính năng sử dụng sang `src/shared/`. Ví dụ, để sửa cách trang chủ tải chuyến đi, xem `HomeScreen.tsx`, `useDemoTrip.ts` và `api.ts` trong `src/features/home/`.
+
+### Cập nhật ảnh màn hình
+
+Chạy `pnpm screenshots` với Chrome để chụp lại 8 màn hình trong `assets/screenshots/live-trip/`. Lệnh này ghi đè bộ ảnh hiện tại. Dùng `pnpm test:web` để kiểm thử mà vẫn giữ nguyên ảnh. Các ảnh thiết kế và ảnh chi phí được quản lý thủ công.
 
 ## 1. Chạy, Kiểm thử & Triển khai Backend (`backend/`)
 

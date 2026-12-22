@@ -10,9 +10,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "App.tsx",
     "src/**/*.ts",
-    "src/**/*.tsx",
-    "live/**/*"
+    "src/**/*.tsx"
   ]
 }

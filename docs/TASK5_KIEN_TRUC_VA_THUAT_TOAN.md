@@ -108,7 +108,7 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
 
 ## 5. Mã VietQR động Offline (EMVCo / NAPAS 247)
 
-- Toàn bộ chuỗi QR được sinh **trực tiếp trên thiết bị** (`src/utils/vietqr.js`) và vẽ bằng ma trận QR thuần JS (`src/utils/qrMatrix.js`), **không phụ thuộc Internet hay API bên thứ ba**.
+- Toàn bộ chuỗi QR được sinh **trực tiếp trên thiết bị** (`src/features/expenses/vietqr/vietqr.js`) và vẽ bằng ma trận QR thuần JS (`src/features/expenses/vietqr/qrMatrix.js`), **không phụ thuộc Internet hay API bên thứ ba**.
 - Cấu trúc các trường TLV chính:
   - `00`: `01` (Payload Format Indicator)
   - `01`: `12` (Dynamic QR — kèm sẵn số tiền)
@@ -126,41 +126,41 @@ $$\text{Net Balance}_i = \text{Tổng tiền đã trả}_i - \text{Tổng tiền
 Chạy trực tiếp bằng Node.js built-in test runner (`node --test`), không cần cài thêm Jest:
 
 ```bash
-node --test tests/*.test.js
+node --test tests/expenses/*.test.js
 ```
 
 Gồm 3 bộ test:
 
-- `tests/debtSettlement.test.js`: chia tiền có dư, bất biến tổng = 0, chuỗi vòng tròn triệt tiêu, người trả không tham gia chia, thành viên rời nhóm.
-- `tests/syncQueue.test.js`: hàng đợi offline, auto flush online, idempotency chống trùng, backoff retry 503, xử lý xung đột 409, khôi phục sau restart.
-- `tests/vietqr.test.js`: vector CRC16 chuẩn `"123456789" -> "29B1"`, cấu trúc TLV VietQR, bỏ dấu tiếng Việt, kiểm tra ma trận QR.
+- `tests/expenses/debtSettlement.test.js`: chia tiền có dư, bất biến tổng = 0, chuỗi vòng tròn triệt tiêu, người trả không tham gia chia, thành viên rời nhóm.
+- `tests/expenses/syncQueue.test.js`: hàng đợi offline, auto flush online, idempotency chống trùng, backoff retry 503, xử lý xung đột 409, khôi phục sau restart.
+- `tests/expenses/vietqr.test.js`: vector CRC16 chuẩn `"123456789" -> "29B1"`, cấu trúc TLV VietQR, bỏ dấu tiếng Việt, kiểm tra ma trận QR.
 
 ---
 
 ## 7. Ảnh chụp màn hình thực tế
 
 1. **Tab Lịch trình (Online)**
-   ![Tab Lịch trình online](./screenshots/01_lich_trinh_online.png)
+   ![Tab Lịch trình online](../assets/screenshots/expenses/01_lich_trinh_online.png)
 
 2. **Popup Ghi chi phí nhanh (≤ 10s)**
-   ![Popup Ghi chi phí nhanh](./screenshots/02_ghi_chi_nhanh.png)
+   ![Popup Ghi chi phí nhanh](../assets/screenshots/expenses/02_ghi_chi_nhanh.png)
 
 3. **Chế độ Offline & hàng đợi chờ gửi**
-   ![Chế độ Offline và hàng đợi](./screenshots/03_offline_hang_doi.png)
+   ![Chế độ Offline và hàng đợi](../assets/screenshots/expenses/03_offline_hang_doi.png)
 
 4. **Tab Chi phí & Nợ (bù trừ Greedy)**
-   ![Tab Chi phí và Nợ](./screenshots/04_chi_phi_va_no.png)
+   ![Tab Chi phí và Nợ](../assets/screenshots/expenses/04_chi_phi_va_no.png)
 
 5. **Popup Mã VietQR động (Offline-ready)**
-   ![Popup Mã VietQR động offline](./screenshots/05_vietqr_offline.png)
+   ![Popup Mã VietQR động offline](../assets/screenshots/expenses/05_vietqr_offline.png)
 
 6. **Tab Đồng bộ**
    - **Lỗi server 503 (Exponential Backoff Retry)**
-     ![Đồng bộ lỗi 503](./screenshots/06a_dong_bo_loi_503.png)
+     ![Đồng bộ lỗi 503](../assets/screenshots/expenses/06a_dong_bo_loi_503.png)
    - **Xung đột phiên bản 409**
-     ![Đồng bộ xung đột 409](./screenshots/06b_dong_bo_xung_dot_409.png)
+     ![Đồng bộ xung đột 409](../assets/screenshots/expenses/06b_dong_bo_xung_dot_409.png)
    - **Hoàn tất đồng bộ**
-     ![Đồng bộ hoàn tất](./screenshots/06c_dong_bo_xong.png)
+     ![Đồng bộ hoàn tất](../assets/screenshots/expenses/06c_dong_bo_xong.png)
 
-7. **Terminal chạy automated tests (`node --test tests/*.test.js` — pass 16, fail 0)**
-   ![Unit test pass 16/16](./screenshots/07_unit_test_pass.png)
+7. **Terminal chạy automated tests (`node --test tests/expenses/*.test.js` — pass 16, fail 0)**
+   ![Unit test pass 16/16](../assets/screenshots/expenses/07_unit_test_pass.png)

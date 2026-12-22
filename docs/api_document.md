@@ -165,6 +165,10 @@ Refresh token mới vô hiệu hóa refresh token cũ. Nếu token đã rotate b
 
 ## 4. Chuyến đi và thành viên
 
+### Endpoint demo để kiểm tra kết nối
+
+Trong bản thử nghiệm giao diện, `GET /v1/demo/trip` trả dữ liệu chuyến mẫu gồm Trip, thành viên, lịch trình và chi phí để xác minh đường truyền PostgreSQL → Express → Expo Go. Endpoint chỉ đọc, không yêu cầu token và chỉ được bật khi `NODE_ENV` khác `production` (có thể tắt bằng `ENABLE_DEMO_ENDPOINT=false`); không dùng endpoint này thay cho quyền truy cập của API MVP. Seed bằng `pnpm backend:seed` trên database dev/test.
+
 ### Chuyến đi
 
 - `POST /trips` — tạo Trip; yêu cầu `Idempotency-Key`.

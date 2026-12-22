@@ -5,6 +5,24 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.codeischeap.travelmate",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#006FFD"
+      }
+    },
+    "extra": {
+      "apiBaseUrl": "https://travelmate-backend.onrender.com/v1",
+      "androidTargetPolicy": {
+        "minSdk": 24,
+        "testedApiLevels": [
+          33,
+          36
+        ],
+        "targetSdk": 36
+      }
+    },
     "plugins": [
       "expo-sqlite"
     ]

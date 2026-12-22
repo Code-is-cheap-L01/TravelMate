@@ -1,115 +1,67 @@
-import express from 'express';
-import { pool } from './db.js';
+import http from 'node:http';
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+import { runMigrations } from './db/migrate.js';
+import { PgDatabase } from './db/pg-pool.js';
+import { PgliteDatabase } from './db/pglite-pool.js';
+import type { DbPool } from './db/types.js';
 
-const app = express();
-const port = Number(process.env.PORT ?? 3001);
-const demoEnabled =
-  process.env.NODE_ENV !== 'production' &&
-  process.env.ENABLE_DEMO_ENDPOINT !== 'false';
-
-app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
-
-app.get('/health', async (_request, response) => {
-  try {
-    await pool.query('SELECT 1');
-    response.json({ status: 'ok', database: 'connected' });
-  } catch (error) {
-    console.error('Health check could not reach PostgreSQL:', error);
-    response.status(503).json({ status: 'error', database: 'unavailable' });
-  }
-});
-
-app.get('/v1/demo/trip', async (_request, response) => {
-  if (!demoEnabled) {
-    response.status(404).json({ error: 'NOT_FOUND' });
-    return;
-  }
-
-  try {
-    const tripResult = await pool.query(
-      `SELECT id, name, start_date AS "startDate", end_date AS "endDate",
-              time_zone AS "timeZone", owner_member_id AS "ownerMemberId",
-              version
-       FROM trips
-       WHERE id = $1 AND archived_at IS NULL`,
-      ['20000000-0000-4000-8000-000000000001'],
+async function createDatabase(databaseUrl: string, nodeEnv: string): Promise<DbPool> {
+  if (!databaseUrl && nodeEnv !== 'production') {
+    console.warn(
+      '[travelmate-backend] DATABASE_URL not set; starting with ephemeral in-memory PGlite for local development.'
     );
-
-    if (!tripResult.rowCount) {
-      response.status(404).json({ error: 'DEMO_TRIP_NOT_SEEDED' });
-      return;
-    }
-
-    const [membersResult, stopsResult, expensesResult] = await Promise.all([
-      pool.query(
-        `SELECT tm.id, u.display_name AS "displayName",
-                (tm.id = $2) AS "isOwner"
-         FROM trip_members tm
-         JOIN users u ON u.id = tm.user_id
-         WHERE tm.trip_id = $1 AND tm.status = 'active'
-         ORDER BY tm.id`,
-        [tripResult.rows[0].id, tripResult.rows[0].ownerMemberId],
-      ),
-      pool.query(
-        `SELECT id, name, day_number AS "dayNumber", position,
-                scheduled_at AS "scheduledAt", status, latitude, longitude
-         FROM itinerary_stops
-         WHERE trip_id = $1 AND deleted_at IS NULL
-         ORDER BY day_number, position`,
-        [tripResult.rows[0].id],
-      ),
-      pool.query(
-        `SELECT e.id, e.title, e.amount_vnd AS "amountVnd",
-                e.payer_member_id AS "payerMemberId",
-                e.occurred_at AS "occurredAt",
-                COALESCE(
-                  json_agg(json_build_object(
-                    'memberId', ea.member_id,
-                    'amountVnd', ea.amount_vnd
-                  ) ORDER BY ea.member_id)
-                    FILTER (WHERE ea.member_id IS NOT NULL),
-                  '[]'::json
-                ) AS allocations
-         FROM expenses e
-         LEFT JOIN expense_allocations ea ON ea.expense_id = e.id
-         WHERE e.trip_id = $1 AND e.deleted_at IS NULL
-         GROUP BY e.id
-         ORDER BY e.occurred_at DESC`,
-        [tripResult.rows[0].id],
-      ),
-    ]);
-
-    const expenses = expensesResult.rows.map((expense) => ({
-      ...expense,
-      amountVnd: Number(expense.amountVnd),
-      allocations: expense.allocations.map((allocation: { amountVnd: string | number }) => ({
-        ...allocation,
-        amountVnd: Number(allocation.amountVnd),
-      })),
-    }));
-
-    response.json({
-      trip: tripResult.rows[0],
-      members: membersResult.rows,
-      stops: stopsResult.rows,
-      expenses,
-    });
-  } catch (error) {
-    console.error('Could not load demo trip:', error);
-    response.status(500).json({ error: 'INTERNAL_SERVER_ERROR' });
+    return PgliteDatabase.create();
   }
-});
-
-app.listen(port, '0.0.0.0', () => {
-  console.log(`TravelMate API listening on http://0.0.0.0:${port}`);
-  console.log(`Development demo endpoint: ${demoEnabled ? 'enabled' : 'disabled'}`);
-});
-
-async function shutdown(): Promise<void> {
-  await pool.end();
-  process.exit(0);
+  if (databaseUrl.startsWith('pglite://')) {
+    const dir = databaseUrl.replace('pglite://', '');
+    return PgliteDatabase.create(dir === 'memory' || dir === '' ? undefined : dir);
+  }
+  return new PgDatabase(databaseUrl);
 }
 
-process.once('SIGINT', () => void shutdown());
-process.once('SIGTERM', () => void shutdown());
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const db = await createDatabase(config.databaseUrl, config.nodeEnv);
+
+  const migrationResult = await runMigrations(db);
+  console.info(
+    JSON.stringify({
+      level: 'info',
+      event: 'migrations_ready',
+      applied: migrationResult.applied,
+      skipped: migrationResult.skipped,
+    })
+  );
+
+  const { app, realtimeHub } = createApp({ db, config });
+  const server = http.createServer(app);
+  realtimeHub.attach(server);
+
+  server.listen(config.port, () => {
+    console.info(
+      JSON.stringify({
+        level: 'info',
+        event: 'server_started',
+        port: config.port,
+        env: config.nodeEnv,
+      })
+    );
+  });
+
+  const shutdown = async (signal: string) => {
+    console.info(JSON.stringify({ level: 'info', event: 'shutdown_started', signal }));
+    await realtimeHub.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await db.close();
+    process.exit(0);
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+}
+
+main().catch((err) => {
+  console.error('[travelmate-backend] Fatal startup error:', err instanceof Error ? err.message : err);
+  process.exit(1);
+});

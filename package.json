@@ -8,11 +8,13 @@
     "start": "expo start --lan",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "start:backend": "tsx watch backend/src/server.ts",
-    "backend:migrate": "tsx backend/src/migrate.ts",
+    "start:backend": "npm --prefix backend run dev",
+    "backend:migrate": "npm --prefix backend run migrate",
     "backend:seed": "tsx backend/src/seed-demo.ts",
-    "backend:build": "tsc -p backend/tsconfig.json",
-    "backend:start": "node backend/dist/server.js"
+    "backend:build": "npm --prefix backend run build",
+    "backend:start": "node backend/dist/server.js",
+    "start:demo": "tsx watch backend/src/demo-server.ts",
+    "backend:test": "npm --prefix backend test"
   },
   "dependencies": {
     "@react-native-community/netinfo": "12.0.1",

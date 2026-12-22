@@ -10,7 +10,9 @@
     "ios": "expo start --ios"
   },
   "dependencies": {
+    "@react-native-community/netinfo": "12.0.1",
     "expo": "~58.1.3",
+    "expo-sqlite": "~58.0.19",
     "react": "19.3.0",
     "react-native": "0.88.2"
   }

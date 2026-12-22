@@ -14,7 +14,6 @@ export function SettingsScreen({
 
   return (
     <Page>
-      <Text style={styles.title}>Cài đặt</Text>
       <Card style={styles.settingsCard}>
         <SettingRow label="Thông báo chuyến đi" detail="Nhắc lịch trình và cập nhật nhóm">
           <Switch
@@ -84,7 +83,6 @@ function SettingRow({
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 25, fontWeight: '900' },
   settingsCard: { paddingBottom: 2, paddingTop: 2 },
   row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: 12, justifyContent: 'space-between', minHeight: 67 },
   rowCopy: { flex: 1, gap: 4 },

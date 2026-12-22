@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
   Modal,
   View,
@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from "react-native";
 import { COLORS, RADIUS, SPACING } from "../../shared/theme";
-import { formatVnd, formatDurationSeconds } from "./utils/format";
+import { formatVnd } from "./utils/format";
 import { splitEquallyVnd } from "./utils/splitExpense";
 
 const QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
@@ -34,14 +34,20 @@ export default function ExpenseBottomSheet({
   const [payerId, setPayerId] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
   const [openedAtMs, setOpenedAtMs] = useState(0);
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const initialized = useRef(false);
+  const submitting = useRef(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!visible) return;
+    // Background sync refreshes members while this form is open.
+    if (!visible) {
+      initialized.current = false;
+      return;
+    }
+    if (initialized.current || !activeMembers.length) return;
+    initialized.current = true;
     const now = Date.now();
     setOpenedAtMs(now);
-    setElapsedMs(0);
     setTitle(activity ? activity.name : "");
     setAmountText("");
     setError("");
@@ -52,14 +58,6 @@ export default function ExpenseBottomSheet({
         : activeMembers[0]?.id || "",
     );
   }, [visible, activity, activeMembers, defaultPayerId]);
-
-  useEffect(() => {
-    if (!visible || !openedAtMs) return;
-    const timer = setInterval(() => {
-      setElapsedMs(Date.now() - openedAtMs);
-    }, 100);
-    return () => clearInterval(timer);
-  }, [visible, openedAtMs]);
 
   const parsedAmount = parseInt(amountText.replace(/\D/g, ""), 10) || 0;
 
@@ -96,13 +94,15 @@ export default function ExpenseBottomSheet({
     setError("");
   }
 
-  function handleSubmit() {
+  const [saving, setSaving] = useState(false);
+  async function handleSubmit() {
+    if (submitting.current) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
       setError("Vui lòng nhập tên khoản chi.");
       return;
     }
-    if (parsedAmount <= 0) {
+    if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
       setError("Vui lòng nhập số tiền lớn hơn 0đ.");
       return;
     }
@@ -118,25 +118,33 @@ export default function ExpenseBottomSheet({
     const durationMs = Date.now() - (openedAtMs || Date.now());
     const splits = splitEquallyVnd(parsedAmount, selectedIds);
 
-    onSave({
-      activityId: activity?.id || null,
-      activityName: activity?.name || "",
-      title: cleanTitle,
-      amountVnd: parsedAmount,
-      payerMemberId: payerId,
-      splits,
-      entryDurationMs: durationMs,
-    });
+    submitting.current = true;
+    setSaving(true);
+    try {
+      await onSave({
+        activityId: activity?.id || null,
+        activityName: activity?.name || "",
+        title: cleanTitle,
+        amountVnd: parsedAmount,
+        payerMemberId: payerId,
+        splits,
+        entryDurationMs: durationMs,
+      });
+    } catch {
+      setError("Không lưu được khoản chi. Vui lòng thử lại.");
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
   }
 
-  const isFast = elapsedMs <= 10000;
 
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => { if (!saving) onClose(); }}
     >
       <KeyboardAvoidingView
         style={styles.overlay}
@@ -145,7 +153,7 @@ export default function ExpenseBottomSheet({
         <TouchableOpacity
           style={styles.backdrop}
           activeOpacity={1}
-          onPress={onClose}
+          disabled={saving} onPress={onClose}
         />
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -155,7 +163,7 @@ export default function ExpenseBottomSheet({
               <Text style={styles.title}>Ghi chi phí nhanh</Text>
               {activity ? (
                 <Text style={styles.contextBadge} numberOfLines={1}>
-                  Gắn lịch trình: {activity.name} (#{activity.id})
+                  Điểm dừng: {activity.name}
                 </Text>
               ) : (
                 <Text style={styles.contextBadge}>
@@ -164,32 +172,13 @@ export default function ExpenseBottomSheet({
               )}
             </View>
 
-            <View
-              style={[
-                styles.timerBadge,
-                {
-                  backgroundColor: isFast
-                    ? COLORS.successLight
-                    : COLORS.warningLight,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.timerText,
-                  { color: isFast ? COLORS.success : COLORS.warning },
-                ]}
-              >
-                {formatDurationSeconds(elapsedMs)}
-              </Text>
-            </View>
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <Text style={styles.label}>Tên khoản chi (đã điền sẵn)</Text>
+            <Text style={styles.label}>Tên khoản chi</Text>
             <TextInput
               style={styles.input}
               value={title}
@@ -216,7 +205,7 @@ export default function ExpenseBottomSheet({
                 setError("");
               }}
               keyboardType="numeric"
-              placeholder="0"
+              placeholder="Số tiền (VND)"
               placeholderTextColor={COLORS.inkSubtle}
               autoFocus
             />
@@ -306,15 +295,16 @@ export default function ExpenseBottomSheet({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <View style={styles.footerRow}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+              <TouchableOpacity style={styles.cancelBtn} disabled={saving} onPress={onClose}>
                 <Text style={styles.cancelText}>Đóng</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.saveBtn}
+                disabled={saving}
                 onPress={handleSubmit}
                 activeOpacity={0.85}
               >
-                <Text style={styles.saveText}>Lưu ngay (Optimistic)</Text>
+                <Text style={styles.saveText}>{saving ? "Đang lưu…" : "Lưu chi phí"}</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -367,15 +357,6 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: "600",
     marginTop: 2,
-  },
-  timerBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.pill,
-  },
-  timerText: {
-    fontSize: 13,
-    fontWeight: "800",
   },
   label: {
     fontSize: 12.5,

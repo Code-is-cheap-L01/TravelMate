@@ -40,10 +40,18 @@ Trang chủ hiển thị trạng thái tải/lỗi và có nút thử kết nố
 ---
 
 
-Chọn tab **Trực tiếp** để mở [Live Trip Mode](docs/live-trip.md). Tiến độ và chi phí nháp được lưu trên máy. Dùng bản cài Android riêng để kiểm thử geofencing nền. Chạy `pnpm test` và `pnpm typecheck` với Node.js 22.13+ hoặc 24. Chạy `pnpm test:web` với Chrome để kiểm tra giao diện.
+Chọn **Chuyến đi → Mở hành trình trực tiếp** để mở [Live Trip Mode](docs/live-trip.md). Tiến độ và chi phí được lưu trên máy. Dùng bản cài Android riêng để kiểm thử geofencing nền. Chạy `pnpm test` và `pnpm typecheck` với Node.js 22.13+ hoặc 24. Chạy `pnpm test:web` với Chrome để kiểm tra giao diện.
 
 
-Tab **Chuyến đi** lưu chi phí bằng SQLite. Khi để trống `EXPO_PUBLIC_API_URL`, hàng đợi sử dụng server giả lập. API demo không hỗ trợ đồng bộ. API `/v1/sync` của Task 2 cần xác thực và chưa được nối với hàng đợi này.
+Tab **Chi phí** lưu chi phí bằng SQLite. Khi để trống `EXPO_PUBLIC_SYNC_API_URL`, hàng đợi sử dụng server giả lập. API demo không hỗ trợ đồng bộ. API `/v1/sync` của Task 2 cần xác thực và chưa được nối với hàng đợi này.
+
+### Điểm tích hợp Phase 3
+
+Màn hình Chuyến đi và Live Trip đọc cùng lịch trình từ `src/features/trips/temporaryItinerary.ts`. Khi chưa có tiến độ cục bộ, ứng dụng dùng bốn điểm mẫu ở Đà Lạt. Có thể mở hành trình mà không cần server demo.
+
+Khi triển khai Phase 3, thay bộ đọc tạm bằng nguồn dữ liệu theo tripId, cập nhật cả phần lưu tiến độ trong `live-trip/useTrip.ts` và thay màn hình chỉ xem trong `trips/TripsScreen.tsx`. Trang chủ vẫn đọc API demo. Live Trip và tab Chi phí dùng chung biểu mẫu, sổ SQLite và hàng đợi. Trước khi dùng chuyến thật, thay mã chuyến mẫu trong `useLiveExpenses.ts` bằng tripId đã xác thực và ánh xạ điểm dừng theo ID của server.
+
+Để thử mất mạng, lỗi 503, xung đột 409 hoặc đặt lại sổ mẫu, đặt `EXPO_PUBLIC_SHOW_SYNC_DEBUG=true` trong `.env` rồi khởi động lại Expo ở chế độ phát triển. Các nút này chỉ hiện khi dùng đồng bộ giả lập. `EXPO_PUBLIC_API_URL` chỉ dùng để đọc dữ liệu Trang chủ.
 
 ## Cấu trúc dự án
 

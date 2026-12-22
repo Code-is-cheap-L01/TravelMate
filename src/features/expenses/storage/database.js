@@ -66,6 +66,12 @@ export async function initDatabase() {
       is_deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS live_expense_links (
+      expense_id TEXT PRIMARY KEY REFERENCES expenses(id) ON DELETE CASCADE,
+      trip_key TEXT NOT NULL,
+      stop_id TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS expense_splits (
       expense_id TEXT NOT NULL,
       member_id TEXT NOT NULL,
@@ -273,7 +279,18 @@ function rowToQueueItem(r) {
 }
 
 // Luu khoan chi + phan chia + muc hang doi dong bo trong CUNG 1 transaction SQLite
-export async function saveExpenseWithQueue(expense, splits, queueItem) {
+export async function loadLiveExpenses(tripKey) {
+  const db = await getDb();
+  return db.getAllAsync(
+    `SELECT l.stop_id AS stopId, l.trip_key AS tripKey, e.title AS name,
+            e.amount_vnd AS amount, e.occurred_at AS createdAt
+     FROM live_expense_links l JOIN expenses e ON e.id = l.expense_id
+     WHERE l.trip_key = ? AND e.is_deleted = 0 ORDER BY e.occurred_at DESC`,
+    [tripKey],
+  );
+}
+
+export async function saveExpenseWithQueue(expense, splits, queueItem, liveStop) {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
@@ -301,6 +318,12 @@ export async function saveExpenseWithQueue(expense, splits, queueItem) {
       );
     }
 
+    if (liveStop) {
+      await db.runAsync(
+        "INSERT INTO live_expense_links (expense_id, trip_key, stop_id) VALUES (?, ?, ?)",
+        [expense.id, liveStop.tripKey, liveStop.stopId],
+      );
+    }
     await upsertQueueRow(db, queueItem);
   });
 }

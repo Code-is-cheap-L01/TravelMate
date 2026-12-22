@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../shared/theme';
 import { Button, Card, Page, SectionTitle } from '../../shared/Primitives';
 
-export function ProfileScreen({ onEdit }: { onEdit: () => void }) {
+export function ProfileScreen({ onSettings }: { onSettings: () => void }) {
   return (
     <Page>
       <Text style={styles.title}>Hồ sơ cá nhân</Text>
@@ -20,7 +20,7 @@ export function ProfileScreen({ onEdit }: { onEdit: () => void }) {
           <InfoRow label="Chuyến đi đã tham gia" value="1 chuyến" last />
         </Card>
       </View>
-      <Button label="Chỉnh sửa hồ sơ" onPress={onEdit} variant="secondary" />
+      <Button label="Cài đặt" onPress={onSettings} variant="secondary" />
       <Text style={styles.note}>Thông tin hồ sơ hiện là dữ liệu UI minh họa.</Text>
     </Page>
   );

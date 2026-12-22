@@ -1,153 +1,89 @@
-import LiveTrip from "./features/live-trip/LiveTrip";
-import { useState } from "react";
-import {
-  Pressable,
-  SafeAreaView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { AuthScreen } from "./features/auth/AuthScreens";
-import { HomeScreen } from "./features/home/HomeScreen";
-import { LogoutScreen } from "./features/auth/LogoutScreen";
-import { OnboardingScreen } from "./features/onboarding/OnboardingScreen";
-import { ProfileScreen } from "./features/profile/ProfileScreen";
-import { SettingsScreen } from "./features/settings/SettingsScreen";
-import { SurveyScreen } from "./features/onboarding/SurveyScreen";
-import { colors } from "./shared/theme";
-// @ts-ignore - Component JS cua Task 5 chua co file khai bao type rieng
-import TripWorkspace from "./features/expenses/TripWorkspace";
+import { StatusBar, Text } from 'react-native'
+import { NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { AuthScreen } from './features/auth/AuthScreens'
+import { LogoutScreen } from './features/auth/LogoutScreen'
+import { HomeScreen } from './features/home/HomeScreen'
+import { ProfileScreen } from './features/profile/ProfileScreen'
+import { SettingsScreen } from './features/settings/SettingsScreen'
+import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
+import { SurveyScreen } from './features/onboarding/SurveyScreen'
+import LiveTrip from './features/live-trip/LiveTrip'
+import { TripsScreen } from './features/trips/TripsScreen'
+import TripWorkspace from './features/expenses/TripWorkspace'
+import { colors } from './shared/theme'
 
-type Screen =
-  | "home"
-  | "live"
-  | "trip"
-  | "profile"
-  | "settings"
-  | "onboarding"
-  | "survey"
-  | "login"
-  | "signup"
-  | "confirmation"
-  | "logout";
-
-const tabs: Array<{
-  key: "live" | "home" | "trip" | "profile" | "settings";
-  label: string;
-  icon: string;
-}> = [
-  { key: "home", label: "Khám phá", icon: "⌂" },
-  { key: "trip", label: "Chuyến đi", icon: "◈" },
-  { key: "live", label: "Trực tiếp", icon: "◎" },
-  { key: "profile", label: "Hồ sơ", icon: "◉" },
-  { key: "settings", label: "Cài đặt", icon: "⚙" },
-];
-
-export default function App() {
-  const [screen, setScreen] = useState<Screen>("home");
-
-  const mainScreen =
-    screen === "home" ||
-    screen === "live" ||
-    screen === "trip" ||
-    screen === "profile" ||
-    screen === "settings";
-
-  function navigateToAuth(next: "login" | "signup" | "confirmation") {
-    setScreen(next);
-  }
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.content}>
-        {screen === "home" ? (
-          <HomeScreen onOpenProfile={() => setScreen("profile")} />
-        ) : null}
-        {screen === "live" ? <LiveTrip /> : null}
-        {screen === "trip" ? <TripWorkspace /> : null}
-        {screen === "profile" ? (
-          <ProfileScreen onEdit={() => setScreen("settings")} />
-        ) : null}
-        {screen === "settings" ? (
-          <SettingsScreen onNavigate={setScreen} />
-        ) : null}
-        {screen === "onboarding" ? (
-          <OnboardingScreen
-            onContinue={() => setScreen("survey")}
-            onSignIn={() => setScreen("login")}
-          />
-        ) : null}
-        {screen === "survey" ? (
-          <SurveyScreen onDone={() => setScreen("home")} />
-        ) : null}
-        {screen === "login" ||
-        screen === "signup" ||
-        screen === "confirmation" ? (
-          <AuthScreen
-            mode={screen}
-            onBack={() => setScreen("home")}
-            onChangeMode={navigateToAuth}
-          />
-        ) : null}
-        {screen === "logout" ? (
-          <LogoutScreen
-            onCancel={() => setScreen("settings")}
-            onConfirm={() => setScreen("onboarding")}
-          />
-        ) : null}
-      </View>
-      {mainScreen ? (
-        <View style={styles.tabBar}>
-          {tabs.map((tab) => {
-            const active = screen === tab.key;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                key={tab.key}
-                onPress={() => setScreen(tab.key)}
-                style={styles.tab}
-              >
-                <Text style={[styles.tabIcon, active && styles.tabActive]}>
-                  {tab.icon}
-                </Text>
-                <Text style={[styles.tabLabel, active && styles.tabActive]}>
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : (
-        <Pressable onPress={() => setScreen("home")} style={styles.backToHome}>
-          <Text style={styles.backText}>‹ Về trang chủ</Text>
-        </Pressable>
-      )}
-    </SafeAreaView>
-  );
+type MainTabs = { home: undefined; trips: undefined; expenses: undefined; profile: undefined }
+type Routes = {
+  main: NavigatorScreenParams<MainTabs> | undefined
+  live: undefined
+  settings: undefined
+  onboarding: undefined
+  survey: undefined
+  auth: { mode: 'login' | 'signup' | 'confirmation' }
+  logout: undefined
 }
 
-const styles = StyleSheet.create({
-  safeArea: { backgroundColor: colors.background, flex: 1 },
-  content: { flex: 1 },
-  tabBar: {
-    backgroundColor: colors.surface,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingBottom: 6,
-    paddingTop: 8,
-  },
-  tab: { alignItems: "center", flex: 1, gap: 3, paddingVertical: 3 },
-  tabIcon: { color: colors.muted, fontSize: 20 },
-  tabLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
-  tabActive: { color: colors.primary, fontWeight: "900" },
-  backToHome: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-  },
-  backText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
-});
+const Stack = createNativeStackNavigator<Routes>()
+const Tabs = createBottomTabNavigator<MainTabs>()
+const icons = { home: '⌂', trips: '◈', expenses: '₫', profile: '◉' }
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <StatusBar barStyle="dark-content" />
+      <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerBackTitle: 'Quay lại' }}>
+        <Stack.Screen name="main" options={{ headerShown: false }}>
+          {({ navigation }) => (
+            <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surface }}>
+              <Tabs.Navigator screenOptions={({ route }) => ({
+                headerShown: false,
+                tabBarActiveTintColor: colors.primary,
+                tabBarInactiveTintColor: colors.muted,
+                tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 22 }}>{icons[route.name]}</Text>,
+              })}>
+                <Tabs.Screen name="home" options={{ title: 'Trang chủ' }}>
+                  {({ navigation: tabs }) => <HomeScreen onOpenProfile={() => tabs.navigate('profile')} />}
+                </Tabs.Screen>
+                <Tabs.Screen name="trips" options={{ title: 'Chuyến đi' }}>
+                  {({ navigation: tabs }) => <TripsScreen onLive={() => navigation.navigate('live')} onExpenses={() => tabs.navigate('expenses')} />}
+                </Tabs.Screen>
+                <Tabs.Screen name="expenses" options={{ title: 'Chi phí' }} component={TripWorkspace} />
+                <Tabs.Screen name="profile" options={{ title: 'Hồ sơ' }}>
+                  {() => <ProfileScreen onSettings={() => navigation.navigate('settings')} />}
+                </Tabs.Screen>
+              </Tabs.Navigator>
+            </SafeAreaView>
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="live" options={{ headerShown: false }}>
+          {({ navigation }) => <LiveTrip onBack={navigation.goBack} onHome={() => navigation.popTo('main', { screen: 'home' })} />}
+        </Stack.Screen>
+        <Stack.Screen name="settings" options={{ title: 'Cài đặt' }}>
+          {({ navigation }) => <SettingsScreen onNavigate={next => {
+            if (next === 'login' || next === 'signup') navigation.navigate('auth', { mode: next })
+            else navigation.navigate(next)
+          }} />}
+        </Stack.Screen>
+        <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu' }}>
+          {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={() => navigation.navigate('auth', { mode: 'login' })} />}
+        </Stack.Screen>
+        <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>
+          {({ navigation }) => <SurveyScreen onDone={() => navigation.popTo('main', { screen: 'home' })} />}
+        </Stack.Screen>
+        <Stack.Screen name="auth" options={{ headerShown: false }}>
+          {({ navigation, route }) => (
+            <SafeAreaView style={{ flex: 1 }}>
+              <AuthScreen mode={route.params.mode} onBack={navigation.goBack} onChangeMode={mode => navigation.setParams({ mode })} />
+            </SafeAreaView>
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="logout" options={{ title: 'Tài khoản' }}>
+          {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={() => navigation.reset({ index: 1, routes: [{ name: 'main' }, { name: 'onboarding' }] })} />}
+        </Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>
+  )
+}

@@ -14,14 +14,11 @@ import {
   type Stop,
   type Zone,
 } from './model'
+import { readItinerary } from '../trips/temporaryItinerary'
 
-function restore(): Stop[] {
-  const raw = device.read('stops')
-  return raw ? JSON.parse(raw) : sample()
-}
 let sync = Promise.resolve()
 export function useTrip() {
-  const [stops, setStops] = useState(restore)
+  const [stops, setStops] = useState(readItinerary)
   const { current, next, target } = legs(stops)
   const [active, setActive] = useState(AppState.currentState !== 'background')
   const [refresh, recheck] = useState(0)

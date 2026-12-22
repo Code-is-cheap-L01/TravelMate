@@ -4,6 +4,7 @@ import { COLORS, RADIUS, SPACING } from "../../../shared/theme";
 
 export default function SyncQueueBanner({
   isEffectivelyOnline,
+  mockSync,
   simulateOffline,
   pendingCount,
   conflictCount,
@@ -33,7 +34,7 @@ export default function SyncQueueBanner({
       ? `Có ${conflictCount} xung đột cần xử lý`
       : pendingCount > 0
         ? `Đang có ${pendingCount} mục chờ đồng bộ`
-        : "Tất cả dữ liệu đã đồng bộ ✓";
+        : mockSync ? "Đã lưu trên thiết bị" : "Tất cả dữ liệu đã đồng bộ ✓";
 
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
@@ -45,7 +46,7 @@ export default function SyncQueueBanner({
       </View>
 
       <View style={styles.actions}>
-        <TouchableOpacity
+        {onToggleOffline && <TouchableOpacity
           style={[
             styles.chipBtn,
             simulateOffline ? styles.chipOfflineOn : styles.chipNeutral,
@@ -61,7 +62,7 @@ export default function SyncQueueBanner({
           >
             {simulateOffline ? "Bật mạng" : "Tắt 4G thử"}
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
 
         {isEffectivelyOnline && pendingCount > 0 && (
           <TouchableOpacity
@@ -70,7 +71,7 @@ export default function SyncQueueBanner({
             disabled={isSyncing}
             activeOpacity={0.75}
           >
-            <Text style={styles.syncBtnText}>Sync</Text>
+            <Text style={styles.syncBtnText}>Đồng bộ</Text>
           </TouchableOpacity>
         )}
       </View>

@@ -131,7 +131,7 @@ function createMockServerAdapter(options = {}) {
   };
 }
 
-// Adapter goi HTTP that khi nhom co backend (dung bien EXPO_PUBLIC_API_URL)
+// Adapter goi HTTP that khi nhom co backend (dung bien EXPO_PUBLIC_SYNC_API_URL)
 function createHttpServerAdapter(baseUrl, getAccessToken) {
   return {
     async pushMutation(item) {

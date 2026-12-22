@@ -1,3 +1,5 @@
+import { useFocusEffect } from "@react-navigation/native";
+import { recordExpense } from "./recordExpense";
 import React, {
   useEffect,
   useState,
@@ -11,8 +13,6 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Platform,
-  StatusBar,
   ActivityIndicator,
   Alert,
   Switch,
@@ -22,7 +22,6 @@ import { COLORS, RADIUS, SPACING } from "../../shared/theme";
 import {
   initDatabase,
   loadAllAppData,
-  saveExpenseWithQueue,
   updateActivityStatusWithQueue,
   updateMemberBankInfo,
   updateExpenseSyncStatus,
@@ -55,6 +54,7 @@ const STATUS_LABEL = {
   },
 };
 
+const mockSync = !process.env.EXPO_PUBLIC_SYNC_API_URL;
 const QUEUE_STATUS_META = {
   pending: {
     text: "Chờ đồng bộ",
@@ -67,7 +67,7 @@ const QUEUE_STATUS_META = {
     color: COLORS.primary,
   },
   synced: {
-    text: "Đã đồng bộ",
+    text: mockSync ? "Đã lưu trên máy" : "Đã đồng bộ",
     bg: COLORS.successLight,
     color: COLORS.success,
   },
@@ -84,10 +84,12 @@ const QUEUE_STATUS_META = {
   },
 };
 
+const showDebug = __DEV__ && mockSync && process.env.EXPO_PUBLIC_SHOW_SYNC_DEBUG === "true";
+
 export default function TripWorkspace() {
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState("");
-  const [activeTab, setActiveTab] = useState("itinerary"); // itinerary | expense | sync
+  const [activeTab, setActiveTab] = useState("expense"); // itinerary | expense | sync
 
   const [trip, setTrip] = useState(null);
   const [members, setMembers] = useState([]);
@@ -112,10 +114,9 @@ export default function TripWorkspace() {
   const onlineRef = useRef(isEffectivelyOnline);
   onlineRef.current = isEffectivelyOnline;
 
-  // Neu co cau hinh EXPO_PUBLIC_API_URL thi dung HTTP that, khong thi dung mock server co Idempotency
   const serverAdapterRef = useRef(null);
   if (!serverAdapterRef.current) {
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+    const apiUrl = process.env.EXPO_PUBLIC_SYNC_API_URL;
     serverAdapterRef.current = apiUrl
       ? createHttpServerAdapter(apiUrl)
       : createMockServerAdapter({ mode: "ok" });
@@ -191,23 +192,20 @@ export default function TripWorkspace() {
     [refreshFromSqlite, showToast],
   );
 
-  // Khoi tao SQLite local khi mo app
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        await initDatabase();
-        if (mounted) await refreshFromSqlite();
-      } catch (err) {
-        if (mounted) setDbError(err?.message || "Không khởi tạo được SQLite.");
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [refreshFromSqlite]);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    initDatabase().then(async () => {
+      if (!active) return;
+      await refreshFromSqlite();
+      setDbError(null);
+
+    }).catch(err => {
+      if (active) setDbError(err?.message || "Không khởi tạo được SQLite.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [refreshFromSqlite]));
 
   // Lang nghe trang thai mang that bang NetInfo
   useEffect(() => {
@@ -281,55 +279,15 @@ export default function TripWorkspace() {
     [queue],
   );
 
-  // OPTIMISTIC UI: Cap nhat giao dien + SQLite NGAY LAP TUC, day vao Sync Queue sau
   async function handleSaveExpense(payload) {
-    const nowMs = Date.now();
-    const expenseId = generateId("exp");
-    const mutationId = generateId("mut");
-
-    const newExpense = {
-      id: expenseId,
-      tripId: trip.id,
-      activityId: payload.activityId,
-      activityName: payload.activityName,
-      title: payload.title,
-      amountVnd: payload.amountVnd,
-      payerMemberId: payload.payerMemberId,
-      splits: payload.splits,
-      entryDurationMs: payload.entryDurationMs,
-      syncStatus: "pending",
-      occurredAt: new Date(nowMs).toISOString(),
-    };
-
-    const queueItem = {
-      mutationId,
-      entityType: "expense",
-      entityId: expenseId,
-      operation: "create",
-      payload: newExpense,
-      baseVersion: null,
-      status: "pending",
-      retryCount: 0,
-      nextRetryAtMs: 0,
-      lastError: null,
-      createdAtMs: nowMs,
-      updatedAtMs: nowMs,
-    };
-
-    // 1. Cap nhat UI tuc thi (Optimistic UI) & dong Bottom Sheet
+    const { newExpense, queueItem } = await recordExpense(trip.id, payload);
     setExpenseSheet({ visible: false, activity: null });
     setLastPayerId(payload.payerMemberId);
     setExpenses((prev) => [newExpense, ...prev]);
     setQueue((prev) => [queueItem, ...prev]);
 
-    const sec = formatDurationSeconds(payload.entryDurationMs);
-    const fastTag = payload.entryDurationMs <= 10000 ? "✓ ≤ 10s" : "";
-    showToast(`Đã lưu ${formatVnd(payload.amountVnd)} trong ${sec} ${fastTag}`);
+    showToast(`Đã lưu ${formatVnd(payload.amountVnd)} vào sổ chi phí.`);
 
-    // 2. Ghi xuong SQLite local ben vung
-    await saveExpenseWithQueue(newExpense, payload.splits, queueItem);
-
-    // 3. Neu dang co mang thi day nen len server
     if (onlineRef.current) {
       triggerSync({ ignoreBackoff: true, silent: true });
     }
@@ -469,15 +427,12 @@ export default function TripWorkspace() {
     );
   }
 
-  const topPad =
-    Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 6 : 12;
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.card} />
 
       {/* HEADER */}
-      <View style={[styles.header, { paddingTop: topPad }]}>
+      <View style={[styles.header, { paddingTop: 12 }]}>
         <View>
           <Text style={styles.brand}>
             Travel<Text style={{ color: COLORS.primary }}>Mate</Text>
@@ -497,11 +452,12 @@ export default function TripWorkspace() {
       {/* OFFLINE / SYNC STATUS BANNER */}
       <SyncQueueBanner
         isEffectivelyOnline={isEffectivelyOnline}
+        mockSync={mockSync}
         simulateOffline={simulateOffline}
         pendingCount={pendingCount}
         conflictCount={conflictCount}
         isSyncing={isSyncing}
-        onToggleOffline={() => setSimulateOffline((v) => !v)}
+        onToggleOffline={showDebug ? () => setSimulateOffline((v) => !v) : undefined}
         onSyncNow={() => triggerSync({ ignoreBackoff: true })}
       />
 
@@ -511,8 +467,35 @@ export default function TripWorkspace() {
         </View>
       ) : null}
 
+      {/* EXPENSE TABS */}
+      <View style={styles.tabBar}>
+        {[
+          { key: "itinerary", label: "Theo chặng" },
+          { key: "expense", label: "Chi phí & Nợ" },
+          {
+            key: "sync",
+            label: pendingCount > 0 ? `Đồng bộ (${pendingCount})` : "Đồng bộ",
+          },
+        ].map((tab) => {
+          const active = activeTab === tab.key;
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              style={styles.tabItem}
+              onPress={() => setActiveTab(tab.key)}
+            >
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                {tab.label}
+              </Text>
+              {active && <View style={styles.tabIndicator} />}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {/* MAIN CONTENT */}
       <ScrollView
+        key={activeTab}
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -727,7 +710,7 @@ export default function TripWorkspace() {
                         {st.text}
                       </Text>
                     </View>
-                    {e.entryDurationMs > 0 && (
+                    {showDebug && e.entryDurationMs > 0 && (
                       <View
                         style={[
                           styles.statusPill,
@@ -763,7 +746,10 @@ export default function TripWorkspace() {
 
         {activeTab === "sync" && (
           <View>
-            <View style={styles.card}>
+            {mockSync && (
+              <Text style={styles.activitySub}>Chế độ mẫu · Dữ liệu chỉ lưu trên thiết bị này.</Text>
+            )}
+            {showDebug && <View style={styles.card}>
               <Text style={styles.sectionCardTitle}>
                 Điều khiển demo Offline-First
               </Text>
@@ -828,17 +814,16 @@ export default function TripWorkspace() {
                   <Text style={styles.dangerOutlineText}>Reset dữ liệu</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </View>}
 
             <Text style={styles.sectionTitle}>
-              Hàng đợi đồng bộ SQLite ({queue.length} bản ghi)
+              Hàng đợi đồng bộ ({queue.length} bản ghi)
             </Text>
 
             {queue.length === 0 ? (
               <View style={styles.card}>
                 <Text style={{ color: COLORS.inkMuted, textAlign: "center" }}>
-                  Chưa có thay đổi mới trong hàng đợi. Hãy thử bật "Giả lập mất
-                  sóng 4G" rồi ghi 1 khoản chi bên tab Lịch trình!
+                  Không có thay đổi đang chờ đồng bộ.
                 </Text>
               </View>
             ) : (
@@ -849,7 +834,9 @@ export default function TripWorkspace() {
                   <View key={item.mutationId} style={styles.card}>
                     <View style={styles.cardTopRow}>
                       <Text style={styles.mutationTitle}>
-                        {item.operation.toUpperCase()} {item.entityType}
+                        {showDebug
+                          ? item.operation.toUpperCase() + " " + item.entityType
+                          : item.payload?.title || (item.entityType === "expense" ? "Khoản chi" : "Cập nhật chặng")}
                       </Text>
                       <View
                         style={[
@@ -865,11 +852,11 @@ export default function TripWorkspace() {
                       </View>
                     </View>
                     <Text style={styles.activitySub}>
-                      ID: {item.mutationId} • Thử lại: {item.retryCount} lần
+                      {showDebug ? "ID: " + item.mutationId + " • " : ""}Thử lại: {item.retryCount} lần
                     </Text>
                     {item.lastError ? (
                       <Text style={styles.queueErrorText}>
-                        {item.lastError}
+                        {showDebug ? item.lastError : "Chưa thể đồng bộ thay đổi này."}
                       </Text>
                     ) : null}
 
@@ -922,32 +909,6 @@ export default function TripWorkspace() {
           </View>
         )}
       </ScrollView>
-
-      {/* BOTTOM NAVIGATION */}
-      <View style={styles.tabBar}>
-        {[
-          { key: "itinerary", label: "Lịch trình" },
-          { key: "expense", label: "Chi phí & Nợ" },
-          {
-            key: "sync",
-            label: pendingCount > 0 ? `Đồng bộ (${pendingCount})` : "Đồng bộ",
-          },
-        ].map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={styles.tabItem}
-              onPress={() => setActiveTab(tab.key)}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-              {active && <View style={styles.tabIndicator} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
 
       {/* MODALS */}
       <ExpenseBottomSheet
@@ -1309,7 +1270,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingBottom: Platform.OS === "ios" ? 22 : 8,
+    paddingBottom: 8,
     paddingTop: 10,
   },
   tabItem: {

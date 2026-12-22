@@ -1,20 +1,20 @@
 # Live Trip Mode · Assignment 3 · Issue #21
 
-Mở tab **Trực tiếp** để chạy thử với bốn điểm mẫu ở Đà Lạt. [Hộp thoại định vị](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-8124), [bản đồ](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6971) và [lịch trình](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6698) là các frame tham chiếu. Màn hình bổ sung thẻ kế tiếp, tiến độ và thao tác Live Trip. Thanh điều hướng toàn ứng dụng thuộc phần tích hợp chung.
+Mở **Chuyến đi → Mở hành trình trực tiếp** để chạy thử với bốn điểm mẫu ở Đà Lạt. [Hộp thoại định vị](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-8124), [bản đồ](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6971) và [lịch trình](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6698) là các frame tham chiếu. Màn hình bổ sung thẻ kế tiếp, tiến độ và thao tác Live Trip. Thanh điều hướng toàn ứng dụng thuộc phần tích hợp chung.
 
 ## Chạy thử trên Android
 
 1. Dùng Node.js 24 và pnpm. Chạy `pnpm install --frozen-lockfile` rồi `pnpm start`. Mở bằng Expo Go tương thích SDK 58 để thử giao diện và GPS tiền cảnh.
 2. Để thử geofencing nền, dùng Android SDK, JDK và điện thoại đã bật USB debugging. Kiểm tra `adb devices` rồi chạy `pnpm exec expo run:android --device`. Lệnh này tạo dự án Android cục bộ. Với EAS đã được nhóm cấu hình, có thể dùng `eas build -p android --profile preview` để tạo APK. Mã gói độc lập là `com.travelmate.live`.
 3. Vào **Tổng quan** để bật **Nhắc lịch** và **Theo dõi khi chạy nền** riêng biệt. Cấp quyền vị trí chính xác trước khi chọn “Luôn cho phép” trong cài đặt Android. Tắt theo dõi nền để gỡ vùng đã đăng ký.
-4. Vào **Lịch trình** hoặc chạm số trên bản đồ để chọn chặng thủ công. **Đặt lại lịch trình mẫu** tạo lại ngày và tiến độ, giữ các bản nháp.
+4. Vào **Lịch trình** hoặc chạm số trên bản đồ để chọn chặng thủ công. **Đặt lại lịch trình mẫu** tạo lại ngày và tiến độ, giữ các khoản đã lưu trong sổ.
 
 ## Luồng dữ liệu
 
 - `src/features/live-trip/model.ts` tạo Stop theo [mục 5 của API](api_document.md), theo thứ tự position. Ngày mẫu tính theo UTC+7, sau 15 giờ lấy ngày mai để có lịch nhắc mới. Giờ trên thẻ là scheduledAt. Khoảng cách là đường thẳng từ thiết bị theo Haversine, có thể khác quãng đường thực tế. Bản đồ dùng Leaflet trong WebView Android và iframe trên web và nền đường phố © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Điểm có tọa độ hợp lệ hiển thị theo số thứ tự. Đường xanh hiển thị tuyến ô tô theo mạng lưới đường bộ. **Mở toàn tuyến trên Google Maps** gửi điểm đầu, các điểm trung gian và điểm cuối theo thứ tự lịch trình. **Chỉ đường** mở điều hướng tới từng điểm.
 - Điểm in_progress là chặng hiện tại. Điểm planned đầu tiên là chặng kế tiếp. Khi chưa có chặng hiện tại, ứng dụng theo dõi điểm kế tiếp. Chọn thủ công trả chặng đang dở về planned. Có thể bỏ qua, hoàn thành hoặc mở lại điểm đã đi. Ứng dụng chờ xác nhận trước khi đổi trạng thái.
 - **Chỉ đường** gửi tọa độ qua `google.navigation:q=lat,lng`. Nếu mở thất bại, ứng dụng thử URL Google Maps HTTPS. Điểm thiếu tọa độ vẫn cho phép thao tác thủ công. Khi không cấp quyền, người dùng vẫn xem lịch và mở Maps được.
-- Kết thúc chặng mở lời nhắc chi phí. Khi tích hợp Module 3, truyền `onExpense(stop)` cho LiveTrip. Bản độc lập lưu số tiền VND và mã điểm trong SQLite. Xem lại ở Tổng quan. Dữ liệu chưa đồng bộ lên máy chủ.
+- Khi hoàn thành chặng, chọn người trả và thành viên cùng chia trong biểu mẫu chi phí. SQLite ghi khoản chi, phần chia, liên kết điểm dừng và hàng đợi trong cùng một giao dịch. Tổng kết chỉ hiển thị chi phí của lần chạy hiện tại. Bản nháp cũ vẫn có trong tổng kết nhưng không tự động tạo công nợ.
 - Khi nối Module 1, thay nguồn mẫu và khóa lưu trong `src/features/live-trip/useTrip.ts` bằng dữ liệu theo tripId, sắp theo day và position, chuyển trạng thái qua PATCH với If-Match và Idempotency-Key. Phiên bản hiện tại chưa gọi API hay theo dõi vị trí của các thành viên khác.
 
 ## Khi kết thúc chuyến đi
@@ -53,7 +53,7 @@ Cần kết nối mạng để tải nền bản đồ. Nếu mất mạng, bấ
 ## Kiểm thử
 
 - `pnpm test` chạy 21 test cho khoảng cách, ngưỡng vùng, quyền, chuyển chặng, Maps và lịch nhắc. `pnpm typecheck` kiểm tra TypeScript.
-- `pnpm test:web` cần Chrome. Playwright chạy bản export cục bộ, lưu nháp, tải lại, chuyển chặng và mô phỏng GPS vào/ra. `pnpm exec expo export --platform android --platform web` kiểm tra bundle.
+- `pnpm test:web` cần Chrome. Playwright chạy bản export cục bộ, ghi chi phí, tải lại, chuyển chặng và mô phỏng GPS vào/ra. `pnpm exec expo export --platform android --platform web` kiểm tra bundle.
 - Cần xác minh trên Android thật hoặc giả lập. Thử từ chối hai lần, bật lại quyền từ cài đặt, tắt GPS, đổi ứng dụng, kiểm tra Maps và khởi động lại. Với điểm đầu, dùng tọa độ 11.9416, 108.4383 rồi 11.9450, 108.4383. Lặp lại khi đưa ứng dụng xuống nền. Xác minh chỉ báo một lần, kiểm tra lịch nhắc trước giờ và hủy nhắc khi bỏ qua điểm. Chụp lại bằng chức năng chụp màn hình Android. Chưa kiểm thử các bước native này.
 
 ## Ảnh chụp bản web 375 × 812
@@ -64,6 +64,6 @@ Cần kết nối mạng để tải nền bản đồ. Nếu mất mạng, bấ
 |---|---|---|
 | ![Quyền](../assets/screenshots/live-trip/permission.png) | ![Bản đồ](../assets/screenshots/live-trip/map.png) | ![Lịch trình](../assets/screenshots/live-trip/timeline.png) |
 
-| Vào vùng | Rời vùng | Ghi chi phí nháp |
+| Vào vùng | Rời vùng | Ghi chi phí |
 |---|---|---|
 | ![Đến](../assets/screenshots/live-trip/arrival.png) | ![Rời](../assets/screenshots/live-trip/exit.png) | ![Chi phí](../assets/screenshots/live-trip/expense.png) |

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Pressable,
   SafeAreaView,
@@ -6,39 +6,51 @@ import {
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { AuthScreen } from './components/auth/AuthScreens';
-import { HomeScreen } from './components/home/HomeScreen';
-import { LogoutScreen } from './components/logout/LogoutScreen';
-import { OnboardingScreen } from './components/onboarding/OnboardingScreen';
-import { ProfileScreen } from './components/profile/ProfileScreen';
-import { SettingsScreen } from './components/settings/SettingsScreen';
-import { SurveyScreen } from './components/surveys/SurveyScreen';
-import { colors } from './constants/theme';
+} from "react-native";
+import { AuthScreen } from "./components/auth/AuthScreens";
+import { HomeScreen } from "./components/home/HomeScreen";
+import { LogoutScreen } from "./components/logout/LogoutScreen";
+import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
+import { ProfileScreen } from "./components/profile/ProfileScreen";
+import { SettingsScreen } from "./components/settings/SettingsScreen";
+import { SurveyScreen } from "./components/surveys/SurveyScreen";
+import { colors } from "./constants/theme";
+// @ts-ignore - Component JS cua Task 5 chua co file khai bao type rieng
+import TripWorkspace from "./TripWorkspace";
 
 type Screen =
-  | 'home'
-  | 'profile'
-  | 'settings'
-  | 'onboarding'
-  | 'survey'
-  | 'login'
-  | 'signup'
-  | 'confirmation'
-  | 'logout';
+  | "home"
+  | "trip"
+  | "profile"
+  | "settings"
+  | "onboarding"
+  | "survey"
+  | "login"
+  | "signup"
+  | "confirmation"
+  | "logout";
 
-const tabs: Array<{ key: 'home' | 'profile' | 'settings'; label: string; icon: string }> = [
-  { key: 'home', label: 'Khám phá', icon: '⌂' },
-  { key: 'profile', label: 'Hồ sơ', icon: '◉' },
-  { key: 'settings', label: 'Cài đặt', icon: '⚙' },
+const tabs: Array<{
+  key: "home" | "trip" | "profile" | "settings";
+  label: string;
+  icon: string;
+}> = [
+  { key: "home", label: "Khám phá", icon: "⌂" },
+  { key: "trip", label: "Chuyến đi", icon: "◈" },
+  { key: "profile", label: "Hồ sơ", icon: "◉" },
+  { key: "settings", label: "Cài đặt", icon: "⚙" },
 ];
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>("home");
 
-  const mainScreen = screen === 'home' || screen === 'profile' || screen === 'settings';
+  const mainScreen =
+    screen === "home" ||
+    screen === "trip" ||
+    screen === "profile" ||
+    screen === "settings";
 
-  function navigateToAuth(next: 'login' | 'signup' | 'confirmation') {
+  function navigateToAuth(next: "login" | "signup" | "confirmation") {
     setScreen(next);
   }
 
@@ -46,35 +58,38 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.content}>
-        {screen === 'home' ? (
-          <HomeScreen onOpenProfile={() => setScreen('profile')} />
+        {screen === "home" ? (
+          <HomeScreen onOpenProfile={() => setScreen("profile")} />
         ) : null}
-        {screen === 'profile' ? (
-          <ProfileScreen onEdit={() => setScreen('settings')} />
+        {screen === "trip" ? <TripWorkspace /> : null}
+        {screen === "profile" ? (
+          <ProfileScreen onEdit={() => setScreen("settings")} />
         ) : null}
-        {screen === 'settings' ? (
+        {screen === "settings" ? (
           <SettingsScreen onNavigate={setScreen} />
         ) : null}
-        {screen === 'onboarding' ? (
+        {screen === "onboarding" ? (
           <OnboardingScreen
-            onContinue={() => setScreen('survey')}
-            onSignIn={() => setScreen('login')}
+            onContinue={() => setScreen("survey")}
+            onSignIn={() => setScreen("login")}
           />
         ) : null}
-        {screen === 'survey' ? (
-          <SurveyScreen onDone={() => setScreen('home')} />
+        {screen === "survey" ? (
+          <SurveyScreen onDone={() => setScreen("home")} />
         ) : null}
-        {screen === 'login' || screen === 'signup' || screen === 'confirmation' ? (
+        {screen === "login" ||
+        screen === "signup" ||
+        screen === "confirmation" ? (
           <AuthScreen
             mode={screen}
-            onBack={() => setScreen('home')}
+            onBack={() => setScreen("home")}
             onChangeMode={navigateToAuth}
           />
         ) : null}
-        {screen === 'logout' ? (
+        {screen === "logout" ? (
           <LogoutScreen
-            onCancel={() => setScreen('settings')}
-            onConfirm={() => setScreen('onboarding')}
+            onCancel={() => setScreen("settings")}
+            onConfirm={() => setScreen("onboarding")}
           />
         ) : null}
       </View>
@@ -89,15 +104,19 @@ export default function App() {
                 onPress={() => setScreen(tab.key)}
                 style={styles.tab}
               >
-                <Text style={[styles.tabIcon, active && styles.tabActive]}>{tab.icon}</Text>
-                <Text style={[styles.tabLabel, active && styles.tabActive]}>{tab.label}</Text>
+                <Text style={[styles.tabIcon, active && styles.tabActive]}>
+                  {tab.icon}
+                </Text>
+                <Text style={[styles.tabLabel, active && styles.tabActive]}>
+                  {tab.label}
+                </Text>
               </Pressable>
             );
           })}
         </View>
       ) : (
-        <Pressable onPress={() => setScreen('home')} style={styles.backToHome}>
-          <Text style={styles.backText}>‹  Về trang chủ</Text>
+        <Pressable onPress={() => setScreen("home")} style={styles.backToHome}>
+          <Text style={styles.backText}>‹ Về trang chủ</Text>
         </Pressable>
       )}
     </SafeAreaView>
@@ -111,15 +130,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopColor: colors.border,
     borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexDirection: "row",
+    justifyContent: "space-around",
     paddingBottom: 6,
     paddingTop: 8,
   },
-  tab: { alignItems: 'center', flex: 1, gap: 3, paddingVertical: 3 },
+  tab: { alignItems: "center", flex: 1, gap: 3, paddingVertical: 3 },
   tabIcon: { color: colors.muted, fontSize: 20 },
-  tabLabel: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  tabActive: { color: colors.primary, fontWeight: '900' },
-  backToHome: { alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 12 },
-  backText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  tabLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  tabActive: { color: colors.primary, fontWeight: "900" },
+  backToHome: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+  },
+  backText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
 });

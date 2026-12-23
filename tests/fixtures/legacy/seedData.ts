@@ -1,5 +1,5 @@
-import type { LocalTrip, LocalActivity, LocalMember, LocalExpense } from '../localModels'
-import { DEMO_TRIP_ID } from "../../trips/demoTrip.ts";
+import type { LocalTrip, LocalActivity, LocalMember, LocalExpense } from './localModels'
+import { DEMO_TRIP_ID } from "./demoTrip.ts";
 
 const SEED_TRIP: LocalTrip = {
   id: DEMO_TRIP_ID,

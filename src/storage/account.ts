@@ -10,7 +10,8 @@ export type Pending = {
   error?: string
   serverVersion?: number
 }
-export type AccountData = {
+export type Preferences = { interests?: string[]; alerts?: boolean; background?: boolean }
+export type AccountData = Preferences & {
   deviceId: string
   snapshot: Snapshot | null
   selectedId: string | null
@@ -47,6 +48,7 @@ export type LocalChange =
   | { kind: 'stop'; tripId: string; name: string; day: number }
   | { kind: 'status'; stop: Stop; status: Stop['status'] }
   | { kind: 'expense'; data: Pick<Expense, 'tripId' | 'title' | 'amountVnd' | 'payerMemberId' | 'stopId'>; memberIds: string[] }
+  | { kind: 'deleteExpense'; expense: Expense }
   | { kind: 'edit'; expense: Expense; amountVnd: number }
 
 export function pendingChange(change: LocalChange, uuid: () => string): Pending {
@@ -83,6 +85,12 @@ export function pendingChange(change: LocalChange, uuid: () => string): Pending 
       ...change.data, occurredAt: new Date().toISOString(),
       split: { mode: 'equal', memberIds: change.memberIds },
     })
+    case 'deleteExpense': return {
+      state: 'pending', label: 'Xóa · ' + change.expense.title, mutation: {
+        clientMutationId, entityType: 'expense', operation: 'delete',
+        entityId: change.expense.id, baseVersion: change.expense.version, payload: { tripId: change.expense.tripId },
+      },
+    }
     case 'edit': return {
       state: 'pending', label: change.expense.title, mutation: {
         clientMutationId, entityType: 'expense', operation: 'update',

@@ -40,7 +40,7 @@ export function LogoutScreen({
           <View style={styles.icon}><Text style={styles.iconText}>↪</Text></View>
           <Text style={styles.title}>Đăng xuất khỏi TravelMate?</Text>
           <Text style={styles.body}>
-            Sau khi đăng xuất, bạn không thể khôi phục quyền truy cập tài khoản khách này. Lịch trình và sổ chi phí mẫu vẫn còn trên thiết bị.
+            Sau khi đăng xuất, bạn không thể khôi phục quyền truy cập tài khoản khách này. Dữ liệu đã lưu trên máy chỉ thuộc phiên này.
           </Text>
           {account && <PendingWarning account={account} />}
           {failed && <Text accessibilityRole="alert" style={styles.warning}>Không xóa được phiên trên thiết bị. Vui lòng thử lại.</Text>}

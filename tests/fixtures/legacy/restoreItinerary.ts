@@ -1,4 +1,4 @@
-import type { ScheduledStop } from '../../models'
+import type { ScheduledStop } from '../../../src/models'
 import { DEMO_TRIP_ID } from './demoTrip.ts'
 
 // Previous versions only stored one local itinerary, without tripId.

@@ -16,7 +16,7 @@
     "start:demo": "tsx watch backend/src/demo-server.ts",
     "backend:test": "npm --prefix backend test",
     "web": "expo start --web",
-    "test:web": "expo export --platform web && node tests/e2e/screens.mjs",
+    "test:web": "expo export --platform web && tsx tests/e2e/auth.ts",
     "test": "node --experimental-strip-types --test tests/live-trip/live.test.mjs tests/expenses/*.test.js tests/models/*.test.mjs tests/models/*.test.cjs",
     "typecheck": "tsc --noEmit",
     "demo:migrate": "tsx backend/src/demo/migrate.ts",
@@ -24,7 +24,7 @@
     "test:map": "node --experimental-strip-types tests/live-trip/map-bridge.mjs",
     "typecheck:models": "tsc -p tests/models/tsconfig.json",
     "test:api": "tsx --test tests/api/*.test.ts",
-    "test:auth:web": "expo export --platform web && tsx tests/e2e/auth.ts"
+    "test:auth:web": "pnpm test:web"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",

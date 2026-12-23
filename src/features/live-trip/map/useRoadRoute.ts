@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import sampleRoute from './dalat-route.json'
 import { parseRoute, type RoadRoute } from './routing'
 
-// Reuse the sample route. Only changed stop coordinates need a routing request.
-const cache = new Map<string, RoadRoute>([[sampleRoute.key, sampleRoute]])
+const cache = new Map<string, RoadRoute>()
 let lastRequest = 0
 export function useRoadRoute(key?: string) {
   const [version, reload] = useState(0)

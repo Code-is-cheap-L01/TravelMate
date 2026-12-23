@@ -1,4 +1,4 @@
-import type { Trip, Member, Stop, Expense } from '../../models'
+import type { Trip, Member, Stop, Expense } from '../../../src/models'
 
 // /v1/demo/trip returns projections, not full versioned entities.
 export interface DemoTrip {

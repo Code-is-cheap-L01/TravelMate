@@ -9,8 +9,9 @@ import { TripFormModal } from './components/TripFormModal'
 import { JoinTripModal } from './components/JoinTripModal'
 import { api } from '../../api'
 import { uuid } from '../auth/storage'
+import { useAuthStore } from '../../store/authStore'
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useStore } from 'zustand'
 import { useAccount } from '../../store/AccountProvider'
 import { Button, Card, Page } from '../../shared/Primitives'
@@ -25,16 +26,15 @@ type Props = {
   openTrips: () => void
   openExpenses: () => void
   openProfile?: () => void
-  openLedger?: () => void
   openLive?: (tripId: string) => void
   code?: string
   clearCode?: () => void
-  openDemo?: () => void
 }
 
 
-export function AccountScreen({ section, openLive, code, clearCode, openProfile, openTrips, openExpenses, openDemo, openLedger }: Props) {
+export function AccountScreen({ section, openLive, code, clearCode, openProfile, openTrips, openExpenses }: Props) {
   const { engine, online, userId } = useAccount()!
+  const name = useAuthStore(state => state.session?.user.displayName)
   const data = useStore(engine.store, state => state.data)
   const [problem, setProblem] = useState('')
   const [creating, setCreating] = useState(false)
@@ -61,9 +61,14 @@ export function AccountScreen({ section, openLive, code, clearCode, openProfile,
   const planning = section === 'trips'
 
   return <Page scrollEnabled={!dragging}>
-    <PageHeading eyebrow={home ? 'TRAVELMATE' : planning ? 'LỊCH TRÌNH' : 'SỔ CHI TIÊU'}
+    <PageHeading eyebrow={home ? 'Xin chào, ' + (name ?? '') : planning ? 'LỊCH TRÌNH' : 'SỔ CHI TIÊU'}
       title={home ? 'Chuyến đi của bạn' : planning ? 'Chuyến đi' : 'Chi phí'} onProfile={openProfile} />
     <SyncPanel />
+    {home && snapshot && snapshot.trips.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: spacing.sm }}>
+      {snapshot.trips.map(t => <Button key={t.id} label={t.name} variant={t.id === trip?.id ? 'primary' : 'secondary'}
+        disabled={busy} onPress={() => void run(() => engine.select(t.id))} />)}
+    </ScrollView>}
     {planning && data && <>
       <SectionTitle title="Chuyến của tôi" action="Tạo chuyến đi" onAction={() => setCreating(true)} />
       <Button label="Nhập mã mời" variant="secondary" onPress={() => setJoining(true)} />
@@ -104,13 +109,15 @@ export function AccountScreen({ section, openLive, code, clearCode, openProfile,
         charge={stop => setSheet({ tripId: trip.id, stop })} />}
       {section === 'expenses' && <AccountExpenses key={trip.id} view={view} openTrips={openTrips} busy={busy}
         addExpense={() => setSheet({ tripId: trip.id })}
+        removeExpense={(expense, done) => void run(async () => {
+          await save({ kind: 'deleteExpense', expense })
+          done()
+        })}
         updateAmount={(expense, amountVnd, done) => void run(async () => {
           await save({ kind: 'edit', expense, amountVnd })
           done()
         })} />}
     </>}
-    {openLedger && <Button label="Sổ chi phí mẫu Đà Lạt" variant="quiet" onPress={openLedger} />}
-    {openDemo && <Button label="Xem hành trình mẫu Đà Lạt" variant="quiet" onPress={openDemo} />}
     {trip && sheet?.tripId === trip.id && <ExpenseBottomSheet visible activity={sheet.stop}
       defaultPayerId={owner?.id} members={members.map(m => ({ id: m.id, name: m.displayName, isActive: m.status === 'active' }))}
       onClose={() => setSheet(undefined)} onSave={async (input: ExpenseInput) => {

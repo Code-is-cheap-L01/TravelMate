@@ -11,6 +11,7 @@ export function OnboardingScreen({
   onSignIn: () => void;
 }) {
   const signedIn = useAuthStore(state => !!state.session);
+  const expired = useAuthStore(state => state.expired);
   return (
     <Page>
       <View style={styles.hero}>
@@ -26,11 +27,12 @@ export function OnboardingScreen({
           <View style={styles.routeDot} />
           <View style={styles.routeLine} />
           <View style={[styles.routeDot, styles.routeDotEnd]} />
-          <Text style={styles.routeLabel}>Đà Lạt</Text>
+          <Text style={styles.routeLabel}>Khởi hành</Text>
           <Text style={[styles.routeLabel, styles.routeLabelEnd]}>Cùng nhau</Text>
         </View>
       </View>
       <View style={styles.actions}>
+        {expired && <Text style={styles.caption}>Phiên khách đã hết hạn. Hãy tạo phiên mới để tiếp tục.</Text>}
         <Button label="Bắt đầu khám phá" onPress={onContinue} />
         <Button label={signedIn ? "Đổi tên hiển thị" : "Tạo tài khoản khách"} onPress={onSignIn} variant="quiet" />
       </View>

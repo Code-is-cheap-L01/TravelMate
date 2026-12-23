@@ -1,7 +1,15 @@
+import { getTodayDateOnly } from '../features/trips/itineraryValidation.ts'
+import type { Trip } from '../models'
 import type { syncApi } from '../api/sync'
 import { ApiError } from '../api/client.ts'
-import { pendingChange, type AccountData, type accountRepository, type LocalChange, type Pending } from './account.ts'
+import { pendingChange, type AccountData, type Preferences, type accountRepository, type LocalChange, type Pending } from './account.ts'
 import { createStore } from 'zustand/vanilla'
+
+export function preferredTripId(trips: Pick<Trip, 'id' | 'startDate' | 'endDate'>[], today = getTodayDateOnly()) {
+  const upcoming = trips.filter(t => t.endDate >= today)
+  if (upcoming.length) return upcoming.sort((a, b) => a.startDate.localeCompare(b.startDate))[0].id
+  return [...trips].sort((a, b) => b.endDate.localeCompare(a.endDate))[0]?.id ?? null
+}
 
 interface State {
   data: AccountData | null
@@ -38,12 +46,17 @@ export function createAccountSync(
     return next
   }
 
-  async function load() {
+  async function load(interests?: string[]) {
     try {
       const data = await repository.read() ?? {
         deviceId: uuid(), snapshot: null, selectedId: null, outbox: [], syncedAt: null,
       }
       check()
+      if (interests?.length && !data.interests) {
+        data.interests = interests
+        await repository.write(data)
+        check()
+      }
       store.setState({ data, error: null })
     } catch {
       if (active()) store.setState({ error: 'Không mở được SQLite. Hãy thử lại.' })
@@ -92,7 +105,7 @@ export function createAccountSync(
       const created = batch.find(row => row.mutation.entityType === 'trip' && row.mutation.operation === 'create' &&
         snapshot.trips.some(t => t.id === row.mutation.entityId))
       const selectedId = created?.mutation.entityId ??
-        (snapshot.trips.some(t => t.id === latest.selectedId) ? latest.selectedId : snapshot.trips[0]?.id ?? null)
+        (snapshot.trips.some(t => t.id === latest.selectedId) ? latest.selectedId : preferredTripId(snapshot.trips))
       return { ...latest, snapshot, outbox, selectedId, syncedAt: Date.now() }
     })
   }
@@ -128,6 +141,7 @@ export function createAccountSync(
 
   return {
     store, load, sync, refreshSnapshot,
+    preferences: (prefs: Preferences) => commit(data => ({ ...data, ...prefs })),
     select: (selectedId: string) => commit(data => ({ ...data, selectedId })),
     enqueue: (change: LocalChange) => commit(data => {
       const row = pendingChange(change, uuid)

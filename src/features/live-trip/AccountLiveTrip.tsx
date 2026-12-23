@@ -15,7 +15,7 @@ export function AccountLiveTrip({ tripId, onHome, onBack }: Props) {
   const { engine, userId, online } = useAccount()!
   const data = useStore(engine.store, state => state.data)
   const view = useMemo(() => accountView(data, userId), [data, userId])
-  const { trip, stops, owner, members, expenses, pendingExpenses, localPayload } = view
+  const { trip, stops, owner, members, ledger } = view
   if (trip?.id !== tripId || !owner || !stops.length) {
     return <SafeAreaView><Page>
       <Text>Chuyến đi không còn khả dụng hoặc chưa có điểm dừng.</Text>
@@ -28,17 +28,10 @@ export function AccountLiveTrip({ tripId, onHome, onBack }: Props) {
     if (online) void engine.sync()
   }
 
-  const entries: Draft[] = expenses.flatMap(e => e.stopId ? [{
-    stopId: e.stopId, name: e.title, amount: Number(localPayload(e.id)?.amountVnd ?? e.amountVnd),
+  const entries: Draft[] = ledger.flatMap(e => e.stopId ? [{
+    stopId: e.stopId, name: e.title, amount: e.amountVnd,
     createdAt: e.occurredAt, tripKey: stops[0].createdAt,
   }] : [])
-  for (const row of pendingExpenses) {
-    const payload = row.mutation.payload
-    if (typeof payload?.stopId === 'string') entries.push({
-      stopId: payload.stopId, name: row.label, amount: Number(payload.amountVnd),
-      createdAt: String(payload.occurredAt), tripKey: stops[0].createdAt,
-    })
-  }
   return <LiveContent onHome={onHome} onBack={onBack} trip={trip} payerId={owner.id}
     source={{ stops, change: async (stop, status) => {
       if (status === 'in_progress' && stops.some(s => s.id !== stop.id && s.status === 'in_progress')) {
@@ -46,8 +39,7 @@ export function AccountLiveTrip({ tripId, onHome, onBack }: Props) {
       }
       await save({ kind: 'status', stop, status })
     } }}
-    ledger={{ entries, members: members.map(m => ({ id: m.id, name: m.displayName, isActive: m.status === 'active' })) }}
-    retry={() => void engine.refreshSnapshot()}
+    ledger={{ entries, total: view.total, members: members.map(m => ({ id: m.id, name: m.displayName, isActive: m.status === 'active' })) }}
     save={(stop, input) => save({ kind: 'expense', data: {
       tripId, stopId: stop.id, title: input.title, amountVnd: input.amountVnd, payerMemberId: input.payerMemberId,
     }, memberIds: input.splits.map(split => split.memberId) })} />

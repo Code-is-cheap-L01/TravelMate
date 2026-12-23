@@ -1,3 +1,4 @@
+import { useReminders } from '../features/settings/useReminders'
 import { TripRealtimeClient } from '../api/realtime'
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
 import { AppState } from 'react-native'
@@ -11,12 +12,12 @@ import { createAccountSync } from '../storage/sync'
 import { useAuthStore } from './authStore'
 
 type Engine = ReturnType<typeof createAccountSync>
-const Context = createContext<{ engine: Engine; online: boolean; realtime: boolean; userId: string } | null>(null)
+const Context = createContext<{ engine: Engine; reminders: ReturnType<typeof useReminders>; online: boolean; realtime: boolean; userId: string } | null>(null)
 export const useAccount = () => useContext(Context)
 
 let connection: ReturnType<typeof openDatabaseAsync> | undefined
 
-export function AccountProvider({ children }: PropsWithChildren) {
+export function AccountProvider({ children, interests }: PropsWithChildren<{ interests?: string[] }>) {
   const userId = useAuthStore(s => s.session?.user.id)
   const [online, setOnline] = useState(false)
   const engine = useMemo(() => {
@@ -32,6 +33,7 @@ export function AccountProvider({ children }: PropsWithChildren) {
       write: async data => (await connect()).write(data),
     }, api.sync, uuid, () => !!userId && useAuthStore.getState().session?.user.id === userId)
   }, [userId])
+  const reminders = useReminders(engine, userId)
   const [realtime, setRealtime] = useState(false)
   const tripId = useStore(engine.store, s => s.data?.selectedId)
   useEffect(() => {
@@ -57,7 +59,7 @@ export function AccountProvider({ children }: PropsWithChildren) {
   const pending = useStore(engine.store, s => s.data?.outbox.some(row => row.state === 'pending'))
   useEffect(() => {
     if (!userId) return
-    void engine.load()
+    void engine.load(interests)
     return NetInfo.addEventListener(info => setOnline(info.isConnected === true && info.isInternetReachable !== false))
   }, [engine, userId])
   useEffect(() => {
@@ -74,5 +76,5 @@ export function AccountProvider({ children }: PropsWithChildren) {
     }, pending ? 5000 : 60000)
     return () => { clearInterval(timer); listener.remove() }
   }, [online, ready, engine, pending])
-  return <Context.Provider value={userId ? { engine, online, realtime, userId } : null}>{children}</Context.Provider>
+  return <Context.Provider value={userId ? { engine, online, realtime, reminders, userId } : null}>{children}</Context.Provider>
 }

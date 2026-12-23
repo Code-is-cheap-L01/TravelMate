@@ -11,7 +11,5 @@ function v1(configured: string | undefined, port: number) {
 }
 
 export const apiBaseUrl = v1(process.env.EXPO_PUBLIC_API_BASE_URL, 3000)
-export const demoBaseUrl = v1(process.env.EXPO_PUBLIC_API_URL, 3001)
-export const demoRequest = createClient(demoBaseUrl)
 export const sessions = createSessionManager(apiBaseUrl, sessionStorage(apiBaseUrl), uuid)
 export const api = apiFromClient(sessions.request)

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { sample } from '../../src/features/live-trip/model.ts'
+import { sample } from '../fixtures/legacy/itinerary.ts'
 
 // Exercise the same HTML and message interface used by Android, without Expo DOM.
 const { html } = JSON.parse(await readFile('src/features/live-trip/map/map.generated.json', 'utf8'))

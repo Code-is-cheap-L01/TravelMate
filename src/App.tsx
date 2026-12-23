@@ -1,3 +1,4 @@
+import { saveBank } from './features/expenses/vietqr/bankStorage'
 import { AccountLiveTrip } from './features/live-trip/AccountLiveTrip'
 import { validateInviteCodeInput } from './features/trips/itineraryValidation'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -18,21 +19,16 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthScreen } from './features/auth/AuthScreens'
 import { LogoutScreen } from './features/auth/LogoutScreen'
-import { HomeScreen } from './features/home/HomeScreen'
 import { ProfileScreen } from './features/profile/ProfileScreen'
 import { SettingsScreen } from './features/settings/SettingsScreen'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { SurveyScreen } from './features/onboarding/SurveyScreen'
-import LiveTrip from './features/live-trip/LiveTrip'
-import { TripsScreen } from './features/trips/TripsScreen'
-import TripWorkspace from './features/expenses/TripWorkspace'
 import { colors, typography, fonts } from './shared/theme'
 
 type MainTabs = { home: undefined; trips: undefined; expenses: undefined; profile: undefined }
 type Routes = {
   main: NavigatorScreenParams<MainTabs> | undefined
-  live: { tripId: string } | undefined
-  demoLedger: undefined
+  live: { tripId: string }
   settings: undefined
   onboarding: undefined
   survey: undefined
@@ -47,6 +43,7 @@ const icons = { home: 'home-outline', trips: 'map-outline', expenses: 'wallet-ou
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
   const navigationRef = useNavigationContainerRef<Routes>()
+  const [interests, setInterests] = useState<string[]>()
   const [invite, setInvite] = useState<string>()
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -60,6 +57,7 @@ export default function App() {
     return () => listener.remove()
   }, [])
   const accountId = useAuthStore(state => state.session?.user.id)
+  useEffect(() => { if (accountId) setInterests(undefined) }, [accountId])
   useEffect(() => {
     if (!ready || !invite) return
     if (accountId) navigationRef.navigate('main', { screen: 'trips' })
@@ -88,15 +86,16 @@ export default function App() {
     </SafeAreaView>
   )
   return (
-    <AccountProvider>
-    <NavigationContainer ref={navigationRef} onReady={() => setReady(true)}>
+    <AccountProvider interests={interests}>
+    <NavigationContainer key={accountId ?? "welcome"} ref={navigationRef} onReady={() => setReady(true)}>
       <StatusBar barStyle="dark-content" />
-      <Stack.Navigator screenOptions={{
+      <Stack.Navigator initialRouteName={accountId ? "main" : "onboarding"} screenOptions={{
         headerTintColor: colors.primary,
         headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
         contentStyle: { backgroundColor: colors.background },
         headerBackTitle: 'Quay lại',
       }}>
+        {accountId && <>
         <Stack.Screen name="main" options={{ headerShown: false }}>
           {({ navigation }) => (
             <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surface }}>
@@ -110,20 +109,14 @@ export default function App() {
                 tabBarIcon: ({ color }) => <Ionicons name={icons[route.name]} color={color} size={20} />,
               })}>
                 <Tabs.Screen name="home" options={{ title: 'Trang chủ' }}>
-                  {({ navigation: tabs }) => accountId
-                    ? <AccountScreen key={accountId} section="home" openProfile={() => tabs.navigate('profile')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
-                    : <HomeScreen openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} onOpenProfile={() => tabs.navigate('profile')} />}
+                  {({ navigation: tabs }) => <AccountScreen key={accountId} section="home" openProfile={() => tabs.navigate('profile')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="trips" options={{ title: 'Chuyến đi' }}>
-                  {({ navigation: tabs }) => accountId
-                    ? <AccountScreen key={accountId} section="trips" code={invite} clearCode={() => setInvite(undefined)}
-                        openLive={tripId => navigation.navigate('live', { tripId })} openDemo={() => navigation.navigate('live')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
-                    : <TripsScreen onLive={() => navigation.navigate('live')} onExpenses={() => tabs.navigate('expenses')} />}
+                  {({ navigation: tabs }) => <AccountScreen key={accountId} section="trips" code={invite} clearCode={() => setInvite(undefined)}
+                        openLive={tripId => navigation.navigate('live', { tripId })} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="expenses" options={{ title: 'Chi phí' }} >
-                  {({ navigation: tabs }) => accountId
-                    ? <AccountScreen key={accountId} section="expenses" openLedger={() => navigation.navigate('demoLedger')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
-                    : <TripWorkspace />}
+                  {({ navigation: tabs }) => <AccountScreen key={accountId} section="expenses" openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="profile" options={{ title: 'Hồ sơ' }}>
                   {() => <ProfileScreen onAccount={() => navigation.navigate('auth')} onSettings={() => navigation.navigate('settings')} />}
@@ -132,31 +125,30 @@ export default function App() {
             </SafeAreaView>
           )}
         </Stack.Screen>
-        <Stack.Screen name="demoLedger" component={TripWorkspace} options={{ title: 'Sổ chi phí mẫu' }} />
         <Stack.Screen name="live" options={{ headerShown: false }}>
-          {({ navigation, route }) => route.params?.tripId
-            ? accountId ? <AccountLiveTrip tripId={route.params.tripId} onBack={navigation.goBack}
-              onHome={() => navigation.popTo('main', { screen: 'home' })} />
-              : <Button label="Quay lại" onPress={navigation.goBack} />
-            : <LiveTrip onBack={navigation.goBack} onHome={() => navigation.popTo('main', { screen: 'home' })} />}
+          {({ navigation, route }) => <AccountLiveTrip tripId={route.params.tripId} onBack={navigation.goBack}
+            onHome={() => navigation.popTo('main', { screen: 'home' })} />}
+        </Stack.Screen>
+        <Stack.Screen name="logout" options={{ title: 'Tài khoản' }}>
+          {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={async () => {
+            setInterests(undefined)
+            setInvite(undefined)
+            await saveBank(accountId)
+            await sessions.logout()
+          }} />}
         </Stack.Screen>
         <Stack.Screen name="settings" options={{ title: 'Cài đặt' }}>
           {({ navigation }) => <SettingsScreen onNavigate={next => navigation.navigate(next)} />}
         </Stack.Screen>
+        </>}
         <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu' }}>
           {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={() => navigation.navigate('auth')} />}
         </Stack.Screen>
         <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>
-          {({ navigation }) => <SurveyScreen onDone={() => navigation.popTo('main', { screen: 'home' })} />}
+          {({ navigation }) => <SurveyScreen onDone={choices => { if (accountId) navigation.goBack(); else { setInterests(choices); navigation.navigate('auth') } }} />}
         </Stack.Screen>
         <Stack.Screen name="auth" options={{ title: 'Tài khoản khách' }}>
-          {({ navigation }) => <AuthScreen onDone={() => navigation.popTo('main', { screen: invite ? 'trips' : 'profile' })} />}
-        </Stack.Screen>
-        <Stack.Screen name="logout" options={{ title: 'Tài khoản' }}>
-          {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={async () => {
-            await sessions.logout()
-            navigation.reset({ index: 0, routes: [{ name: 'main' }] })
-          }} />}
+          {({ navigation }) => <AuthScreen onDone={() => { if (accountId) navigation.goBack() }} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

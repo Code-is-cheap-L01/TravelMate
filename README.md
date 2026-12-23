@@ -17,31 +17,17 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 
 ## Chạy ứng dụng bằng Expo Go
 
-Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Ứng dụng hỗ trợ chuyến đi theo tài khoản và bản mẫu Đà Lạt trên máy.
+Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Trang chủ, lịch trình, Live Trip và chi phí dùng chung chuyến đi theo tài khoản.
 
 1. Cài Node.js, pnpm và ứng dụng Expo Go trên điện thoại.
 2. Tại thư mục gốc dự án, chạy `pnpm install`.
-3. Chạy `pnpm start`.
+3. Cấu hình và khởi động backend theo hướng dẫn bên dưới, sau đó chạy `pnpm start` trong terminal khác.
 4. Quét mã QR hiển thị trong terminal bằng Expo Go. Điện thoại và máy tính cần cùng mạng Wi-Fi.
 
 
-## Chạy API demo và kiểm thử trên điện thoại
+## Kết nối ứng dụng với backend
 
-Server demo riêng cung cấp endpoint chỉ đọc cho chuyến đi minh họa; dữ liệu được seed vào PostgreSQL trên Neon branch dev/test và app lấy dữ liệu qua API. Endpoint demo tự tắt khi `NODE_ENV=production`.
-
-1. Chạy `pnpm install` và `npm ci --prefix backend` tại thư mục gốc.
-2. Tạo `.env` từ `.env.example` nếu chưa có; nếu `.env` đã tồn tại, giữ nguyên và bổ sung các biến còn thiếu. Đặt `DATABASE_URL` trỏ đến Neon branch dev/test, không dùng production.
-3. Tạo schema và dữ liệu mẫu bằng `pnpm demo:migrate` rồi `pnpm backend:seed`.
-4. Mở terminal thứ nhất, chạy `pnpm start:demo`. API lắng nghe trên cổng `3001` và mạng LAN; kiểm tra `http://localhost:3001/health`.
-5. Mở terminal thứ hai, chạy `pnpm start` và quét QR bằng Expo Go trên điện thoại. Điện thoại và máy tính phải cùng mạng Wi-Fi; nếu tự nhận diện địa chỉ API không hoạt động, đặt `EXPO_PUBLIC_API_URL=http://<IPv4-máy-tính>:3001` trong `.env` rồi khởi động lại Expo.
-
-Trang chủ hiển thị trạng thái tải/lỗi và có nút thử kết nối lại. Luồng tài khoản khách sử dụng backend chính ở cổng 3000. Dữ liệu chuyến đi mẫu không thuộc tài khoản vừa tạo.
-
----
-
-
-Chọn **Chuyến đi → Mở hành trình trực tiếp** để mở [Live Trip Mode](docs/live-trip.md). Tiến độ và chi phí được lưu trên máy. Dùng bản cài Android riêng để kiểm thử geofencing nền. Chạy `pnpm test` và `pnpm typecheck` với Node.js 22.13+ hoặc 24. Chạy `pnpm test:web` với Chrome để kiểm tra giao diện.
-
+Cài phụ thuộc bằng `npm ci --prefix backend`. Để giữ dữ liệu cục bộ sau khi dừng máy chủ, đặt `DATABASE_URL=pglite://.local/travelmate` trong `backend/.env`. Chạy `pnpm start:backend`. Mặc định ứng dụng kết nối với máy chạy Expo qua cổng 3000. Có thể đặt `EXPO_PUBLIC_API_BASE_URL=http://192.168.1.10:3000/v1` trong `.env` ở thư mục gốc, thay địa chỉ ví dụ bằng IP LAN của máy chạy backend và khởi động lại Expo. Dùng HTTPS khi triển khai.
 
 ### Đồng bộ ngoại tuyến cho tài khoản khách
 
@@ -51,22 +37,14 @@ Sau khi tạo tài khoản khách, mở **Chuyến đi → Tạo chuyến đi**.
 
 Để thử trên Android hoặc iOS, tải chuyến đi, bật chế độ máy bay, ghi một khoản chi rồi đóng hẳn và mở lại ứng dụng. Kiểm tra số thay đổi chờ gửi, bật mạng và chờ số này về 0. Có thể bấm **Đồng bộ ngay** để thử lại. Tránh đăng xuất khi còn thay đổi trên máy vì tài khoản khách chưa hỗ trợ khôi phục.
 
-Sổ chi phí và Live Trip của bản mẫu Đà Lạt dùng kho SQLite riêng. Khi để trống `EXPO_PUBLIC_SYNC_API_URL`, sổ mẫu sử dụng máy chủ giả lập. Biến này chỉ áp dụng cho sổ mẫu.
-
 ### Lịch trình cộng tác
 
 Mở **Chuyến đi** để tạo chuyến hoặc nhập mã mời. Mỗi chuyến có lịch theo ngày, chế độ xem theo giờ, kéo thả, chia sẻ qua mã QR và hành trình trực tiếp. Xem [hướng dẫn Task 3](docs/TASK3_MODULE1_LICH_TRINH.md) để chạy thử với hai tài khoản.
 
-Ở chế độ mẫu, Chuyến đi và Live Trip dùng chung lịch trình trong `src/features/trips/demoItinerary.ts`. Dữ liệu mẫu được lưu riêng với chuyến theo tài khoản.
-
-Để thử mất mạng, lỗi 503, xung đột 409 hoặc đặt lại sổ mẫu, đặt `EXPO_PUBLIC_SHOW_SYNC_DEBUG=true` trong `.env` rồi khởi động lại Expo ở chế độ phát triển. Các nút này chỉ hiện khi dùng đồng bộ giả lập. `EXPO_PUBLIC_API_URL` chỉ dùng để đọc dữ liệu Trang chủ.
-
 ### Tài khoản khách
 
-1. Chạy `npm ci --prefix backend` nếu chưa cài phụ thuộc, sau đó chạy `pnpm start:backend` ở thư mục gốc. Backend chính lắng nghe trên cổng 3000. Chạy thêm `pnpm start:demo` nếu cần dữ liệu mẫu cho Trang chủ.
-2. Nếu không dùng PostgreSQL từ xa, đặt `DATABASE_URL=pglite://.local/travelmate` trong `backend/.env` để giữ dữ liệu khi khởi động lại backend. Nếu bỏ trống, PGlite chạy trong bộ nhớ và tài khoản sẽ mất khi dừng server.
-3. Mở **Hồ sơ → Tạo tài khoản khách**, nhập tên từ 1–40 ký tự. Dùng **Đổi tên hiển thị** để cập nhật tài khoản và **Cài đặt → Đăng xuất** để xóa phiên trên thiết bị.
-4. Android và iOS lưu phiên trong Expo SecureStore theo địa chỉ API. Trình duyệt chỉ giữ phiên trong bộ nhớ đến khi tải lại trang. Dùng HTTPS cho dịch vụ triển khai. Khi đổi địa chỉ API, phiên của địa chỉ cũ không được gửi sang địa chỉ mới.
+1. Chọn **Bắt đầu khám phá** để điền khảo sát hoặc chọn **Tạo tài khoản khách**, nhập tên từ 1–40 ký tự. Dùng **Đổi tên hiển thị** để cập nhật tài khoản và **Cài đặt → Đăng xuất** để xóa phiên trên thiết bị.
+2. Android và iOS lưu phiên trong Expo SecureStore theo địa chỉ API. Trình duyệt chỉ giữ phiên trong bộ nhớ đến khi tải lại trang. Dùng HTTPS cho dịch vụ triển khai. Khi đổi địa chỉ API, phiên của địa chỉ cũ không được gửi sang địa chỉ mới.
 
 MVP không hỗ trợ đăng nhập email, OTP hoặc khôi phục tài khoản khách sau khi mất token. Backend chưa có endpoint thu hồi phiên khi đăng xuất. Các lệnh gọi API chính làm mới token khi gần hết hạn hoặc sau HTTP 401. Nếu mất mạng, app giữ phiên đã lưu để thử lại sau.
 
@@ -77,30 +55,21 @@ Chạy `pnpm test:api` để kiểm tra với PGlite tạm và `pnpm test:auth:w
 - **Trang chủ** hiển thị chuyến đang chọn, điểm dừng tiếp theo và tổng chi. Chọn **Xem sổ chi phí** để mở danh sách hoặc **Ghi chi phí** để nhập ngay.
 - **Chuyến đi** dùng để tạo, chọn chuyến và cập nhật điểm dừng. **Chi phí** hiển thị khoản mới nhất trước, kể cả các khoản đã lưu trên máy đang chờ gửi.
 - Chạm thanh trạng thái kết nối để xem thời gian cập nhật và đồng bộ thủ công. Lỗi và xung đột tự mở để người dùng xử lý.
-- **Hồ sơ** cho phép tạo tài khoản khách, đổi tên và vào cài đặt. Khi chưa tạo tài khoản, Trang chủ đọc dữ liệu mẫu từ API. Lịch trình và sổ Đà Lạt trên thiết bị dùng dữ liệu mẫu riêng và có thể mở khi API không phản hồi.
+- **Hồ sơ** cho phép đổi tên, cập nhật sở thích và cài nhắc lịch. Trên Android và iOS, người dùng có thể lưu thông tin nhận tiền của mình trong SecureStore. Đăng xuất sẽ xóa thông tin ngân hàng đã lưu.
+- **Chi phí → Quyết toán** hiển thị số dư tạm tính khi mất mạng. Khi số dư khớp với máy chủ và mọi thay đổi chi phí đã đồng bộ, người dùng có thể tạo VietQR. Kiểm tra tên, tài khoản và số tiền trong ứng dụng ngân hàng. TravelMate không thực hiện hoặc xác nhận thanh toán.
 
 ### Hệ thống giao diện
 
 - `src/shared/theme.ts` định nghĩa màu, kiểu chữ Inter, khoảng cách và bán kính góc. Dùng `colors.background` cho nền trang, `colors.surface` cho thẻ và hộp thoại, `colors.onPrimary` cho chữ trên nền chính.
 - `src/App.tsx` tải Inter một lần. Dùng `typography.title` cho tiêu đề trang, `section` cho đề mục, `body` cho nội dung, `caption` cho ghi chú. Dùng `spacing` và `radius` khi tạo kiểu cho màn hình mới.
 - `src/shared/Primitives.tsx` cung cấp Page, Card, SectionTitle, Button và TextField. Truyền `loading` vào Button khi chờ lưu để ngăn bấm lặp. TextField hỗ trợ nhãn, trạng thái focus và thông báo lỗi qua `error`.
-- Chạy `pnpm test:web` để kiểm tra giao diện trên Chrome, bao gồm nhãn tab và nút thêm chi phí ở chiều rộng 320 px.
+- Chạy `pnpm test:web` để kiểm tra giao diện trên Chrome, bao gồm nhãn tab ở chiều rộng 320 px.
 
-### Mô hình dữ liệu
+### Dữ liệu ứng dụng
 
-- Dùng `import type` từ `src/models/` cho dữ liệu đầy đủ của API v1. `Stop.scheduledAt` có thể là `null`. Live Trip dùng `ScheduledStop` khi đã có giờ. Giữ nguyên ngày lịch của chuyến, múi giờ và số tiền VND nguyên.
-- Trang chủ dùng `features/home/demoTrip.ts` để chuyển `dayNumber` thành `day` và `isOwner` thành `role`. Không tự tạo những trường API demo không trả về.
-- Sổ SQLite dùng `features/expenses/localModels.ts`. Giữ tên `activityId` và `splits` cho dữ liệu cũ. Khi nối backend, chỉ dùng `stopId` sau khi xác định đúng điểm dừng trong cùng chuyến. ID mẫu cục bộ không phải UUID server.
-- Sau khi cài phụ thuộc frontend và backend, chạy `pnpm typecheck:models` để đối chiếu năm model với kiểu phản hồi trong backend. Chạy `pnpm test` để kiểm tra chuyển đổi dữ liệu mẫu và khả năng đọc lịch trình cũ.
-
-### API Client và Zustand
-
-- `src/api/index.ts` cung cấp `api.auth`, `api.trips`, `api.expenses` và `api.sync`. Đặt `EXPO_PUBLIC_API_BASE_URL` cho backend chính, mặc định dùng máy chạy Expo ở cổng 3000 và đường dẫn `/v1`. Địa chỉ có thể có hoặc không có hậu tố `/v1`. API demo dùng cổng 3001 với kết nối riêng.
-- Khi ghi dữ liệu, giữ cùng khóa idempotency cho các lần thử lại của cùng thao tác. Client gửi phiên bản khoản chi bằng `If-Match` khi sửa hoặc xóa. Yêu cầu hết hạn sau 15 giây.
-- `useAuthStore` cung cấp phiên hiện tại cho ứng dụng. Mọi thao tác lưu và thay đổi phiên đi qua `sessions` trong `src/api/index.ts`.
-- `useTripStore` chia sẻ tiến độ giữa Chuyến đi và Live Trip. Dữ liệu Trang chủ từ API demo được giữ riêng vì khác ID.
-- `useExpenseStore` chia sẻ sổ chi phí giữa các màn hình sau khi ghi SQLite. Để trống `EXPO_PUBLIC_SYNC_API_URL` khi dùng dữ liệu mẫu. Bộ chuyển đổi thử nghiệm này không gửi token của API chính. Chuyến theo tài khoản dùng `AccountProvider` và `/v1/sync`.
-- Chạy `pnpm test:api` sau khi cài phụ thuộc frontend và backend. Bài kiểm thử dựng server trên localhost với PGlite tạm, không cần dịch vụ PostgreSQL bên ngoài.
+- `src/api/index.ts` cung cấp API v1 cho tài khoản, chuyến đi, chi phí và đồng bộ. `src/store/AccountProvider.tsx` quản lý kết nối và cập nhật khi có thay đổi từ thành viên khác.
+- `src/features/trips/accountView.ts` kết hợp bản dữ liệu máy chủ với thay đổi đang chờ gửi. Khi chưa chọn chuyến, ứng dụng ưu tiên chuyến đang diễn ra, tiếp đến chuyến sắp tới gần nhất và cuối cùng là chuyến vừa kết thúc.
+- `pnpm typecheck:models` đối chiếu model với backend. Dữ liệu mô phỏng cũ của ứng dụng nằm trong `tests/fixtures/legacy/`. Máy chủ demo riêng chỉ phục vụ phát triển.
 
 ## Cấu trúc dự án
 
@@ -111,12 +80,13 @@ TravelMate/
 │   ├── App.tsx              # Điều hướng giữa các màn hình
 │   ├── api/                 # HTTP, phiên khách, chuyến đi, chi phí và đồng bộ
 │   ├── storage/             # SQLite theo tài khoản và hàng đợi đồng bộ API v1
-│   ├── store/               # Zustand: phiên, hành trình, sổ chi phí
+│   ├── store/               # Zustand và AccountProvider
 │   ├── models/              # User, Trip, Member, Stop, Expense và Allocation
 │   ├── shared/              # Thành phần giao diện và bảng màu dùng chung
 │   └── features/
 │       ├── auth/            # Phiên khách, đổi tên, lưu phiên và đăng xuất
-│       ├── home/            # Trang chủ, hook và API đọc chuyến đi mẫu
+│       ├── home/            # Tổng quan chuyến đang chọn
+│       ├── trips/           # Lịch trình, thành viên và mã mời
 │       ├── onboarding/      # Giới thiệu và khảo sát
 │       ├── profile/
 │       ├── settings/
@@ -141,11 +111,11 @@ TravelMate/
 └── index.html               # Trang giới thiệu
 ```
 
-Đặt màn hình, hook và mã xử lý cùng tính năng trong một thư mục con của `src/features/`. Chuyển phần được nhiều tính năng sử dụng sang `src/shared/`. Ví dụ, để sửa cách trang chủ tải chuyến đi, xem `HomeScreen.tsx`, `useDemoTrip.ts` và `api.ts` trong `src/features/home/`.
+Đặt màn hình, hook và mã xử lý cùng tính năng trong một thư mục con của `src/features/`. Chuyển phần được nhiều tính năng sử dụng sang `src/shared/`. Tổng quan chuyến đi nằm trong `src/features/home/AccountOverview.tsx`.
 
 ### Cập nhật ảnh màn hình
 
-Chạy `pnpm screenshots` với Chrome để chụp lại 8 màn hình trong `assets/screenshots/live-trip/`. Lệnh này ghi đè bộ ảnh hiện tại. Dùng `pnpm test:web` để kiểm thử mà vẫn giữ nguyên ảnh. Các ảnh thiết kế và ảnh chi phí được quản lý thủ công.
+Chạy `pnpm screenshots` với Chrome để ghi ảnh vào `assets/screenshots/account-*.png`. Chạy `pnpm test:web` để kiểm thử hai phiên mà không ghi ảnh.
 
 ## 1. Chạy, Kiểm thử & Triển khai Backend (`backend/`)
 

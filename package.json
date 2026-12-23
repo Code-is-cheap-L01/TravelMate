@@ -7,7 +7,15 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios"
+    "ios": "expo start --ios",
+    "start:backend": "pnpm --dir backend dev",
+    "backend:install": "pnpm --dir backend install",
+    "backend:migrate": "pnpm --dir backend migrate",
+    "backend:seed": "pnpm --dir backend seed",
+    "backend:typecheck": "pnpm --dir backend typecheck",
+    "backend:build": "pnpm --dir backend build",
+    "backend:start": "pnpm --dir backend start",
+    "backend:test": "pnpm --dir backend test"
   },
   "dependencies": {
     "expo": "~58.1.3",

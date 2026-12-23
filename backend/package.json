@@ -2,6 +2,7 @@
   "name": "travelmate-backend",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@10.30.3",
   "description": "TravelMate Node.js 24 LTS + TypeScript + Express + WebSocket backend service",
   "type": "module",
   "engines": {

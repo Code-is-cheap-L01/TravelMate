@@ -90,7 +90,7 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 
 - **Danh tính Guest Token Opaque:** `POST /v1/auth/guest` và `POST /v1/auth/refresh` sinh token 256-bit entropy (`crypto.randomBytes(32)`), chỉ lưu SHA-256 hash trong DB. Access token hết hạn sau 15 phút; refresh token hết hạn sau 30 ngày và rotate mỗi lần dùng. Nếu refresh token đã rotate bị dùng lại với `Idempotency-Key` khác, server trả `401 REFRESH_TOKEN_REUSE` và thu hồi toàn bộ token family.
 - **Phân quyền tầng server (RBAC):** kiểm tra quyền `owner`/`member` trên mọi request; người ngoài chuyến đi nhận `404 NOT_FOUND` để không rò rỉ sự tồn tại của Trip; chỉ người tạo khoản chi mới được sửa/xóa khoản chi (`403 FORBIDDEN`).
-- **Tài khoản test ổn định (QA/Chấm bài):** script `npm run seed` (trong `backend/`) tạo nhanh bộ dữ liệu mẫu gồm 3 tài khoản test (Trưởng đoàn An, Thành viên Bình, Thành viên Chi), 1 chuyến đi Đà Lạt có sẵn lịch trình, chi phí và mã mời mở; bị chặn ở môi trường `production` trừ khi bật rõ `ENABLE_TEST_SEED=true`.
+- **Tài khoản test ổn định (QA/Chấm bài):** script `pnpm run seed` (trong `backend/`) tạo nhanh bộ dữ liệu mẫu gồm 3 tài khoản test (Trưởng đoàn An, Thành viên Bình, Thành viên Chi), 1 chuyến đi Đà Lạt có sẵn lịch trình, chi phí và mã mời mở; bị chặn ở môi trường `production` trừ khi bật rõ `ENABLE_TEST_SEED=true`.
 - **Quản lý biến môi trường an toàn:**
   - Secrets (`DATABASE_URL`, `AUTH_CACHE_ENCRYPTION_KEY`, `EXPO_TOKEN`) chỉ khai báo trên Render Dashboard và GitHub Actions Secrets.
   - `.gitignore` chặn toàn bộ `.env` / `.env.*` (chỉ giữ `.env.example`), kết hợp job `secret-guard` trong CI kiểm tra trên mọi PR/push.
@@ -101,7 +101,7 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 ## 5. Quy trình Triển khai & CI/CD đóng gói Android APK
 
 ### 5.1. Triển khai Backend (Render + Neon)
-- File Blueprint: [`render.yaml`](../render.yaml) cấu hình Render Web Service (`rootDir: backend`, `runtime: node` 24.14.1, `buildCommand: npm ci && npm run build`, `startCommand: npm run start`, `healthCheckPath: /v1/health`).
+- File Blueprint: [`render.yaml`](../render.yaml) cấu hình Render Web Service (`rootDir: backend`, `runtime: node` 24.14.1, `buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build`, `startCommand: pnpm run start`, `healthCheckPath: /v1/health`).
 - Khi khởi động, `server.ts` tự chạy `runMigrations(db)` an toàn (chỉ áp dụng migration mới) trước khi mở cổng HTTP & WebSocket.
 - Neon PostgreSQL sử dụng pooled connection string lưu trong biến `DATABASE_URL` của Render.
 
@@ -109,7 +109,7 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 1. **Backend CI ([`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml)):**
    - Kích hoạt trên mọi push/PR tác động tới `backend/` hoặc `render.yaml`.
    - Job `secret-guard`: đảm bảo không có file `.env` thật lọt vào Git.
-   - Job `backend-test-and-build`: chạy trên Node 24 LTS (`npm ci` → `npm run typecheck` → `npm run build` → `npm test`).
+   - Job `backend-test-and-build`: chạy trên Node 24 LTS + pnpm 10.30.3 (`pnpm install --frozen-lockfile` → `pnpm run typecheck` → `pnpm run build` → `pnpm test`).
 2. **Android APK Build & Release ([`.github/workflows/android-apk-release.yml`](../.github/workflows/android-apk-release.yml)):**
    - Kích hoạt khi gắn release tag (`v*.*.*`, ví dụ `v1.0.0`) hoặc chạy thủ công qua `workflow_dispatch`.
    - Cấu hình phiên bản & tương thích Android trong [`app.json`](../app.json) (`version: "1.0.0"`, `android.versionCode: 1`, `android.package: "com.codeischeap.travelmate"`, `minSdk: 24`, kiểm thử tương thích **Android 13 / API Level 33** và **Android 16 / API Level 36**) và [`eas.json`](../eas.json) (`android.buildType: "apk"`).
@@ -119,7 +119,7 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 
 ## 6. Kết quả Kiểm thử tự động (Unit & Integration Tests)
 
-Toàn bộ 6 tệp kiểm thử (15 test cases) chạy bằng `npm test` trong `backend/` với engine PostgreSQL thật (PGlite):
+Toàn bộ 6 tệp kiểm thử (15 test cases) chạy bằng `pnpm test` trong `backend/` với engine PostgreSQL thật (PGlite):
 
 | Bộ kiểm thử | Phạm vi kiểm chứng |
 | :--- | :--- |

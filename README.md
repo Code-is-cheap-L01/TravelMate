@@ -51,7 +51,7 @@ TravelMate/
 ## 1. Chạy, Kiểm thử & Triển khai Backend (`backend/`)
 
 ### Yêu cầu
-- **Node.js 24 LTS** (hoặc `>= 22.0.0`) và `npm` (hoặc `pnpm`).
+- **Node.js 24 LTS** (hoặc `>= 22.0.0`) và **`pnpm`** (`10.30.3`, đồng nhất với toàn dự án).
 - PostgreSQL trên **Neon** (khuyến nghị dùng branch riêng cho dev/test, không chạy seed/test trên branch `production`).
 
 ### Cài đặt & Cấu hình môi trường
@@ -67,7 +67,7 @@ TravelMate/
 3. Điền `DATABASE_URL` (pooled connection string từ Neon) và `AUTH_CACHE_ENCRYPTION_KEY` vào `backend/.env`.
 4. Cài dependencies:
    ```bash
-   npm install
+   pnpm install
    ```
 
 ### Chạy Migration, Seed dữ liệu test, Build & Start
@@ -75,16 +75,17 @@ TravelMate/
 cd backend
 
 # Áp dụng SQL migrations (001 + 002) lên DATABASE_URL
-npm run migrate
+pnpm run migrate
 
 # (Tùy chọn - chỉ dùng cho dev/staging) Tạo bộ dữ liệu & tài khoản test mẫu (3 thành viên + 1 trip Đà Lạt)
-npm run seed
+pnpm run seed
 
 # Kiểm tra kiểu, biên dịch TypeScript và chạy server
-npm run typecheck
-npm run build
-npm run start        # Hoặc `npm run dev` để hot-reload
+pnpm run typecheck
+pnpm run build
+pnpm run start        # Hoặc `pnpm run dev` để hot-reload
 ```
+> Cũng có thể chạy trực tiếp từ thư mục gốc bằng các lệnh `pnpm backend:install`, `pnpm backend:migrate`, `pnpm backend:seed`, `pnpm backend:typecheck`, `pnpm backend:build`, `pnpm start:backend`, `pnpm backend:test`.
 - Endpoint kiểm tra sức khỏe server: `GET http://localhost:3000/v1/health`
 - Base URL REST API: `http://localhost:3000/v1` (chi tiết trong [docs/api_document.md](docs/api_document.md))
 - WebSocket Realtime: `ws://localhost:3000/v1/realtime` (xác thực qua `POST /v1/realtime-ticket`)
@@ -93,7 +94,7 @@ npm run start        # Hoặc `npm run dev` để hot-reload
 Bộ test chạy trực tiếp với engine PostgreSQL thật (PGlite), không cần cấu hình DB bên ngoài:
 ```bash
 cd backend
-npm test
+pnpm test
 ```
 
 ### Triển khai lên Render + Neon
@@ -102,7 +103,7 @@ npm test
 3. Cấu hình các biến môi trường bí mật trên Render Dashboard (không commit vào repo):
    - `DATABASE_URL`: Pooled PostgreSQL connection string của Neon.
    - `AUTH_CACHE_ENCRYPTION_KEY`: Chuỗi 64 ký tự hex ngẫu nhiên.
-4. Render tự chạy `npm ci && npm run build`, khởi động server (tự áp dụng migration) và giám sát `/v1/health`.
+4. Render tự chạy `corepack enable && pnpm install --frozen-lockfile && pnpm run build`, khởi động server (tự áp dụng migration) và giám sát `/v1/health`.
 
 ---
 

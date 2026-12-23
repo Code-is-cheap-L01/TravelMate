@@ -23,6 +23,7 @@ Tài liệu này ghi nhận minh bạch việc sử dụng công cụ AI hỗ tr
      - Tạo `render.yaml`, `eas.json`, cập nhật `app.json` (package Android, release version `1.0.0`, `versionCode: 1`, mục tiêu tương thích Android 13 API Level 33+), và 2 workflow GitHub Actions (`.github/workflows/backend-ci.yml`, `.github/workflows/android-apk-release.yml`).
   5. **Tài liệu kỹ thuật:** Soạn thảo tài liệu kiến trúc Backend/CSDL & CI/CD (`docs/backend_architecture_and_cicd.md`) và cập nhật `README.md`.
 - **Xác minh của sinh viên / nhóm thực hiện:**
-  - Chạy thực tế `npm run build` (TypeScript strict mode, 0 lỗi) và `npm test` (6/6 test files, 15/15 test cases đạt).
+  - Chạy thực tế `pnpm run build` (TypeScript strict mode, 0 lỗi) và `pnpm test` (6/6 test files, 15/15 test cases đạt).
+  - Đồng bộ công cụ quản lý gói sang `pnpm` (`backend/pnpm-lock.yaml`, `backend/package.json`, `package.json`, `render.yaml`, `.github/workflows/backend-ci.yml`).
   - Rà soát `.gitignore`, `.env.example` và toàn bộ mã nguồn để đảm bảo không chứa secrets, thông tin tài khoản thật hay signing credentials.
   - Cấu hình biến môi trường thật (`DATABASE_URL`, `AUTH_CACHE_ENCRYPTION_KEY`, `EXPO_TOKEN`) trực tiếp trên Neon, Render và GitHub Secrets ngoài repo.

@@ -1,47 +1,28 @@
-import { useCallback, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { useFocusEffect } from '@react-navigation/native'
-import { Button, Card, Page } from '../../shared/Primitives'
-import { colors, SPACING } from '../../shared/theme'
-import { readItinerary } from './temporaryItinerary'
+import { Text, View } from 'react-native'
+import { Button, Card, Page, SectionTitle } from '../../shared/Primitives'
+import { PageHeading } from '../../shared/Navigation'
+import { colors, spacing, typography } from '../../shared/theme'
+import { useTripStore } from '../../store/tripStore'
+import { TripSummary, StopRow } from './TripSummary'
 
 export function TripsScreen({ onLive, onExpenses }: { onLive: () => void; onExpenses: () => void }) {
-  const [stops, setStops] = useState(readItinerary)
-  useFocusEffect(useCallback(() => { setStops(readItinerary()) }, []))
-  const finished = stops.every(stop => ['completed', 'skipped'].includes(stop.status))
-  return (
-    <Page>
-      <Text style={s.title}>Chuyến đi</Text>
-      <Card style={s.card}>
-        <Text style={s.badge}>LỊCH TRÌNH MẪU · CHỈ XEM</Text>
-        <Text style={s.title}>Đà Lạt</Text>
-        <Text style={s.note}>Tiến độ lưu trên thiết bị này. Chưa hỗ trợ mời thành viên hoặc cùng sửa lịch trình.</Text>
-        {stops.map(stop => (
-          <View key={stop.id} style={s.row}>
-            <Text style={s.time}>{stop.scheduledAt.slice(11, 16)}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={s.name}>{stop.name}</Text>
-              <Text style={s.note}>{{ planned: 'Sắp tới', in_progress: 'Đang diễn ra', completed: 'Đã đến', skipped: 'Đã bỏ qua' }[stop.status]}</Text>
-            </View>
-          </View>
-        ))}
-        <Button label={finished ? 'Xem lại tổng kết' : 'Mở hành trình trực tiếp'} onPress={onLive} />
+  const stops = useTripStore(state => state.stops)
+  const done = stops.filter(stop => ['completed', 'skipped'].includes(stop.status)).length
+  const next = stops.find(stop => ['planned', 'in_progress'].includes(stop.status))
+  return <Page>
+    <PageHeading title="Chuyến đi" eyebrow="LỊCH TRÌNH MẪU" />
+    <TripSummary label="TRÊN THIẾT BỊ NÀY" title="Đà Lạt"
+      detail={next ? 'Tiếp theo · ' + next.name : 'Đã đi hết lịch trình'}
+      footer="Tiến độ" metric={done + '/' + stops.length + ' chặng đã qua'} />
+    <Button label={next ? 'Mở hành trình trực tiếp' : 'Xem lại tổng kết'} onPress={onLive} />
+    <View style={{ gap: spacing.md }}>
+      <SectionTitle title="Các điểm dừng" />
+      <Card style={{ gap: spacing.lg }}>
+        {stops.map(stop => <StopRow key={stop.id} title={stop.name} status={stop.status}
+          detail={stop.scheduledAt.slice(11, 16)} />)}
       </Card>
-      <Card style={s.card}>
-        <Text style={s.name}>Sổ chi phí mẫu</Text>
-        <Text style={s.note}>Chi phí mới trong hành trình được lưu vào sổ Đà Lạt và chia theo thành viên bạn chọn.</Text>
-        <Button label="Mở sổ chi phí" variant="secondary" onPress={onExpenses} />
-      </Card>
-    </Page>
-  )
+    </View>
+    <Button label="Mở sổ chi phí" variant="secondary" onPress={onExpenses} />
+    <Text style={{ ...typography.caption, color: colors.muted }}>Chi phí ghi trên hành trình được lưu vào sổ mẫu Đà Lạt trên máy.</Text>
+  </Page>
 }
-
-const s = StyleSheet.create({
-  card: { padding: SPACING.lg, gap: SPACING.md, marginTop: SPACING.lg },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  badge: { color: colors.primaryDark, fontSize: 12, fontWeight: '700' },
-  note: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  name: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  time: { color: colors.primaryDark, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: SPACING.lg, borderTopWidth: 1, borderColor: colors.border, paddingTop: SPACING.md },
-})

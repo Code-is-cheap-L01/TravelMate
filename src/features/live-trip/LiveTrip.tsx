@@ -1,3 +1,4 @@
+import { SegmentTabs } from '../../shared/Navigation'
 import React, { useState } from 'react'
 import {
   View,
@@ -12,10 +13,6 @@ import {
   Linking,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useFonts } from 'expo-font'
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
 import TripMap from './map/TripMap'
 import { itinerary } from './map/routing'
 import { useRoadRoute } from './map/useRoadRoute'
@@ -23,13 +20,12 @@ import { useTrip } from './useTrip'
 import { meters, valid, tripCosts, type Draft, type Stop, type Point } from './model'
 import { nativeBuild, read } from './device/device'
 import ExpenseBottomSheet from '../expenses/ExpenseBottomSheet'
+import type { ExpenseInput } from '../expenses/localModels'
 import { useLiveExpenses } from './useLiveExpenses'
 import { Button as SharedButton } from '../../shared/Primitives'
-import { COLORS } from '../../shared/theme'
+import { colors, spacing, radius, typography, fonts } from '../../shared/theme'
 
-const { primary: blue, primaryLight: pale, ink, inkMuted: gray } = COLORS
-const semi = 'Inter_600SemiBold',
-  bold = 'Inter_700Bold'
+const { primary: blue, primarySoft: pale, ink, muted: gray } = colors
 const tabs = ['Tổng quan', 'Lịch trình', 'Bản đồ']
 function Button({
   label,
@@ -66,7 +62,7 @@ function Card({
       <View style={s.circle}>
         <Text style={s.action}>{stop.position}</Text>
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={s.action}>
           {stop.scheduledAt.slice(11, 16)} • {label}
         </Text>
@@ -102,11 +98,11 @@ function TripEnd({
       </View>
       <ScrollView contentContainerStyle={s.page}>
         <View style={s.summary}>
-          <Text style={[s.action, { color: 'white' }]}>
+          <Text style={[s.action, { color: colors.onPrimary }]}>
             Chi phí theo hành trình
           </Text>
           <Text style={s.total}>{money(total)}</Text>
-          <Text style={[s.body, { color: 'white' }]}>
+          <Text style={[s.body, { color: colors.onPrimary }]}>
             Đà Lạt • {date} • {completed}/{stops.length} điểm đã đến
           </Text>
         </View>
@@ -117,7 +113,7 @@ function TripEnd({
             <View style={s.circle}>
               <Text style={s.action}>{stop.position}</Text>
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flex: 1, gap: spacing.xs }}>
               <Text style={s.name}>{stop.name}</Text>
               <Text style={s.body}>
                 {stop.scheduledAt.slice(11, 16)} •{' '}
@@ -128,7 +124,7 @@ function TripEnd({
                     : 'Chưa ghi chi phí'}
               </Text>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
               <Text style={s.name}>{money(amount)}</Text>
               {stop.status !== 'skipped' && (
                 <Pressable
@@ -146,7 +142,7 @@ function TripEnd({
         <Text style={s.body}>Chỉ tính các khoản gắn với hành trình này, gồm cả bản nháp cũ nếu có.</Text>
         <Button light label="Đặt lại lịch trình mẫu" action={reset} />
       </ScrollView>
-      <View style={{ paddingHorizontal: 24, paddingVertical: 12 }}>
+      <View style={{ paddingHorizontal: spacing.xxl, paddingVertical: spacing.md }}>
         <Button label="Quay lại trang chủ" action={home} />
       </View>
     </>
@@ -155,11 +151,10 @@ function TripEnd({
 type Props = { onBack: () => void; onHome: () => void }
 export default function LiveTrip({ onHome, onBack }: Props) {
   const t = useTrip()
-  const [loaded, error] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
   const [tab, setTab] = useState(2)
   const [selected, select] = useState<Stop>()
   const tripKey = t.stops[0].createdAt
-  const { ledger, failed, retry: retryLedger, save } = useLiveExpenses(tripKey)
+  const { ledger, failed, retry: retryLedger, save } = useLiveExpenses(t.stops[0])
   const legacy = (JSON.parse(read('drafts') ?? '[]') as Draft[]).filter(
     d => d.tripKey ? d.tripKey === tripKey : d.createdAt >= tripKey,
   )
@@ -175,20 +170,19 @@ export default function LiveTrip({ onHome, onBack }: Props) {
     t.setExpense(undefined)
     askReset(false)
   }
-  if (!loaded && !error) return null
   const settings = (
     <Pressable accessibilityRole="button" onPress={() => (gps ? setTab(0) : t.showNotice(true))}>
-      <Text style={[s.action, { textAlign: 'center', paddingVertical: 10 }]}>
+      <Text style={[s.action, { textAlign: 'center', paddingVertical: spacing.sm }]}>
         {gps ? (t.position ? 'GPS đang bật' : 'Đang tìm vị trí…') : 'Chọn thủ công  ·  Bật định vị'}
       </Text>
     </Pressable>
   )
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: 'white' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
 
       {failed && (
         <View style={s.banner}>
-          <Text>Không mở được sổ chi phí. Tổng tiền có thể chưa đầy đủ.</Text>
+          <Text style={s.body} accessibilityRole="alert">Không mở được sổ chi phí. Tổng tiền có thể chưa đầy đủ.</Text>
           <Button label="Thử lại" action={retryLedger} />
         </View>
       )}
@@ -208,23 +202,11 @@ export default function LiveTrip({ onHome, onBack }: Props) {
             >
               <Text style={{ fontSize: 26, color: blue }}>‹</Text>
             </Pressable>
-            <Text style={[s.title, { fontFamily: semi }]}>
+            <Text style={[s.title, { fontFamily: fonts.medium }]}>
               {['Hành trình trực tiếp', 'Lịch trình', 'Bản đồ lịch trình'][tab]}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', marginHorizontal: 24 }}>
-            {tabs.map((name, i) => (
-              <Pressable
-                key={name}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === i }}
-                style={[s.tab, { borderBottomColor: tab === i ? blue : 'transparent' }]}
-                onPress={() => setTab(i)}
-              >
-                <Text style={tab === i ? s.action : s.body}>{name}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <SegmentTabs labels={tabs} selected={tab} onSelect={setTab} />
           <ScrollView key={tab} contentContainerStyle={s.page}>
             {t.message && (
               <Pressable onPress={() => t.notify('')} style={s.banner}>
@@ -243,7 +225,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
               </View>
             )}
             {tab === 2 && plan && (
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: spacing.sm }}>
                 {route ? (
                   <Text style={s.name}>
                     Ô tô • {(route.distance / 1000).toFixed(1).replace('.', ',')} km • khoảng{' '}
@@ -342,7 +324,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                 <Text style={s.title}>Cài đặt chuyến đi</Text>
                 {(['alerts', 'background'] as const).map((k) => (
                   <View style={s.row} key={k}>
-                    <View style={{ flex: 1, gap: 4 }}>
+                    <View style={{ flex: 1, gap: spacing.xs }}>
                       <Text style={s.name}>
                         {k === 'alerts' ? 'Nhắc lịch' : 'Theo dõi khi chạy nền'}
                       </Text>
@@ -387,7 +369,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
           members={ledger.members}
           defaultPayerId={ledger.members.find(m => m.isActive)?.id}
           onClose={close}
-          onSave={async (payload: Parameters<typeof save>[1]) => {
+          onSave={async (payload: ExpenseInput) => {
             await save(t.expense!, payload)
             close()
             if (stop) t.notify('Đã lưu vào sổ chi phí.')
@@ -403,7 +385,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
           <View style={s.dialog}>
             {t.notice ? (
               <>
-                <View style={{ gap: 3, marginBottom: 4 }}>
+                <View style={{ gap: 3, marginBottom: spacing.xs }}>
                   <Text style={s.title}>Bật định vị để chỉ đường</Text>
                   <Text style={s.body}>
                     Cho phép TravelMate truy cập vị trí để tìm đường và gợi ý địa điểm gần bạn. Bạn
@@ -479,35 +461,27 @@ export default function LiveTrip({ onHome, onBack }: Props) {
   )
 }
 const s = StyleSheet.create({
-  summary: { backgroundColor: blue, borderRadius: 18, padding: 20, gap: 8 },
-  total: { fontFamily: bold, fontSize: 28, color: 'white' },
+  summary: { backgroundColor: blue, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm },
+  total: { ...typography.headline, color: colors.onPrimary },
   costRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     alignItems: 'center',
-    borderBottomColor: '#e7eaf0',
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
-    paddingBottom: 16,
+    paddingBottom: spacing.lg,
     minHeight: 62,
   },
-  body: { fontFamily: 'Inter_400Regular', color: gray, fontSize: 12, lineHeight: 17.4 },
-  action: { fontFamily: semi, fontSize: 12, color: blue, lineHeight: 17.4 },
-  title: { fontFamily: bold, fontSize: 16, lineHeight: 23.2, color: ink },
-  name: { fontFamily: semi, fontSize: 14, color: ink, lineHeight: 20.3 },
+  body: { color: gray, ...typography.caption },
+  action: { ...typography.badge, color: blue },
+  title: { ...typography.subtitle, color: ink },
+  name: { ...typography.label, color: ink },
   header: { height: 56, alignItems: 'center', justifyContent: 'center' },
-  tab: {
-    flex: 1,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    borderBottomWidth: 2,
-    paddingBottom: 2,
-  },
   page: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingHorizontal: spacing.xxl,
+    paddingTop: spacing.lg,
     paddingBottom: 36,
-    gap: 16,
+    gap: spacing.lg,
     width: '100%',
     maxWidth: 520,
     alignSelf: 'center',
@@ -515,33 +489,33 @@ const s = StyleSheet.create({
   circle: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radius.lg,
     backgroundColor: pale,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60 },
   map: {
     width: '100%',
     height: 330,
-    borderRadius: 12,
+    borderRadius: radius.md,
     overflow: 'hidden',
-    backgroundColor: '#edf2f7',
+    backgroundColor: colors.background,
   },
-  banner: { backgroundColor: pale, borderRadius: 12, padding: 12, gap: 12 },
+  banner: { backgroundColor: pale, borderRadius: radius.md, padding: spacing.md, gap: spacing.md },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.xxl,
   },
   dialog: {
     width: '100%',
     maxWidth: 327,
-    backgroundColor: 'white',
-    padding: 24,
-    borderRadius: 12,
-    gap: 12,
+    backgroundColor: colors.surface,
+    padding: spacing.xxl,
+    borderRadius: radius.md,
+    gap: spacing.md,
   },
 })

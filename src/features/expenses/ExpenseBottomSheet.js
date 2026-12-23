@@ -1,16 +1,16 @@
+import { Button, TextField } from "../../shared/Primitives";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
   Modal,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from "react-native";
-import { COLORS, RADIUS, SPACING } from "../../shared/theme";
+import { colors, spacing, radius, typography } from "../../shared/theme";
 import { formatVnd } from "./utils/format";
 import { splitEquallyVnd } from "./utils/splitExpense";
 
@@ -178,37 +178,36 @@ export default function ExpenseBottomSheet({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <Text style={styles.label}>Tên khoản chi</Text>
-            <TextInput
-              style={styles.input}
+            <TextField label="Tên khoản chi"
               value={title}
               onChangeText={(t) => {
                 setTitle(t);
                 setError("");
               }}
               placeholder="Ví dụ: Cơm trưa, Gửi xe..."
-              placeholderTextColor={COLORS.inkSubtle}
+              placeholderTextColor={colors.subtle}
             />
 
-            <Text style={styles.label}>Số tiền (VND)</Text>
-            <TextInput
-              style={[styles.input, styles.amountInput]}
-              value={
-                amountText
-                  ? parsedAmount
-                      .toString()
-                      .replace(/\B(?=(\d{3})+(?!\d))/g, ".")
-                  : ""
-              }
-              onChangeText={(t) => {
-                setAmountText(t.replace(/\D/g, ""));
-                setError("");
-              }}
-              keyboardType="numeric"
-              placeholder="Số tiền (VND)"
-              placeholderTextColor={COLORS.inkSubtle}
-              autoFocus
-            />
+            <View style={styles.amountField}>
+              <TextField label="Số tiền (VND)"
+                style={styles.amountInput}
+                value={
+                  amountText
+                    ? parsedAmount
+                        .toString()
+                        .replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+                    : ""
+                }
+                onChangeText={(t) => {
+                  setAmountText(t.replace(/\D/g, ""));
+                  setError("");
+                }}
+                keyboardType="numeric"
+                placeholder="Số tiền (VND)"
+                placeholderTextColor={colors.subtle}
+                autoFocus
+              />
+            </View>
 
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((val) => (
@@ -224,7 +223,7 @@ export default function ExpenseBottomSheet({
                 style={[styles.quickBtn, styles.quickBtnPlus]}
                 onPress={handlePlus50k}
               >
-                <Text style={[styles.quickBtnText, { color: COLORS.primary }]}>
+                <Text style={[styles.quickBtnText, { color: colors.primary }]}>
                   +50k
                 </Text>
               </TouchableOpacity>
@@ -295,17 +294,8 @@ export default function ExpenseBottomSheet({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <View style={styles.footerRow}>
-              <TouchableOpacity style={styles.cancelBtn} disabled={saving} onPress={onClose}>
-                <Text style={styles.cancelText}>Đóng</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.saveBtn}
-                disabled={saving}
-                onPress={handleSubmit}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.saveText}>{saving ? "Đang lưu…" : "Lưu chi phí"}</Text>
-              </TouchableOpacity>
+              <Button label="Đóng" variant="secondary" disabled={saving} onPress={onClose} style={{ flex: 1 }} />
+              <Button label="Lưu chi phí" loading={saving} onPress={handleSubmit} style={{ flex: 2 }} />
             </View>
           </ScrollView>
         </View>
@@ -321,14 +311,14 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: colors.scrim,
   },
   sheet: {
-    backgroundColor: COLORS.card,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    paddingHorizontal: SPACING.xl,
-    paddingTop: SPACING.sm,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
     paddingBottom: Platform.OS === "ios" ? 32 : 20,
     maxHeight: "88%",
   },
@@ -336,149 +326,106 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: colors.handle,
     alignSelf: "center",
-    marginBottom: SPACING.md,
+    marginBottom: spacing.md,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 10,
-    marginBottom: SPACING.sm,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   title: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.section,
+    color: colors.ink,
   },
   contextBadge: {
-    fontSize: 12,
-    color: COLORS.primary,
-    fontWeight: "600",
-    marginTop: 2,
+    ...typography.badge,
+    color: colors.primary,
+    marginTop: spacing.xxs,
   },
   label: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    color: COLORS.inkMuted,
-    marginTop: SPACING.md,
-    marginBottom: 6,
+    ...typography.badge,
+    color: colors.muted,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: COLORS.ink,
-    backgroundColor: COLORS.surface,
-  },
+  amountField: { marginTop: spacing.md },
   amountInput: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: COLORS.primary,
+    ...typography.title,
+    color: colors.primary,
   },
   quickRow: {
     flexDirection: "row",
-    gap: 6,
-    marginTop: 8,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   quickBtn: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingVertical: 7,
-    borderRadius: RADIUS.sm,
+    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     alignItems: "center",
   },
   quickBtnPlus: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primarySoft,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
   },
   quickBtnText: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    color: COLORS.ink,
+    ...typography.badge,
+    color: colors.ink,
   },
   chipWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: spacing.sm,
   },
   memberChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   payerChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   splitChipActive: {
-    backgroundColor: COLORS.secondary,
-    borderColor: COLORS.secondary,
+    backgroundColor: colors.secondary,
+    borderColor: colors.secondary,
   },
   chipLabel: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: COLORS.ink,
+    ...typography.label,
+    color: colors.ink,
   },
   chipLabelActive: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
   previewBox: {
-    marginTop: SPACING.md,
-    backgroundColor: COLORS.secondaryLight,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
+    marginTop: spacing.md,
+    backgroundColor: colors.secondarySoft,
+    padding: spacing.md,
+    borderRadius: radius.md,
   },
   previewText: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    fontWeight: "700",
+    color: colors.secondary,
+    ...typography.label,
     textAlign: "center",
   },
   errorText: {
-    color: COLORS.danger,
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: SPACING.sm,
+    color: colors.danger,
+    ...typography.label,
+    marginTop: spacing.sm,
   },
   footerRow: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: SPACING.lg,
-  },
-  cancelBtn: {
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cancelText: {
-    color: COLORS.inkMuted,
-    fontWeight: "700",
-    fontSize: 14.5,
-  },
-  saveBtn: {
-    flex: 1,
-    backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 15,
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
 });

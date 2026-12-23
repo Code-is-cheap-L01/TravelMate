@@ -1,38 +1,29 @@
-import { useEffect, useState } from 'react'
-import { initDatabase, loadAllAppData, loadLiveExpenses } from '../expenses/storage/database'
-import { recordExpense } from '../expenses/recordExpense'
-import { SEED_TRIP } from '../expenses/storage/seedData'
-import type { Draft, Stop } from './model'
+import { useEffect, useMemo } from 'react'
+import { useExpenseStore } from '../../store/expenseStore'
+import type { ExpenseInput } from '../expenses/localModels'
+import type { Stop } from './model'
 
-type Ledger = { members: { id: string; name: string; isActive: boolean }[]; entries: Draft[] }
+export function useLiveExpenses(firstStop: Stop) {
+  const { tripId, createdAt: tripKey } = firstStop
+  const { ledger, error, load, save } = useExpenseStore()
+  useEffect(() => { void load() }, [load])
+  const current = useMemo(() => {
+    if (!ledger || ledger.trip.id !== tripId) return undefined
+    const entries = ledger.expenses.flatMap(expense => {
+      const link = expense.liveStop
+      if (!link || link.tripKey !== tripKey || expense.tripId !== tripId) return []
+      return [{ ...link, name: expense.title, amount: expense.amountVnd, createdAt: expense.occurredAt }]
+    })
+    return { members: ledger.members, entries }
+  }, [ledger, tripId, tripKey])
 
-export function useLiveExpenses(tripKey: string) {
-  const [ledger, setLedger] = useState<Ledger>()
-  const [failed, setFailed] = useState(false)
-  const [attempt, retry] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    setLedger(undefined)
-    setFailed(false)
-    async function load() {
-      await initDatabase()
-      const { trip, members } = await loadAllAppData()
-      // The temporary itinerary belongs only to the local Đà Lạt demo.
-      if (trip.id !== SEED_TRIP.id) throw new Error('Unexpected trip')
-      const entries = await loadLiveExpenses(tripKey)
-      if (active) setLedger({ members, entries })
-    }
-    load().catch(() => { if (active) setFailed(true) })
-    return () => { active = false }
-  }, [tripKey, attempt])
-
-  async function save(stop: Stop, payload: Parameters<typeof recordExpense>[1]) {
-    const link = { tripKey, stopId: stop.id }
-    const { newExpense } = await recordExpense(SEED_TRIP.id, payload, link)
-    const entry = { ...link, name: newExpense.title, amount: newExpense.amountVnd, createdAt: newExpense.occurredAt }
-    setLedger(prev => prev && { ...prev, entries: [entry, ...prev.entries] })
+  return {
+    ledger: current,
+    failed: !!error || (!!ledger && !current),
+    retry: load,
+    save: async (stop: Stop, payload: ExpenseInput) => {
+      if (stop.tripId !== tripId) throw new Error('Điểm dừng không thuộc chuyến đi này.')
+      await save(tripId, payload, { tripKey, stopId: stop.id })
+    },
   }
-
-  return { ledger, failed, save, retry: () => retry(n => n + 1) }
 }

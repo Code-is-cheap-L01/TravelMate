@@ -132,48 +132,29 @@ function createMockServerAdapter(options = {}) {
 }
 
 // Adapter goi HTTP that khi nhom co backend (dung bien EXPO_PUBLIC_SYNC_API_URL)
-function createHttpServerAdapter(baseUrl, getAccessToken) {
+function createHttpServerAdapter(request) {
   return {
     async pushMutation(item) {
-      const headers = {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "Idempotency-Key": item.mutationId,
-      };
-      const token = getAccessToken ? await getAccessToken() : null;
-      if (token) headers.Authorization = `Bearer ${token}`;
-
       try {
-        const res = await fetch(`${baseUrl.replace(/\/$/, "")}/sync`, {
+        const data = await request("/sync", {
           method: "POST",
-          headers,
-          body: JSON.stringify({
-            mutations: [
-              {
-                clientMutationId: item.mutationId,
-                entityType: item.entityType,
-                entityId: item.entityId,
-                operation: item.operation,
-                baseVersion: item.baseVersion ?? null,
-                payload: item.payload,
-              },
-            ],
-          }),
+          key: item.mutationId,
+          body: {
+            mutations: [{
+              clientMutationId: item.mutationId,
+              entityType: item.entityType,
+              entityId: item.entityId,
+              operation: item.operation,
+              baseVersion: item.baseVersion ?? null,
+              payload: item.payload,
+            }],
+          },
         });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return {
-            ok: false,
-            httpStatus: res.status,
-            code: data?.error?.code || "HTTP_ERROR",
-            message: data?.error?.message || `HTTP ${res.status}`,
-          };
-        }
-
         const first = data?.results?.[0];
+        if (!first || first.clientMutationId !== item.mutationId) {
+          return { ok: false, httpStatus: 502, code: "INVALID_RESPONSE", message: "Thiếu xác nhận đồng bộ." };
+        }
         if (
-          !first ||
           first.status === "applied" ||
           first.status === "duplicate"
         ) {
@@ -194,8 +175,8 @@ function createHttpServerAdapter(baseUrl, getAccessToken) {
       } catch (err) {
         return {
           ok: false,
-          httpStatus: 0,
-          code: "NETWORK_ERROR",
+          httpStatus: err?.status || 0,
+          code: err?.code || "NETWORK_ERROR",
           message: err?.message || "Khong co ket noi mang.",
         };
       }

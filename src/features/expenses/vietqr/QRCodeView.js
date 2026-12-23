@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { generateQRMatrix } from "./qrMatrix";
-import { COLORS } from "../../../shared/theme";
+import { colors, spacing, radius, typography } from "../../../shared/theme";
 
 // Ve ma QR bang cac thanh View ngang (gop cac o den lien tiep de nhe & sac net).
 // KHONG can cai react-native-svg hay thu vien native khac -> chay on dinh moi ban Expo Go!
@@ -86,18 +86,18 @@ export default function QRCodeView({ value, targetSize = 220, quietZone = 3 }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   errorBox: {
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: COLORS.dangerLight,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerSoft,
   },
   errorText: {
-    color: COLORS.danger,
-    fontSize: 13,
+    color: colors.danger,
+    ...typography.body,
   },
 });

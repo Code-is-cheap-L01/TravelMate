@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { COLORS, RADIUS, SPACING } from "../../../shared/theme";
+import { colors, spacing, radius, typography } from "../../../shared/theme";
 
 export default function SyncQueueBanner({
   isEffectivelyOnline,
@@ -13,20 +13,20 @@ export default function SyncQueueBanner({
   onSyncNow,
 }) {
   const bg = !isEffectivelyOnline
-    ? COLORS.warningLight
+    ? colors.warningSoft
     : conflictCount > 0
-      ? COLORS.dangerLight
+      ? colors.dangerSoft
       : pendingCount > 0
-        ? COLORS.primaryLight
-        : COLORS.successLight;
+        ? colors.primarySoft
+        : colors.successSoft;
 
   const fg = !isEffectivelyOnline
-    ? COLORS.warning
+    ? colors.warning
     : conflictCount > 0
-      ? COLORS.danger
+      ? colors.danger
       : pendingCount > 0
-        ? COLORS.primary
-        : COLORS.success;
+        ? colors.primary
+        : colors.success;
 
   const statusText = !isEffectivelyOnline
     ? `Chế độ Offline • ${pendingCount} mục chờ gửi`
@@ -57,7 +57,7 @@ export default function SyncQueueBanner({
           <Text
             style={[
               styles.chipText,
-              { color: simulateOffline ? "#FFFFFF" : COLORS.ink },
+              { color: simulateOffline ? colors.onPrimary : colors.ink },
             ]}
           >
             {simulateOffline ? "Bật mạng" : "Tắt 4G thử"}
@@ -81,22 +81,22 @@ export default function SyncQueueBanner({
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: SPACING.lg,
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: spacing.sm,
   },
   left: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
-    gap: 8,
+    gap: spacing.sm,
   },
   dot: {
     width: 8,
@@ -104,39 +104,36 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   statusText: {
-    fontSize: 12.5,
-    fontWeight: "700",
+    ...typography.badge,
     flexShrink: 1,
   },
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: spacing.sm,
   },
   chipBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
   },
   chipNeutral: {
-    backgroundColor: "rgba(255,255,255,0.85)",
+    backgroundColor: colors.translucentSurface,
   },
   chipOfflineOn: {
-    backgroundColor: COLORS.warning,
+    backgroundColor: colors.warning,
   },
   chipText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-  },
+    ...typography.badge,
+    },
   syncBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.pill,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
   },
   syncBtnText: {
-    color: "#FFFFFF",
-    fontSize: 11.5,
-    fontWeight: "700",
-  },
+    color: colors.onPrimary,
+    ...typography.badge,
+    },
 });

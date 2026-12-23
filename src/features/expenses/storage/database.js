@@ -11,7 +11,10 @@ let dbPromise = null;
 
 async function getDb() {
   if (!dbPromise) {
-    dbPromise = SQLite.openDatabaseAsync(DB_NAME);
+    dbPromise = SQLite.openDatabaseAsync(DB_NAME).catch(error => {
+      dbPromise = null;
+      throw error;
+    });
   }
   return dbPromise;
 }
@@ -131,7 +134,7 @@ async function seedInitialData(db) {
       await db.runAsync(
         `INSERT OR REPLACE INTO activities
           (id, trip_id, day_number, position, name, time_label, location_note, status, version)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           a.id,
           a.tripId,
@@ -141,6 +144,7 @@ async function seedInitialData(db) {
           a.timeLabel,
           a.locationNote,
           a.status,
+          a.version,
         ],
       );
     }
@@ -189,6 +193,7 @@ export async function resetDemoData() {
   await seedInitialData(db);
 }
 
+/** @returns {Promise<import('../localModels').LocalLedger>} */
 export async function loadAllAppData() {
   const db = await getDb();
   const tripRow = await db.getFirstAsync("SELECT * FROM trip_meta LIMIT 1");
@@ -199,7 +204,9 @@ export async function loadAllAppData() {
     "SELECT * FROM activities ORDER BY day_number ASC, position ASC",
   );
   const expenseRows = await db.getAllAsync(
-    "SELECT * FROM expenses WHERE is_deleted = 0 ORDER BY occurred_at DESC",
+    `SELECT e.*, l.trip_key, l.stop_id FROM expenses e
+     LEFT JOIN live_expense_links l ON l.expense_id = e.id
+     WHERE e.is_deleted = 0 ORDER BY e.occurred_at DESC`,
   );
   const splitRows = await db.getAllAsync("SELECT * FROM expense_splits");
   const queueRows = await db.getAllAsync(
@@ -255,6 +262,7 @@ export async function loadAllAppData() {
       entryDurationMs: e.entry_duration_ms,
       syncStatus: e.sync_status,
       occurredAt: e.occurred_at,
+      liveStop: e.trip_key ? { tripKey: e.trip_key, stopId: e.stop_id } : undefined,
       splits: splitsByExp.get(e.id) || [],
     })),
     queue: queueRows.map(rowToQueueItem),
@@ -279,17 +287,6 @@ function rowToQueueItem(r) {
 }
 
 // Luu khoan chi + phan chia + muc hang doi dong bo trong CUNG 1 transaction SQLite
-export async function loadLiveExpenses(tripKey) {
-  const db = await getDb();
-  return db.getAllAsync(
-    `SELECT l.stop_id AS stopId, l.trip_key AS tripKey, e.title AS name,
-            e.amount_vnd AS amount, e.occurred_at AS createdAt
-     FROM live_expense_links l JOIN expenses e ON e.id = l.expense_id
-     WHERE l.trip_key = ? AND e.is_deleted = 0 ORDER BY e.occurred_at DESC`,
-    [tripKey],
-  );
-}
-
 export async function saveExpenseWithQueue(expense, splits, queueItem, liveStop) {
   const db = await getDb();
   await db.withTransactionAsync(async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../shared/theme';
+import { colors, spacing, radius, typography } from '../../shared/theme';
 import { Button, Page } from '../../shared/Primitives';
 
 const choices = ['Lịch trình linh hoạt', 'Khám phá ẩm thực', 'Thiên nhiên & nghỉ dưỡng', 'Đi cùng bạn bè'];
@@ -44,15 +44,15 @@ export function SurveyScreen({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  step: { color: colors.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
-  title: { color: colors.ink, fontSize: 29, fontWeight: '900', lineHeight: 35, marginTop: 2 },
-  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: -12 },
-  choices: { gap: 12 },
-  choice: { alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 12, minHeight: 64, paddingHorizontal: 15 },
+  step: { color: colors.primary, ...typography.badge, letterSpacing: 1.5 },
+  title: { color: colors.ink, ...typography.headline, marginTop: spacing.xxs },
+  subtitle: { color: colors.muted, ...typography.body, marginTop: -spacing.md },
+  choices: { gap: spacing.md },
+  choice: { alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: 'row', gap: spacing.md, minHeight: 64, paddingHorizontal: spacing.lg },
   choiceActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   emoji: { fontSize: 21 },
-  choiceText: { color: colors.ink, flex: 1, fontSize: 14, fontWeight: '700' },
+  choiceText: { color: colors.ink, flex: 1, ...typography.label },
   choiceTextActive: { color: colors.primaryDark },
-  check: { color: colors.primary, fontSize: 19, fontWeight: '800' },
-  note: { color: colors.muted, fontSize: 11, textAlign: 'center' },
+  check: { color: colors.primary, ...typography.section },
+  note: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

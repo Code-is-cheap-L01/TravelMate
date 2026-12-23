@@ -1,5 +1,7 @@
-import { useFocusEffect } from "@react-navigation/native";
-import { recordExpense } from "./recordExpense";
+import { SegmentTabs } from "../../shared/Navigation";
+import { Button } from "../../shared/Primitives";
+import { createClient } from "../../api/client";
+import { useExpenseStore } from "../../store/expenseStore";
 import React, {
   useEffect,
   useState,
@@ -18,11 +20,8 @@ import {
   Switch,
 } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
-import { COLORS, RADIUS, SPACING } from "../../shared/theme";
+import { colors, spacing, radius, typography, fonts } from "../../shared/theme";
 import {
-  initDatabase,
-  loadAllAppData,
-  updateActivityStatusWithQueue,
   updateMemberBankInfo,
   updateExpenseSyncStatus,
   createSqliteSyncStorage,
@@ -41,16 +40,16 @@ import ExpenseBottomSheet from "./ExpenseBottomSheet";
 import VietQRModal from "./vietqr/VietQRModal";
 
 const STATUS_LABEL = {
-  planned: { text: "Sắp tới", bg: COLORS.primaryLight, color: COLORS.primary },
+  planned: { text: "Sắp tới", bg: colors.primarySoft, color: colors.primary },
   in_progress: {
     text: "Đang diễn ra",
-    bg: COLORS.warningLight,
-    color: COLORS.warning,
+    bg: colors.warningSoft,
+    color: colors.warning,
   },
   completed: {
     text: "Đã xong",
-    bg: COLORS.successLight,
-    color: COLORS.success,
+    bg: colors.successSoft,
+    color: colors.success,
   },
 };
 
@@ -58,44 +57,42 @@ const mockSync = !process.env.EXPO_PUBLIC_SYNC_API_URL;
 const QUEUE_STATUS_META = {
   pending: {
     text: "Chờ đồng bộ",
-    bg: COLORS.warningLight,
-    color: COLORS.warning,
+    bg: colors.warningSoft,
+    color: colors.warning,
   },
   syncing: {
     text: "Đang gửi...",
-    bg: COLORS.primaryLight,
-    color: COLORS.primary,
+    bg: colors.primarySoft,
+    color: colors.primary,
   },
   synced: {
     text: mockSync ? "Đã lưu trên máy" : "Đã đồng bộ",
-    bg: COLORS.successLight,
-    color: COLORS.success,
+    bg: colors.successSoft,
+    color: colors.success,
   },
   conflict: {
     text: "Xung đột (409)",
-    bg: COLORS.dangerLight,
-    color: COLORS.danger,
+    bg: colors.dangerSoft,
+    color: colors.danger,
   },
-  failed: { text: "Lỗi dữ liệu", bg: COLORS.dangerLight, color: COLORS.danger },
+  failed: { text: "Lỗi dữ liệu", bg: colors.dangerSoft, color: colors.danger },
   resolved_discarded: {
     text: "Đã bỏ (giữ server)",
-    bg: "#E5E7EB",
-    color: COLORS.inkMuted,
+    bg: colors.border,
+    color: colors.muted,
   },
 };
 
 const showDebug = __DEV__ && mockSync && process.env.EXPO_PUBLIC_SHOW_SYNC_DEBUG === "true";
 
 export default function TripWorkspace() {
-  const [loading, setLoading] = useState(true);
-  const [dbError, setDbError] = useState("");
+  const { ledger, error: dbError, load, refresh: refreshFromSqlite, save, updateActivity } = useExpenseStore();
+  const ready = !!ledger;
+  const hasPending = ledger?.queue.some(item => item.status === "pending") ?? false;
+  const loading = !ready && !dbError;
+  const { trip, members = [], activities = [], expenses = [], queue = [] } = ledger ?? {};
+  const sections = ["itinerary", "expense", "sync"];
   const [activeTab, setActiveTab] = useState("expense"); // itinerary | expense | sync
-
-  const [trip, setTrip] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [activities, setActivities] = useState([]);
-  const [expenses, setExpenses] = useState([]);
-  const [queue, setQueue] = useState([]);
 
   const [realOnline, setRealOnline] = useState(true);
   const [simulateOffline, setSimulateOffline] = useState(false);
@@ -118,7 +115,7 @@ export default function TripWorkspace() {
   if (!serverAdapterRef.current) {
     const apiUrl = process.env.EXPO_PUBLIC_SYNC_API_URL;
     serverAdapterRef.current = apiUrl
-      ? createHttpServerAdapter(apiUrl)
+      ? createHttpServerAdapter(createClient(apiUrl))
       : createMockServerAdapter({ mode: "ok" });
   }
 
@@ -149,15 +146,6 @@ export default function TripWorkspace() {
     }, 3200);
   }, []);
 
-  const refreshFromSqlite = useCallback(async () => {
-    const data = await loadAllAppData();
-    setTrip(data.trip);
-    setMembers(data.members);
-    setActivities(data.activities);
-    setExpenses(data.expenses);
-    setQueue(data.queue);
-  }, []);
-
   const triggerSync = useCallback(
     async ({ ignoreBackoff = false, silent = false } = {}) => {
       if (!onlineRef.current) {
@@ -171,7 +159,7 @@ export default function TripWorkspace() {
           serverAdapter: serverAdapterRef.current,
           ignoreBackoff,
         });
-        await refreshFromSqlite();
+        if (res.processed > 0) await refreshFromSqlite();
         if (!silent && !res.skipped && res.processed > 0) {
           if (res.synced > 0 && res.retried === 0 && res.conflicts === 0) {
             showToast(`Đã đồng bộ ${res.synced} thay đổi lên server ✓`);
@@ -185,6 +173,8 @@ export default function TripWorkspace() {
             );
           }
         }
+      } catch {
+        showToast("Chưa thể đồng bộ. Hãy thử lại sau.");
       } finally {
         setIsSyncing(false);
       }
@@ -192,20 +182,7 @@ export default function TripWorkspace() {
     [refreshFromSqlite, showToast],
   );
 
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    initDatabase().then(async () => {
-      if (!active) return;
-      await refreshFromSqlite();
-      setDbError(null);
-
-    }).catch(err => {
-      if (active) setDbError(err?.message || "Không khởi tạo được SQLite.");
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
-  }, [refreshFromSqlite]));
+  useEffect(() => { void load(); }, [load]);
 
   // Lang nghe trang thai mang that bang NetInfo
   useEffect(() => {
@@ -220,20 +197,21 @@ export default function TripWorkspace() {
 
   // Khi co mang tro lai (hoac vua tat che do gia lap Offline), tu dong chay Background Sync Queue
   useEffect(() => {
-    if (!loading && isEffectivelyOnline) {
+    if (hasPending && isEffectivelyOnline) {
       triggerSync({ silent: true });
     }
-  }, [loading, isEffectivelyOnline, triggerSync]);
+  }, [hasPending, isEffectivelyOnline, triggerSync]);
 
   // Vong lap thu lai tu dong moi 3 giay neu co muc dang cho backoff khi dang online
   useEffect(() => {
+    if (!hasPending) return;
     const interval = setInterval(() => {
-      if (!loading && onlineRef.current) {
+      if (onlineRef.current) {
         triggerSync({ silent: true });
       }
     }, 3000);
     return () => clearInterval(interval);
-  }, [loading, triggerSync]);
+  }, [hasPending, triggerSync]);
 
   const settlement = useMemo(() => {
     if (members.length === 0) {
@@ -280,11 +258,9 @@ export default function TripWorkspace() {
   );
 
   async function handleSaveExpense(payload) {
-    const { newExpense, queueItem } = await recordExpense(trip.id, payload);
+    await save(trip.id, payload);
     setExpenseSheet({ visible: false, activity: null });
     setLastPayerId(payload.payerMemberId);
-    setExpenses((prev) => [newExpense, ...prev]);
-    setQueue((prev) => [queueItem, ...prev]);
 
     showToast(`Đã lưu ${formatVnd(payload.amountVnd)} vào sổ chi phí.`);
 
@@ -312,17 +288,12 @@ export default function TripWorkspace() {
       updatedAtMs: nowMs,
     };
 
-    // Optimistic UI
-    setActivities((prev) =>
-      prev.map((a) =>
-        a.id === activity.id
-          ? { ...a, status: nextStatus, version: (a.version || 1) + 1 }
-          : a,
-      ),
-    );
-    setQueue((prev) => [queueItem, ...prev]);
-
-    await updateActivityStatusWithQueue(activity.id, nextStatus, queueItem);
+    try {
+      await updateActivity(queueItem);
+    } catch {
+      showToast("Không thể lưu trạng thái chặng.");
+      return;
+    }
 
     if (openExpenseAfter) {
       setExpenseSheet({ visible: true, activity });
@@ -404,7 +375,7 @@ export default function TripWorkspace() {
   if (loading) {
     return (
       <View style={styles.centerScreen}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>
           Đang khởi tạo SQLite Offline-First...
         </Text>
@@ -415,14 +386,15 @@ export default function TripWorkspace() {
   if (dbError) {
     return (
       <View style={styles.centerScreen}>
-        <Text style={{ color: COLORS.danger, fontWeight: "700", fontSize: 16 }}>
-          Lỗi mở Local Database
+        <Text style={{ color: colors.danger, ...typography.subtitle }}>
+          Không mở được sổ chi phí
         </Text>
         <Text
-          style={{ color: COLORS.inkMuted, marginTop: 6, textAlign: "center" }}
+          style={{ color: colors.muted, marginTop: spacing.sm, textAlign: "center" }}
         >
           {dbError}
         </Text>
+        <Button label="Thử lại" onPress={load} />
       </View>
     );
   }
@@ -432,11 +404,9 @@ export default function TripWorkspace() {
     <View style={styles.root}>
 
       {/* HEADER */}
-      <View style={[styles.header, { paddingTop: 12 }]}>
-        <View>
-          <Text style={styles.brand}>
-            Travel<Text style={{ color: COLORS.primary }}>Mate</Text>
-          </Text>
+      <View style={[styles.header, { paddingTop: spacing.md }]}>
+        <View style={styles.rowContent}>
+          <Text style={styles.brand}>Chi phí mẫu</Text>
           <Text style={styles.tripSub}>
             {trip?.name} • {trip?.dateRange}
           </Text>
@@ -468,30 +438,11 @@ export default function TripWorkspace() {
       ) : null}
 
       {/* EXPENSE TABS */}
-      <View style={styles.tabBar}>
-        {[
-          { key: "itinerary", label: "Theo chặng" },
-          { key: "expense", label: "Chi phí & Nợ" },
-          {
-            key: "sync",
-            label: pendingCount > 0 ? `Đồng bộ (${pendingCount})` : "Đồng bộ",
-          },
-        ].map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={styles.tabItem}
-              onPress={() => setActiveTab(tab.key)}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-              {active && <View style={styles.tabIndicator} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentTabs
+        labels={["Theo chặng", "Chi phí & Nợ", pendingCount ? "Đồng bộ (" + pendingCount + ")" : "Đồng bộ"]}
+        selected={sections.indexOf(activeTab)}
+        onSelect={index => setActiveTab(sections[index])}
+      />
 
       {/* MAIN CONTENT */}
       <ScrollView
@@ -504,7 +455,7 @@ export default function TripWorkspace() {
           <View>
             <View style={styles.infoStrip}>
               <Text style={styles.infoStripText}>
-                Bấm <Text style={{ fontWeight: "800" }}>"+ Ghi chi"</Text> tại
+                Bấm <Text style={{ fontFamily: fonts.bold }}>"+ Ghi chi"</Text> tại
                 bất kỳ điểm dừng nào để mở form đã điền sẵn tên địa điểm & chọn
                 hết thành viên (≤ 10 giây).
               </Text>
@@ -585,7 +536,7 @@ export default function TripWorkspace() {
               </View>
               <View style={styles.statCard}>
                 <Text style={styles.statLabel}>Giao dịch rút gọn</Text>
-                <Text style={[styles.statVal, { color: COLORS.secondary }]}>
+                <Text style={[styles.statVal, { color: colors.secondary }]}>
                   {settlement.stats.naiveTransferCount} →{" "}
                   {settlement.stats.optimizedTransferCount}
                 </Text>
@@ -594,7 +545,7 @@ export default function TripWorkspace() {
 
             {/* NET BALANCES */}
             <Text style={styles.sectionTitle}>
-              1. Số dư ròng từng thành viên
+              Số dư từng thành viên
             </Text>
             <View style={styles.card}>
               {settlement.balances.map((b, i) => {
@@ -608,7 +559,7 @@ export default function TripWorkspace() {
                       i < settlement.balances.length - 1 && styles.rowDivider,
                     ]}
                   >
-                    <View>
+                    <View style={styles.rowContent}>
                       <Text style={styles.memberName}>{b.name}</Text>
                       <Text style={styles.memberSub}>
                         Đã trả: {formatVnd(b.totalPaidVnd)} • Chịu:{" "}
@@ -620,10 +571,10 @@ export default function TripWorkspace() {
                         styles.netVal,
                         {
                           color: pos
-                            ? COLORS.success
+                            ? colors.success
                             : neg
-                              ? COLORS.danger
-                              : COLORS.inkMuted,
+                              ? colors.danger
+                              : colors.muted,
                         },
                       ]}
                     >
@@ -643,8 +594,8 @@ export default function TripWorkspace() {
               <View style={styles.card}>
                 <Text
                   style={{
-                    color: COLORS.success,
-                    fontWeight: "700",
+                    color: colors.success,
+                    fontFamily: fonts.bold,
                     textAlign: "center",
                   }}
                 >
@@ -683,7 +634,7 @@ export default function TripWorkspace() {
               const st =
                 QUEUE_STATUS_META[e.syncStatus] || QUEUE_STATUS_META.pending;
               return (
-                <View key={e.id} style={styles.card}>
+                <View key={e.id} testID="expense-history-row" style={styles.card}>
                   <View style={styles.cardTopRow}>
                     <Text style={styles.expenseTitle} numberOfLines={1}>
                       {e.title}
@@ -694,7 +645,7 @@ export default function TripWorkspace() {
                   </View>
                   <Text style={styles.activitySub}>
                     Trả bởi{" "}
-                    <Text style={{ fontWeight: "700" }}>
+                    <Text style={{ fontFamily: fonts.bold }}>
                       {getMemberName(e.payerMemberId)}
                     </Text>{" "}
                     • Chia {e.splits.length} người
@@ -717,8 +668,8 @@ export default function TripWorkspace() {
                           {
                             backgroundColor:
                               e.entryDurationMs <= 10000
-                                ? COLORS.secondaryLight
-                                : COLORS.warningLight,
+                                ? colors.secondarySoft
+                                : colors.warningSoft,
                           },
                         ]}
                       >
@@ -728,8 +679,8 @@ export default function TripWorkspace() {
                             {
                               color:
                                 e.entryDurationMs <= 10000
-                                  ? COLORS.secondary
-                                  : COLORS.warning,
+                                  ? colors.secondary
+                                  : colors.warning,
                             },
                           ]}
                         >
@@ -765,12 +716,12 @@ export default function TripWorkspace() {
                 <Switch
                   value={simulateOffline}
                   onValueChange={setSimulateOffline}
-                  trackColor={{ false: "#D1D5DB", true: COLORS.warning }}
+                  trackColor={{ false: colors.handle, true: colors.warning }}
                 />
               </View>
 
               <Text
-                style={[styles.switchTitle, { marginTop: 12, marginBottom: 6 }]}
+                style={[styles.switchTitle, { marginTop: spacing.md, marginBottom: spacing.sm }]}
               >
                 Chế độ server giả lập (để test retry & conflict):
               </Text>
@@ -791,7 +742,7 @@ export default function TripWorkspace() {
                     <Text
                       style={[
                         styles.modeBtnText,
-                        serverMode === m.key && { color: "#FFFFFF" },
+                        serverMode === m.key && { color: colors.onPrimary },
                       ]}
                     >
                       {m.label}
@@ -822,7 +773,7 @@ export default function TripWorkspace() {
 
             {queue.length === 0 ? (
               <View style={styles.card}>
-                <Text style={{ color: COLORS.inkMuted, textAlign: "center" }}>
+                <Text style={{ color: colors.muted, textAlign: "center" }}>
                   Không có thay đổi đang chờ đồng bộ.
                 </Text>
               </View>
@@ -861,7 +812,7 @@ export default function TripWorkspace() {
                     ) : null}
 
                     {item.status === "conflict" && (
-                      <View style={[styles.activityActions, { marginTop: 10 }]}>
+                      <View style={[styles.activityActions, { marginTop: spacing.sm }]}>
                         <TouchableOpacity
                           style={styles.secondaryActionBtn}
                           onPress={() =>
@@ -894,7 +845,7 @@ export default function TripWorkspace() {
                     {(item.status === "pending" ||
                       item.status === "failed") && (
                       <TouchableOpacity
-                        style={[styles.secondaryActionBtn, { marginTop: 8 }]}
+                        style={[styles.secondaryActionBtn, { marginTop: spacing.sm }]}
                         onPress={() => handleRetryOne(item.mutationId)}
                       >
                         <Text style={styles.secondaryActionText}>
@@ -933,192 +884,179 @@ export default function TripWorkspace() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: colors.background,
   },
   centerScreen: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
-    backgroundColor: COLORS.surface,
+    padding: spacing.xxl,
+    backgroundColor: colors.background,
   },
   loadingText: {
-    marginTop: 12,
-    color: COLORS.inkMuted,
-    fontWeight: "600",
+    marginTop: spacing.md,
+    color: colors.muted,
+    fontFamily: fonts.bold,
   },
+  rowContent: { flex: 1, marginRight: spacing.sm },
   header: {
-    backgroundColor: COLORS.card,
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   brand: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.title,
+    color: colors.ink,
   },
   tripSub: {
-    fontSize: 12.5,
-    color: COLORS.inkMuted,
-    marginTop: 2,
+    ...typography.caption,
+    color: colors.muted,
+    marginTop: spacing.xxs,
   },
   quickAddHeaderBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.pill,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
   },
   quickAddHeaderText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13,
+    color: colors.onPrimary,
+    ...typography.label,
   },
   toast: {
-    marginHorizontal: SPACING.lg,
-    marginBottom: 6,
-    backgroundColor: "#111827",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 9,
-    borderRadius: RADIUS.md,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.inverse,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
   },
   toastText: {
-    color: "#FFFFFF",
-    fontSize: 12.5,
-    fontWeight: "600",
+    color: colors.onPrimary,
+    ...typography.badge,
     textAlign: "center",
   },
   scrollContent: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: 24,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
   infoStrip: {
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   infoStripText: {
-    color: COLORS.primaryDark,
-    fontSize: 12.5,
-    lineHeight: 18,
+    color: colors.primaryDark,
+    ...typography.caption,
   },
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    marginBottom: SPACING.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   cardTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: spacing.sm,
   },
   dayTag: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.inkMuted,
+    ...typography.badge,
+    color: colors.muted,
   },
   statusPill: {
     paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: RADIUS.pill,
+    borderRadius: radius.pill,
   },
   statusPillText: {
-    fontSize: 11,
-    fontWeight: "700",
+    ...typography.badge,
   },
   activityTitle: {
-    fontSize: 16.5,
-    fontWeight: "800",
-    color: COLORS.ink,
-    marginTop: 6,
+    ...typography.subtitle,
+    color: colors.ink,
+    marginTop: spacing.sm,
   },
   activitySub: {
-    fontSize: 12.5,
-    color: COLORS.inkMuted,
+    ...typography.caption,
+    color: colors.muted,
     marginTop: 3,
   },
   linkedExpenseText: {
-    fontSize: 12.5,
-    color: COLORS.secondary,
-    fontWeight: "700",
-    marginTop: 6,
+    ...typography.badge,
+    color: colors.secondary,
+    marginTop: spacing.sm,
   },
   activityActions: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   primaryActionBtn: {
     flex: 1,
-    backgroundColor: COLORS.primary,
-    paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     alignItems: "center",
   },
   primaryActionText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13,
+    color: colors.onPrimary,
+    ...typography.label,
   },
   secondaryActionBtn: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     alignItems: "center",
   },
   secondaryActionText: {
-    color: COLORS.ink,
-    fontWeight: "700",
-    fontSize: 13,
+    color: colors.ink,
+    ...typography.label,
   },
   statsRow: {
     flexDirection: "row",
-    gap: 10,
-    marginBottom: SPACING.sm,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   statLabel: {
-    fontSize: 12,
-    color: COLORS.inkMuted,
-    fontWeight: "600",
-  },
+    ...typography.badge,
+    color: colors.muted,
+    },
   statVal: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: COLORS.primary,
-    marginTop: 4,
+    ...typography.section,
+    color: colors.primary,
+    marginTop: spacing.xs,
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.ink,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.sm,
+    ...typography.button,
+    color: colors.ink,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
   sectionCardTitle: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: COLORS.ink,
-    marginBottom: 10,
+    ...typography.subtitle,
+    color: colors.ink,
+    marginBottom: spacing.sm,
   },
   balanceRow: {
     flexDirection: "row",
@@ -1128,169 +1066,129 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
   },
   memberName: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.button,
+    color: colors.ink,
   },
   memberSub: {
-    fontSize: 12,
-    color: COLORS.inkMuted,
-    marginTop: 2,
+    ...typography.caption,
+    color: colors.muted,
+    marginTop: spacing.xxs,
   },
   netVal: {
-    fontSize: 15,
-    fontWeight: "800",
+    ...typography.button,
   },
   transferCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.sm,
     borderWidth: 1.5,
-    borderColor: COLORS.primarySoft,
+    borderColor: colors.primaryBorder,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.sm,
   },
   transferTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.button,
+    color: colors.ink,
   },
   transferAmount: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: COLORS.primary,
-    marginTop: 2,
+    ...typography.section,
+    color: colors.primary,
+    marginTop: spacing.xxs,
   },
   transferNote: {
-    fontSize: 11.5,
-    color: COLORS.inkMuted,
-    marginTop: 2,
+    ...typography.caption,
+    color: colors.muted,
+    marginTop: spacing.xxs,
   },
   qrBtn: {
-    backgroundColor: COLORS.secondary,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: RADIUS.md,
+    backgroundColor: colors.secondary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
   },
   qrBtnText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 13,
+    color: colors.onPrimary,
+    ...typography.label,
   },
   expenseTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.button,
+    color: colors.ink,
     flex: 1,
   },
   expenseAmount: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.primary,
+    ...typography.button,
+    color: colors.primary,
   },
   badgeLine: {
     flexDirection: "row",
-    gap: 6,
-    marginTop: 8,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 6,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
   },
   switchTitle: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: COLORS.ink,
+    ...typography.label,
+    color: colors.ink,
   },
   switchSub: {
-    fontSize: 12,
-    color: COLORS.inkMuted,
-    marginTop: 2,
+    ...typography.caption,
+    color: colors.muted,
+    marginTop: spacing.xxs,
   },
   modeRow: {
     flexDirection: "row",
-    gap: 6,
+    gap: spacing.sm,
   },
   modeBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingVertical: spacing.sm,
     alignItems: "center",
-    backgroundColor: COLORS.surface,
+    backgroundColor: colors.background,
   },
   modeBtnActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   modeBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.ink,
+    ...typography.badge,
+    color: colors.ink,
   },
   syncActionsRow: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 14,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   dangerOutlineBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: COLORS.danger,
+    borderColor: colors.danger,
     alignItems: "center",
   },
   dangerOutlineText: {
-    color: COLORS.danger,
-    fontWeight: "700",
-    fontSize: 13,
+    color: colors.danger,
+    ...typography.label,
   },
   mutationTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.label,
+    color: colors.ink,
   },
   queueErrorText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    marginTop: 6,
-    fontWeight: "600",
-  },
-  tabBar: {
-    flexDirection: "row",
-    backgroundColor: COLORS.card,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingBottom: 8,
-    paddingTop: 10,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-  },
-  tabText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.inkMuted,
-  },
-  tabTextActive: {
-    color: COLORS.primary,
-  },
-  tabIndicator: {
-    width: 24,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: COLORS.primary,
-  },
+    color: colors.danger,
+    ...typography.badge,
+    marginTop: spacing.sm,
+    },
 });

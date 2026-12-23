@@ -1,3 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useFonts } from 'expo-font'
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
+import { useAuthStore } from './store/authStore'
+import { AccountProvider } from './store/AccountProvider'
+import { AccountScreen } from './features/trips/AccountScreen'
+import { useEffect, useState } from 'react'
+import { sessions } from './api'
+import { Button, Page } from './shared/Primitives'
 import { StatusBar, Text } from 'react-native'
 import { NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
@@ -13,77 +24,117 @@ import { SurveyScreen } from './features/onboarding/SurveyScreen'
 import LiveTrip from './features/live-trip/LiveTrip'
 import { TripsScreen } from './features/trips/TripsScreen'
 import TripWorkspace from './features/expenses/TripWorkspace'
-import { colors } from './shared/theme'
+import { colors, typography, fonts } from './shared/theme'
 
 type MainTabs = { home: undefined; trips: undefined; expenses: undefined; profile: undefined }
 type Routes = {
   main: NavigatorScreenParams<MainTabs> | undefined
   live: undefined
+  demoLedger: undefined
   settings: undefined
   onboarding: undefined
   survey: undefined
-  auth: { mode: 'login' | 'signup' | 'confirmation' }
+  auth: undefined
   logout: undefined
 }
 
 const Stack = createNativeStackNavigator<Routes>()
 const Tabs = createBottomTabNavigator<MainTabs>()
-const icons = { home: '⌂', trips: '◈', expenses: '₫', profile: '◉' }
+const icons = { home: 'home-outline', trips: 'map-outline', expenses: 'wallet-outline', profile: 'person-outline' } as const
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
+  const accountId = useAuthStore(state => state.session?.user.id)
+  const [boot, setBoot] = useState<'loading' | 'failed' | 'ready'>('loading')
+  useEffect(() => {
+    if (boot !== 'loading') return
+    let active = true
+    sessions.restore().then(() => {
+      if (!active) return
+      setBoot('ready')
+      // Keep the offline itinerary usable while validating the restored session.
+      void sessions.verify().catch(() => {})
+    }).catch(() => { if (active) setBoot('failed') })
+    return () => { active = false }
+  }, [boot])
+
+  if (boot === 'loading' || (!fontsLoaded && !fontError)) return <SafeAreaView><Text>Đang mở TravelMate…</Text></SafeAreaView>
+  if (boot === 'failed') return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <Page>
+        <Text>Không đọc được phiên đã lưu trên thiết bị.</Text>
+        <Button label="Thử lại" onPress={() => setBoot('loading')} />
+      </Page>
+    </SafeAreaView>
+  )
   return (
+    <AccountProvider>
     <NavigationContainer>
       <StatusBar barStyle="dark-content" />
-      <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerBackTitle: 'Quay lại' }}>
+      <Stack.Navigator screenOptions={{
+        headerTintColor: colors.primary,
+        headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
+        contentStyle: { backgroundColor: colors.background },
+        headerBackTitle: 'Quay lại',
+      }}>
         <Stack.Screen name="main" options={{ headerShown: false }}>
           {({ navigation }) => (
             <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surface }}>
               <Tabs.Navigator screenOptions={({ route }) => ({
                 headerShown: false,
+                sceneStyle: { backgroundColor: colors.background },
+                tabBarIconStyle: { height: 20 },
+                tabBarLabelStyle: typography.badge,
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.muted,
-                tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 22 }}>{icons[route.name]}</Text>,
+                tabBarIcon: ({ color }) => <Ionicons name={icons[route.name]} color={color} size={20} />,
               })}>
                 <Tabs.Screen name="home" options={{ title: 'Trang chủ' }}>
-                  {({ navigation: tabs }) => <HomeScreen onOpenProfile={() => tabs.navigate('profile')} />}
+                  {({ navigation: tabs }) => accountId
+                    ? <AccountScreen key={accountId} section="home" openProfile={() => tabs.navigate('profile')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
+                    : <HomeScreen openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} onOpenProfile={() => tabs.navigate('profile')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="trips" options={{ title: 'Chuyến đi' }}>
-                  {({ navigation: tabs }) => <TripsScreen onLive={() => navigation.navigate('live')} onExpenses={() => tabs.navigate('expenses')} />}
+                  {({ navigation: tabs }) => accountId
+                    ? <AccountScreen key={accountId} section="trips" openDemo={() => navigation.navigate('live')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
+                    : <TripsScreen onLive={() => navigation.navigate('live')} onExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
-                <Tabs.Screen name="expenses" options={{ title: 'Chi phí' }} component={TripWorkspace} />
+                <Tabs.Screen name="expenses" options={{ title: 'Chi phí' }} >
+                  {({ navigation: tabs }) => accountId
+                    ? <AccountScreen key={accountId} section="expenses" openLedger={() => navigation.navigate('demoLedger')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
+                    : <TripWorkspace />}
+                </Tabs.Screen>
                 <Tabs.Screen name="profile" options={{ title: 'Hồ sơ' }}>
-                  {() => <ProfileScreen onSettings={() => navigation.navigate('settings')} />}
+                  {() => <ProfileScreen onAccount={() => navigation.navigate('auth')} onSettings={() => navigation.navigate('settings')} />}
                 </Tabs.Screen>
               </Tabs.Navigator>
             </SafeAreaView>
           )}
         </Stack.Screen>
+        <Stack.Screen name="demoLedger" component={TripWorkspace} options={{ title: 'Sổ chi phí mẫu' }} />
         <Stack.Screen name="live" options={{ headerShown: false }}>
           {({ navigation }) => <LiveTrip onBack={navigation.goBack} onHome={() => navigation.popTo('main', { screen: 'home' })} />}
         </Stack.Screen>
         <Stack.Screen name="settings" options={{ title: 'Cài đặt' }}>
-          {({ navigation }) => <SettingsScreen onNavigate={next => {
-            if (next === 'login' || next === 'signup') navigation.navigate('auth', { mode: next })
-            else navigation.navigate(next)
-          }} />}
+          {({ navigation }) => <SettingsScreen onNavigate={next => navigation.navigate(next)} />}
         </Stack.Screen>
         <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu' }}>
-          {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={() => navigation.navigate('auth', { mode: 'login' })} />}
+          {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={() => navigation.navigate('auth')} />}
         </Stack.Screen>
         <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>
           {({ navigation }) => <SurveyScreen onDone={() => navigation.popTo('main', { screen: 'home' })} />}
         </Stack.Screen>
-        <Stack.Screen name="auth" options={{ headerShown: false }}>
-          {({ navigation, route }) => (
-            <SafeAreaView style={{ flex: 1 }}>
-              <AuthScreen mode={route.params.mode} onBack={navigation.goBack} onChangeMode={mode => navigation.setParams({ mode })} />
-            </SafeAreaView>
-          )}
+        <Stack.Screen name="auth" options={{ title: 'Tài khoản khách' }}>
+          {({ navigation }) => <AuthScreen onDone={() => navigation.popTo('main', { screen: 'profile' })} />}
         </Stack.Screen>
         <Stack.Screen name="logout" options={{ title: 'Tài khoản' }}>
-          {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={() => navigation.reset({ index: 1, routes: [{ name: 'main' }, { name: 'onboarding' }] })} />}
+          {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={async () => {
+            await sessions.logout()
+            navigation.reset({ index: 0, routes: [{ name: 'main' }] })
+          }} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
+    </AccountProvider>
   )
 }

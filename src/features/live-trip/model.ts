@@ -1,17 +1,8 @@
-export type Point = { latitude: number; longitude: number }
-export type Stop = {
-  id: string
-  day: number
-  position: number
-  name: string
-  note: string
-  scheduledAt: string
-  location: Point | null
-  status: 'planned' | 'in_progress' | 'completed' | 'skipped'
-  version: number
-  createdAt: string
-  updatedAt: string
-}
+import type { ScheduledStop as Stop, Point, Expense } from '../../models'
+import { DEMO_TRIP_ID } from '../trips/demoTrip.ts'
+
+export type { Stop, Point }
+
 export function sample(now = new Date()): Stop[] {
   const local = new Date(+now + 7 * 3600000)
   if (local.getUTCHours() >= 15) local.setUTCDate(local.getUTCDate() + 1)
@@ -24,6 +15,7 @@ export function sample(now = new Date()): Stop[] {
   ]
   return places.map(([name, note, time, latitude, longitude], i) => ({
     id: 'b549bfa0-94ce-4509-a603-8d433a81920' + i,
+    tripId: DEMO_TRIP_ID,
     day: 1,
     position: i + 1,
     name,
@@ -82,7 +74,7 @@ export function legs(stops: Stop[]) {
 export type Draft = {
   stopId: string
   name: string
-  amount: number
+  amount: Expense['amountVnd']
   createdAt: string
   tripKey?: string
 }

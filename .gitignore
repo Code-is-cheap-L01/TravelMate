@@ -8,6 +8,7 @@ src/features/live-trip/map/map.generated.json
 *.aab
 
 # Local configuration
+backend/.local/
 .env
 .env.*
 !.env.example

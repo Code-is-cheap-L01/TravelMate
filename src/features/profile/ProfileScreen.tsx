@@ -1,54 +1,35 @@
+import { PageHeading } from '../../shared/Navigation';
+import { useAuthStore } from '../../store/authStore';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../shared/theme';
-import { Button, Card, Page, SectionTitle } from '../../shared/Primitives';
+import { colors, spacing, radius, typography } from '../../shared/theme';
+import { Button, Card, Page } from '../../shared/Primitives';
 
-export function ProfileScreen({ onSettings }: { onSettings: () => void }) {
+export function ProfileScreen({ onAccount, onSettings }: { onAccount: () => void; onSettings: () => void }) {
+  const user = useAuthStore(state => state.session?.user);
+  const expired = useAuthStore(state => state.expired);
+  const name = user?.displayName ?? 'Khách';
   return (
     <Page>
-      <Text style={styles.title}>Hồ sơ cá nhân</Text>
+      <PageHeading eyebrow="TÀI KHOẢN" title="Hồ sơ cá nhân" />
       <Card style={styles.profileCard}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>A</Text></View>
-        <Text style={styles.name}>An Nguyễn</Text>
-        <Text style={styles.email}>Tài khoản khách · dữ liệu mẫu</Text>
-        <View style={styles.memberBadge}><Text style={styles.badgeText}>✦  Thành viên TravelMate</Text></View>
+        <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toLocaleUpperCase('vi-VN')}</Text></View>
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.email}>{user ? (user.isGuest ? 'Tài khoản khách' : 'Thành viên') : 'Đang xem bản mẫu'}</Text>
+        <Text style={styles.note}>{user ? 'Dữ liệu chuyến đi gắn với tài khoản này. Bạn sẽ mất quyền truy cập nếu đăng xuất.' : 'Tạo tài khoản khách để lên lịch trình và lưu chi phí cho chuyến riêng.'}</Text>
       </Card>
-      <View style={styles.section}>
-        <SectionTitle title="Thông tin của bạn" />
-        <Card style={styles.infoCard}>
-          <InfoRow label="Tên hiển thị" value="An Nguyễn" />
-          <InfoRow label="Email" value="an@example.com" />
-          <InfoRow label="Chuyến đi đã tham gia" value="1 chuyến" last />
-        </Card>
-      </View>
+      {expired && <Text accessibilityRole="alert" style={styles.note}>Phiên khách đã hết hạn. Hãy tạo phiên mới để tiếp tục.</Text>}
+      <Button label={user ? 'Đổi tên hiển thị' : 'Tạo tài khoản khách'} onPress={onAccount} />
       <Button label="Cài đặt" onPress={onSettings} variant="secondary" />
-      <Text style={styles.note}>Thông tin hồ sơ hiện là dữ liệu UI minh họa.</Text>
+      {!user && <Text style={styles.note}>Bạn vẫn có thể xem lịch trình mẫu mà không cần tài khoản.</Text>}
     </Page>
   );
 }
 
-function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
-  return (
-    <View style={[styles.infoRow, !last && styles.infoRowBorder]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 25, fontWeight: '900' },
-  profileCard: { alignItems: 'center', paddingVertical: 26 },
-  avatar: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 38, height: 76, justifyContent: 'center', width: 76 },
-  avatarText: { color: colors.primaryDark, fontSize: 29, fontWeight: '900' },
-  name: { color: colors.ink, fontSize: 21, fontWeight: '900', marginTop: 13 },
-  email: { color: colors.muted, fontSize: 13, marginTop: 5 },
-  memberBadge: { backgroundColor: colors.primarySoft, borderRadius: 20, marginTop: 15, paddingHorizontal: 12, paddingVertical: 7 },
-  badgeText: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' },
-  section: { gap: 12 },
-  infoCard: { paddingBottom: 4, paddingTop: 4 },
-  infoRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 52 },
-  infoRowBorder: { borderBottomColor: colors.border, borderBottomWidth: 1 },
-  infoLabel: { color: colors.muted, fontSize: 13 },
-  infoValue: { color: colors.ink, fontSize: 13, fontWeight: '700' },
-  note: { color: colors.muted, fontSize: 11, textAlign: 'center' },
+  profileCard: { alignItems: 'center', paddingVertical: spacing.xxl },
+  avatar: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: radius.pill, height: 76, justifyContent: 'center', width: 76 },
+  avatarText: { color: colors.primaryDark, ...typography.headline },
+  name: { color: colors.ink, ...typography.title, marginTop: spacing.md },
+  email: { color: colors.muted, ...typography.body, marginTop: spacing.xs },
+  note: { marginTop: spacing.md, color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

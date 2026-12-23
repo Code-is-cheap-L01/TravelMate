@@ -1,5 +1,6 @@
+import { useAuthStore } from '../../store/authStore';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../shared/theme';
+import { colors, spacing, radius, typography } from '../../shared/theme';
 import { Button, Page } from '../../shared/Primitives';
 
 export function OnboardingScreen({
@@ -9,6 +10,7 @@ export function OnboardingScreen({
   onContinue: () => void;
   onSignIn: () => void;
 }) {
+  const signedIn = useAuthStore(state => !!state.session);
   return (
     <Page>
       <View style={styles.hero}>
@@ -30,7 +32,7 @@ export function OnboardingScreen({
       </View>
       <View style={styles.actions}>
         <Button label="Bắt đầu khám phá" onPress={onContinue} />
-        <Button label="Tôi đã có tài khoản" onPress={onSignIn} variant="quiet" />
+        <Button label={signedIn ? "Đổi tên hiển thị" : "Tạo tài khoản khách"} onPress={onSignIn} variant="quiet" />
       </View>
       <Text style={styles.caption}>Chuyến đi của bạn, được kết nối trọn vẹn.</Text>
     </Page>
@@ -42,40 +44,38 @@ const styles = StyleSheet.create({
   icon: {
     alignItems: 'center',
     backgroundColor: colors.primarySoft,
-    borderRadius: 28,
+    borderRadius: radius.pill,
     height: 56,
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: spacing.xxxl,
     width: 56,
   },
   iconText: { color: colors.primary, fontSize: 28 },
   eyebrow: {
     color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
+    ...typography.badge,
     letterSpacing: 2,
-    marginBottom: 14,
+    marginBottom: spacing.md,
   },
-  title: { color: colors.ink, fontSize: 36, fontWeight: '900', lineHeight: 43 },
+  title: { color: colors.ink, ...typography.display },
   description: {
     color: colors.muted,
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: 16,
+    ...typography.lead,
+    marginTop: spacing.lg,
     maxWidth: 310,
   },
   route: {
     backgroundColor: colors.primarySoft,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     height: 116,
     justifyContent: 'center',
-    marginTop: 32,
-    paddingHorizontal: 22,
+    marginTop: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
   },
   routeDot: {
     backgroundColor: colors.primary,
-    borderColor: '#FFFFFF',
-    borderRadius: 10,
+    borderColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 3,
     height: 18,
     left: 22,
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     width: 18,
   },
   routeDotEnd: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.warning,
     left: 'auto',
     right: 22,
     top: 68,
@@ -99,8 +99,8 @@ const styles = StyleSheet.create({
     top: 58,
     transform: [{ rotate: '-13deg' }],
   },
-  routeLabel: { color: colors.ink, fontSize: 13, fontWeight: '700', marginTop: 38 },
-  routeLabelEnd: { alignSelf: 'flex-end', marginTop: -4 },
-  actions: { gap: 8 },
-  caption: { color: colors.muted, fontSize: 12, textAlign: 'center' },
+  routeLabel: { color: colors.ink, ...typography.label, marginTop: 38 },
+  routeLabelEnd: { alignSelf: 'flex-end', marginTop: -spacing.xs },
+  actions: { gap: spacing.sm },
+  caption: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

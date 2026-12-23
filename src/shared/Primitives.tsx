@@ -1,6 +1,8 @@
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
+  type StyleProp,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,13 +11,15 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { colors } from './theme';
+import { colors, spacing, radius, typography, controlHeight } from './theme';
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
   disabled?: boolean;
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function Button({
@@ -23,19 +27,25 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
+  loading = false,
+  style,
 }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         styles[`button_${variant}`],
-        disabled && styles.buttonDisabled,
+        style,
+        disabled && !loading && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
       ]}
     >
+      {loading && <ActivityIndicator size="small" color={styles[`buttonText_${variant}`].color} />}
       <Text style={[styles.buttonText, styles[`buttonText_${variant}`]]}>
         {label}
       </Text>
@@ -45,16 +55,25 @@ export function Button({
 
 export function TextField({
   label,
+  style,
+  error,
+  onFocus,
+  onBlur,
   ...inputProps
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; error?: string }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.muted}
-        style={styles.input}
+        accessibilityLabel={label}
         {...inputProps}
+        onFocus={event => { setFocused(true); onFocus?.(event); }}
+        onBlur={event => { setFocused(false); onBlur?.(event); }}
+        style={[styles.input, style, focused && styles.focused, !!error && styles.invalid]}
       />
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </View>
   );
 }
@@ -62,7 +81,7 @@ export function TextField({
 export function Card({
   children,
   style,
-}: PropsWithChildren<{ style?: ViewStyle }>) {
+}: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
@@ -79,7 +98,7 @@ export function SectionTitle({
     <View style={styles.sectionHeading}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {action && onAction ? (
-        <Pressable onPress={onAction}>
+        <Pressable accessibilityRole="button" hitSlop={spacing.sm} onPress={onAction}>
           <Text style={styles.sectionAction}>{action}</Text>
         </Pressable>
       ) : null}
@@ -104,9 +123,12 @@ export function Page({
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    padding: 22,
-    paddingBottom: 36,
-    gap: 20,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.xl,
   },
   pageUnpadded: {
     padding: 0,
@@ -114,16 +136,19 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    padding: 18,
+    padding: spacing.lg,
   },
   button: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: radius.md,
     justifyContent: 'center',
-    minHeight: 50,
-    paddingHorizontal: 18,
+    minHeight: controlHeight,
+    paddingHorizontal: spacing.lg,
   },
   button_primary: { backgroundColor: colors.primary },
   button_secondary: {
@@ -135,28 +160,31 @@ const styles = StyleSheet.create({
   button_danger: { backgroundColor: colors.dangerSoft },
   buttonDisabled: { opacity: 0.5 },
   buttonPressed: { opacity: 0.78 },
-  buttonText: { fontSize: 15, fontWeight: '700' },
-  buttonText_primary: { color: '#FFFFFF' },
+  buttonText: { ...typography.button, flexShrink: 1, textAlign: 'center' },
+  buttonText_primary: { color: colors.onPrimary },
   buttonText_secondary: { color: colors.primaryDark },
   buttonText_quiet: { color: colors.primaryDark },
   buttonText_danger: { color: colors.danger },
-  field: { gap: 8 },
-  fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+  field: { gap: spacing.sm },
+  fieldLabel: { color: colors.ink, ...typography.label },
   input: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 13,
+    borderRadius: radius.md,
     borderWidth: 1,
     color: colors.ink,
-    fontSize: 15,
-    minHeight: 50,
-    paddingHorizontal: 14,
+    ...typography.body,
+    minHeight: controlHeight,
+    paddingHorizontal: spacing.md,
   },
+  focused: { borderColor: colors.primary },
+  invalid: { borderColor: colors.danger },
+  error: { ...typography.body, color: colors.danger },
   sectionHeading: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: '800' },
-  sectionAction: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  sectionTitle: { flexShrink: 1, color: colors.ink, ...typography.section },
+  sectionAction: { color: colors.primary, ...typography.label },
 });

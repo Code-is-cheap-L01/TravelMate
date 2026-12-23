@@ -4,6 +4,7 @@ const {
   getBackoffMs,
   createMemorySyncStorage,
   createMockServerAdapter,
+  createHttpServerAdapter,
   createSyncQueueEngine,
 } = require("../../src/features/expenses/sync/syncQueueCore");
 
@@ -173,4 +174,16 @@ test("syncQueue: giu nguyen hang doi qua lan khoi dong lai app", async () => {
   assert.equal(list.length, 1);
   assert.equal(list[0].mutationId, "mut-restart");
   assert.equal(list[0].status, "pending");
+});
+
+test("HTTP sync requires an acknowledgement for the queued mutation", async () => {
+  const item = { mutationId: "m1" };
+  for (const results of [[], [{ clientMutationId: "m2", status: "applied" }]]) {
+    const adapter = createHttpServerAdapter(async () => ({ results }));
+    assert.equal((await adapter.pushMutation(item)).ok, false);
+  }
+  const adapter = createHttpServerAdapter(async () => ({
+    results: [{ clientMutationId: "m1", status: "duplicate" }],
+  }));
+  assert.equal((await adapter.pushMutation(item)).ok, true);
 });

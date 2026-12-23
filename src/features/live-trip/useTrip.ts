@@ -2,23 +2,23 @@ import { useEffect, useState } from 'react'
 import { AppState, Linking, Platform } from 'react-native'
 import * as device from './device/device'
 import {
-  advance,
   detect,
   legs,
   meters,
   navigate,
-  sample,
   valid,
   type Access,
   type Point,
   type Stop,
   type Zone,
 } from './model'
-import { readItinerary } from '../trips/temporaryItinerary'
+import { useTripStore } from '../../store/tripStore'
 
 let sync = Promise.resolve()
 export function useTrip() {
-  const [stops, setStops] = useState(readItinerary)
+  const stops = useTripStore(state => state.stops)
+  const changeStop = useTripStore(state => state.changeStop)
+  const resetItinerary = useTripStore(state => state.resetItinerary)
   const { current, next, target } = legs(stops)
   const [active, setActive] = useState(AppState.currentState !== 'background')
   const [refresh, recheck] = useState(0)
@@ -87,7 +87,6 @@ export function useTrip() {
     }
   }, [active, permission, target])
   useEffect(() => {
-    device.write('stops', JSON.stringify(stops))
     device.write('alerts', String(alerts))
     device.write('background', String(background))
     if (!active) return
@@ -153,7 +152,7 @@ export function useTrip() {
   function change(stop: Stop, status: 'completed' | 'in_progress' | 'skipped') {
     if (status !== 'in_progress' || stop.id !== target?.id)
       device.write('zone:' + stop.id, 'unknown')
-    setStops((old) => advance(old, stop.id, status))
+    changeStop(stop.id, status)
     if (status === 'completed') setExpense(stop)
   }
   async function directions(stop: Stop) {
@@ -166,7 +165,7 @@ export function useTrip() {
   }
   function reset() {
     stops.forEach((s) => device.write('zone:' + s.id, 'unknown'))
-    setStops(sample())
+    resetItinerary()
   }
   return {
     stops,

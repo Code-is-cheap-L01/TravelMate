@@ -1,31 +1,32 @@
+import { useAuthStore } from '../../store/authStore';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useState } from 'react';
-import { colors } from '../../shared/theme';
+import { colors, spacing, typography } from '../../shared/theme';
 import { Button, Card, Page } from '../../shared/Primitives';
 
-type SettingsAction = 'onboarding' | 'survey' | 'login' | 'signup' | 'logout';
+type SettingsAction = 'onboarding' | 'survey' | 'auth' | 'logout';
 
 export function SettingsScreen({
   onNavigate,
 }: {
   onNavigate: (screen: SettingsAction) => void;
 }) {
+  const user = useAuthStore(state => state.session?.user);
   const [notifications, setNotifications] = useState(true);
 
   return (
     <Page>
+      <Text style={styles.groupTitle}>ỨNG DỤNG</Text>
       <Card style={styles.settingsCard}>
-        <SettingRow label="Thông báo chuyến đi" detail="Nhắc lịch trình và cập nhật nhóm">
+        <SettingRow label="Thông báo chuyến đi" detail="Tùy chọn thử nghiệm trong phiên này">
           <Switch
             onValueChange={setNotifications}
-            thumbColor="#FFFFFF"
+            thumbColor={colors.surface}
             trackColor={{ false: colors.border, true: colors.primary }}
             value={notifications}
           />
         </SettingRow>
-        <SettingRow label="Ngôn ngữ" detail="Tiếng Việt">
-          <Text style={styles.chevron}>›</Text>
-        </SettingRow>
+        <SettingRow label="Ngôn ngữ" detail="Tiếng Việt" />
         <SettingRow label="Khảo sát sở thích" detail="Tùy chỉnh gợi ý chuyến đi" onPress={() => onNavigate('survey')}>
           <Text style={styles.chevron}>›</Text>
         </SettingRow>
@@ -36,16 +37,14 @@ export function SettingsScreen({
 
       <Text style={styles.groupTitle}>TÀI KHOẢN</Text>
       <Card style={styles.settingsCard}>
-        <SettingRow label="Đăng nhập" detail="Giao diện minh họa" onPress={() => onNavigate('login')}>
-          <Text style={styles.chevron}>›</Text>
-        </SettingRow>
-        <SettingRow label="Tạo tài khoản" detail="Giao diện minh họa" onPress={() => onNavigate('signup')}>
+        <SettingRow label={user ? 'Đổi tên hiển thị' : 'Tạo tài khoản khách'}
+          detail={user?.displayName ?? 'Chỉ cần một tên hiển thị'} onPress={() => onNavigate('auth')}>
           <Text style={styles.chevron}>›</Text>
         </SettingRow>
       </Card>
 
-      <Button label="Đăng xuất" onPress={() => onNavigate('logout')} variant="danger" />
-      <Text style={styles.version}>TravelMate · Bản thử nghiệm kết nối backend</Text>
+      {user && <Button label="Đăng xuất" onPress={() => onNavigate('logout')} variant="danger" />}
+      <Text style={styles.version}>TravelMate · Bản thử nghiệm</Text>
     </Page>
   );
 }
@@ -59,7 +58,7 @@ function SettingRow({
   label: string;
   detail: string;
   onPress?: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const content = (
     <>
@@ -73,7 +72,7 @@ function SettingRow({
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={styles.row}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
         {content}
       </Pressable>
     );
@@ -83,12 +82,12 @@ function SettingRow({
 }
 
 const styles = StyleSheet.create({
-  settingsCard: { paddingBottom: 2, paddingTop: 2 },
-  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: 12, justifyContent: 'space-between', minHeight: 67 },
-  rowCopy: { flex: 1, gap: 4 },
-  rowTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
-  rowDetail: { color: colors.muted, fontSize: 11 },
-  chevron: { color: colors.muted, fontSize: 25, paddingHorizontal: 5 },
-  groupTitle: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: -12 },
-  version: { color: colors.muted, fontSize: 11, textAlign: 'center' },
+  settingsCard: { paddingBottom: spacing.xxs, paddingTop: spacing.xxs },
+  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 67 },
+  rowCopy: { flex: 1, gap: spacing.xs },
+  rowTitle: { color: colors.ink, ...typography.label },
+  rowDetail: { color: colors.muted, ...typography.caption },
+  chevron: { color: colors.muted, fontSize: 25, paddingHorizontal: spacing.xs },
+  groupTitle: { color: colors.muted, ...typography.badge, letterSpacing: 1.5, marginBottom: -spacing.md },
+  version: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

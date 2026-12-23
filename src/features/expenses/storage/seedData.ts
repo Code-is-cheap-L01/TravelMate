@@ -1,5 +1,8 @@
-const SEED_TRIP = {
-  id: "trip-dalat-2026",
+import type { LocalTrip, LocalActivity, LocalMember, LocalExpense } from '../localModels'
+import { DEMO_TRIP_ID } from "../../trips/demoTrip.ts";
+
+const SEED_TRIP: LocalTrip = {
+  id: DEMO_TRIP_ID,
   name: "Đà Lạt 3 ngày 2 đêm",
   tripCode: "DALAT26",
   dateRange: "20/12 – 22/12/2026",
@@ -7,7 +10,7 @@ const SEED_TRIP = {
 
 // Luu y: So tai khoan duoi day la du lieu mau de demo.
 // Nguoi dung co the bam "Sua STK" ngay trong hop VietQR de nhap STK that va quet thu!
-const SEED_MEMBERS = [
+const SEED_MEMBERS: LocalMember[] = [
   {
     id: "m-an",
     name: "An",
@@ -46,10 +49,11 @@ const SEED_MEMBERS = [
   },
 ];
 
-const SEED_ACTIVITIES = [
+const SEED_ACTIVITIES: LocalActivity[] = [
   {
     id: "stop-1",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
+    version: 1,
     dayNumber: 1,
     position: 0,
     name: "Bánh mì xíu mại Hoàng Diệu",
@@ -59,7 +63,8 @@ const SEED_ACTIVITIES = [
   },
   {
     id: "stop-2",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
+    version: 1,
     dayNumber: 1,
     position: 1,
     name: "Cà phê Tùng",
@@ -69,7 +74,8 @@ const SEED_ACTIVITIES = [
   },
   {
     id: "stop-3",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
+    version: 1,
     dayNumber: 1,
     position: 2,
     name: "Cơm niêu Thuận Kiều",
@@ -79,7 +85,8 @@ const SEED_ACTIVITIES = [
   },
   {
     id: "stop-4",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
+    version: 1,
     dayNumber: 1,
     position: 3,
     name: "Hồ Xuân Hương & Đạp vịt",
@@ -89,7 +96,8 @@ const SEED_ACTIVITIES = [
   },
   {
     id: "stop-5",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
+    version: 1,
     dayNumber: 2,
     position: 0,
     name: "Lẩu gà lá é Tao Ngộ",
@@ -100,10 +108,10 @@ const SEED_ACTIVITIES = [
 ];
 
 // Du lieu mau 3 khoan chi chong cheo de thay ngay thuat toan bu tru cong no khi mo app
-const SEED_EXPENSES = [
+const SEED_EXPENSES: LocalExpense[] = [
   {
     id: "exp-seed-1",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
     activityId: "stop-1",
     activityName: "Bánh mì xíu mại Hoàng Diệu",
     title: "Bánh mì xíu mại Hoàng Diệu",
@@ -121,7 +129,7 @@ const SEED_EXPENSES = [
   },
   {
     id: "exp-seed-2",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
     activityId: "stop-2",
     activityName: "Cà phê Tùng",
     title: "Cà phê Tùng",
@@ -139,7 +147,7 @@ const SEED_EXPENSES = [
   },
   {
     id: "exp-seed-3",
-    tripId: "trip-dalat-2026",
+    tripId: SEED_TRIP.id,
     activityId: "stop-3",
     activityName: "Cơm niêu Thuận Kiều",
     title: "Cơm niêu Thuận Kiều",
@@ -157,7 +165,7 @@ const SEED_EXPENSES = [
   },
 ];
 
-module.exports = {
+export {
   SEED_TRIP,
   SEED_MEMBERS,
   SEED_ACTIVITIES,

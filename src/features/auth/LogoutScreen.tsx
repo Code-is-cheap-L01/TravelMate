@@ -1,14 +1,38 @@
+import { useStore } from 'zustand';
+import { useAccount } from '../../store/AccountProvider';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../shared/theme';
+import { colors, spacing, radius, typography } from '../../shared/theme';
 import { Button, Card, Page } from '../../shared/Primitives';
+
+function PendingWarning({ account }: { account: NonNullable<ReturnType<typeof useAccount>> }) {
+  const count = useStore(account.engine.store, state => state.data?.outbox.length);
+  if (count === 0) return null;
+  return <Text accessibilityRole="alert" style={styles.warning}>
+    {count == null ? 'Chưa kiểm tra được dữ liệu trên máy.' :
+      `Còn ${count} thay đổi chưa đồng bộ. Hãy ở lại và kiểm tra mục Chuyến đi trước khi đăng xuất.`}
+  </Text>;
+}
 
 export function LogoutScreen({
   onCancel,
   onConfirm,
 }: {
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<void>;
 }) {
+  const account = useAccount();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function logout() {
+    setBusy(true);
+    try {
+      await onConfirm();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
   return (
     <Page>
       <View style={styles.container}>
@@ -16,10 +40,12 @@ export function LogoutScreen({
           <View style={styles.icon}><Text style={styles.iconText}>↪</Text></View>
           <Text style={styles.title}>Đăng xuất khỏi TravelMate?</Text>
           <Text style={styles.body}>
-            Đây là màn hình minh họa. Phiên đăng nhập chưa được kết nối với backend.
+            Sau khi đăng xuất, bạn không thể khôi phục quyền truy cập tài khoản khách này. Lịch trình và sổ chi phí mẫu vẫn còn trên thiết bị.
           </Text>
-          <Button label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
-          <Button label="Đăng xuất" onPress={onConfirm} variant="danger" />
+          {account && <PendingWarning account={account} />}
+          {failed && <Text accessibilityRole="alert" style={styles.warning}>Không xóa được phiên trên thiết bị. Vui lòng thử lại.</Text>}
+          <Button disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
+          <Button label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
         </Card>
       </View>
     </Page>
@@ -28,9 +54,10 @@ export function LogoutScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', minHeight: 400 },
-  card: { alignItems: 'center', gap: 16, padding: 24 },
-  icon: { alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: 28, height: 56, justifyContent: 'center', width: 56 },
+  card: { alignItems: 'center', gap: spacing.lg, padding: spacing.xxl },
+  icon: { alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.pill, height: 56, justifyContent: 'center', width: 56 },
+  warning: { ...typography.body, color: colors.danger, textAlign: 'center' },
   iconText: { color: colors.danger, fontSize: 26 },
-  title: { color: colors.ink, fontSize: 22, fontWeight: '900', textAlign: 'center' },
-  body: { color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  title: { color: colors.ink, ...typography.title, textAlign: 'center' },
+  body: { color: colors.muted, ...typography.body, textAlign: 'center' },
 });

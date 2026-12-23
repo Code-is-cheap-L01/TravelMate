@@ -1,19 +1,19 @@
+import type { ExpenseInput, LiveStopLink, LocalExpense, QueueItem } from './localModels'
+import type { Trip } from '../../models'
 import { generateId } from "./utils/id";
 import { saveExpenseWithQueue } from "./storage/database";
 
 // Live Trip uses local stop IDs, not the server's activity IDs.
-/**
- * @param {string} tripId
- * @param {{ activityId: string | null, activityName: string, title: string, amountVnd: number,
- *   payerMemberId: string, splits: { memberId: string, amountVnd: number }[], entryDurationMs: number }} payload
- * @param {{ tripKey: string, stopId: string } | null} [liveStop]
- */
-export async function recordExpense(tripId, payload, liveStop = null) {
+export async function recordExpense(
+  tripId: Trip['id'],
+  payload: ExpenseInput,
+  liveStop: LiveStopLink | null = null,
+) {
   const nowMs = Date.now();
   const expenseId = generateId("exp");
   const mutationId = generateId("mut");
 
-  const newExpense = {
+  const newExpense: LocalExpense = {
     id: expenseId,
     tripId,
     activityId: liveStop ? null : payload.activityId,
@@ -27,7 +27,7 @@ export async function recordExpense(tripId, payload, liveStop = null) {
     occurredAt: new Date(nowMs).toISOString(),
   };
 
-  const queueItem = {
+  const queueItem: QueueItem = {
     mutationId,
     entityType: "expense",
     entityId: expenseId,

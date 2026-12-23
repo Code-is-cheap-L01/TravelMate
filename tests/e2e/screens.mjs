@@ -12,6 +12,19 @@ try {
   const root = path.resolve('dist')
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname === '/v1/demo/trip') {
+      if (route.request().headers().authorization) throw Error('Unexpected credentials on demo request')
+      return route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: {
+          trip: { id: 'demo', name: 'Đà Lạt cuối tuần', startDate: '2026-12-20', endDate: '2026-12-22',
+            ownerMemberId: 'm1', version: 1, timeZone: 'Asia/Ho_Chi_Minh' },
+          members: [{ id: 'm1', displayName: 'An', isOwner: true }],
+          stops: [{ id: 'demo-stop', dayNumber: 1, position: 0, name: 'Hồ Xuân Hương', status: 'planned', scheduledAt: null }],
+          expenses: [],
+        },
+      })
+    }
     if (url.origin === 'https://tile.openstreetmap.org') return route.continue()
     const file = path.resolve(
       root,
@@ -44,6 +57,7 @@ try {
     if (capture) await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' })
   }
   await page.goto('http://localhost/')
+  await page.getByText('Hồ Xuân Hương').waitFor()
   await click('Hồ sơ')
   await click('Cài đặt')
   await page.getByText('Thông báo chuyến đi').waitFor()
@@ -51,6 +65,19 @@ try {
   await click('Chuyến đi')
   await click('Mở sổ chi phí')
   await page.getByText('Chi phí & Nợ', { exact: true }).waitFor()
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.evaluate(() => document.fonts.ready)
+  for (const label of ['Trang chủ', 'Chuyến đi', 'Chi phí', 'Hồ sơ', '+ Chi phí']) {
+    const element = page.getByText(label, { exact: true }).filter({ visible: true }).last()
+    const fits = await element.evaluate(node => {
+      const rect = node.getBoundingClientRect()
+      return rect.left >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight &&
+        rect.height >= parseFloat(getComputedStyle(node).lineHeight) && node.scrollWidth <= node.clientWidth
+    })
+    if (!fits) throw Error('Clipped label at 320px: ' + label)
+  }
+  await page.setViewportSize(viewport)
   await click('Theo chặng')
   await page.getByText('Xong & Ghi chi').first().waitFor()
   await click('Chi phí & Nợ')
@@ -79,7 +106,7 @@ try {
   await page.getByText('Chuyến đi', { exact: true }).last().click()
   await click('Mở hành trình trực tiếp')
   await click('Bắt đầu chặng')
-  await click('Lịch trình')
+  await page.getByRole('tab', { name: 'Lịch trình', exact: true }).click()
   await page.getByText(/10:30.*Hiện tại/).waitFor()
   await shot('timeline')
   await page.context().setGeolocation({ latitude: 11.9464, longitude: 108.4805, accuracy: 8 })
@@ -130,7 +157,7 @@ try {
   await page.getByText('Chuyến đi của bạn').waitFor()
   await shot('home')
   await click('Chi phí')
-  const saved = page.getByText('Crazy House', { exact: true })
+  const saved = page.getByTestId('expense-history-row').getByText('Crazy House', { exact: true })
   await saved.first().waitFor()
   if (await saved.count() !== 1) throw Error('Duplicate Live Trip expense')
   await page.getByText(/^Đồng bộ( \(\d+\))?$/).last().click()

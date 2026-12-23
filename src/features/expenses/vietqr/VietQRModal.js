@@ -9,7 +9,7 @@ import {
   TextInput,
   Alert,
 } from "react-native";
-import { COLORS, RADIUS, SPACING } from "../../../shared/theme";
+import { colors, spacing, radius, typography, fonts } from "../../../shared/theme";
 import { formatVnd } from "../utils/format";
 import {
   VIETNAM_BANKS,
@@ -101,7 +101,7 @@ export default function VietQRModal({
 
             <Text style={styles.subtitle}>
               {transfer.fromName} chuyển cho{" "}
-              <Text style={{ fontWeight: "800", color: COLORS.ink }}>
+              <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>
                 {transfer.toName}
               </Text>
             </Text>
@@ -179,9 +179,9 @@ export default function VietQRModal({
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  style={{ marginBottom: 8 }}
+                  style={{ marginBottom: spacing.sm }}
                 >
-                  <View style={{ flexDirection: "row", gap: 6 }}>
+                  <View style={{ flexDirection: "row", gap: spacing.sm }}>
                     {VIETNAM_BANKS.slice(0, 10).map((b) => (
                       <TouchableOpacity
                         key={b.bin}
@@ -194,7 +194,7 @@ export default function VietQRModal({
                         <Text
                           style={[
                             styles.bankChipText,
-                            bankBin === b.bin && { color: "#FFFFFF" },
+                            bankBin === b.bin && { color: colors.onPrimary },
                           ]}
                         >
                           {b.shortName}
@@ -257,19 +257,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: SPACING.lg,
+    padding: spacing.lg,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: colors.scrim,
   },
   card: {
     width: "100%",
     maxWidth: 380,
     maxHeight: "90%",
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.xl,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
   },
   topRow: {
     flexDirection: "row",
@@ -277,163 +277,153 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: COLORS.ink,
+    ...typography.section,
+    color: colors.ink,
   },
   offlineBadge: {
-    backgroundColor: COLORS.secondaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.pill,
+    backgroundColor: colors.secondarySoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
   },
   offlineBadgeText: {
-    color: COLORS.secondary,
-    fontSize: 11.5,
-    fontWeight: "700",
-  },
+    color: colors.secondary,
+    ...typography.badge,
+    },
   subtitle: {
-    color: COLORS.inkMuted,
-    fontSize: 14,
-    marginTop: 4,
+    color: colors.muted,
+    ...typography.body,
+    marginTop: spacing.xs,
   },
   amountText: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: COLORS.primary,
+    ...typography.headline,
+    color: colors.primary,
     textAlign: "center",
-    marginTop: 10,
-    marginBottom: 10,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
   },
   qrContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: 6,
+    marginVertical: spacing.sm,
   },
   infoBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginTop: SPACING.md,
-    gap: 6,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    gap: spacing.sm,
   },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: 10,
+    gap: spacing.sm,
   },
   infoLabel: {
-    color: COLORS.inkMuted,
-    fontSize: 12.5,
+    color: colors.muted,
+    ...typography.caption,
   },
   infoValue: {
-    color: COLORS.ink,
-    fontSize: 12.5,
-    fontWeight: "700",
+    color: colors.ink,
+    ...typography.badge,
     flexShrink: 1,
     textAlign: "right",
   },
   note: {
-    fontSize: 11.5,
-    color: COLORS.inkSubtle,
+    ...typography.caption,
+    color: colors.subtle,
     textAlign: "center",
-    marginTop: 10,
-    lineHeight: 16,
-  },
+    marginTop: spacing.sm,
+    },
   helperBtns: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   smallBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingVertical: spacing.sm,
     alignItems: "center",
   },
   smallBtnText: {
-    color: COLORS.primary,
-    fontSize: 12.5,
-    fontWeight: "700",
-  },
+    color: colors.primary,
+    ...typography.badge,
+    },
   rawBox: {
-    marginTop: 8,
-    padding: 10,
-    borderRadius: RADIUS.sm,
-    backgroundColor: "#111827",
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.inverse,
   },
   rawText: {
-    color: "#A7F3D0",
+    color: colors.code,
     fontSize: 10.5,
     fontFamily: "monospace",
   },
   editBox: {
-    marginTop: 12,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
   },
   editLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.ink,
-    marginBottom: 4,
-    marginTop: 6,
+    ...typography.badge,
+    color: colors.ink,
+    marginBottom: spacing.xs,
+    marginTop: spacing.sm,
   },
   bankChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.pill,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   bankChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   bankChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.ink,
+    ...typography.badge,
+    color: colors.ink,
   },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    ...typography.body,
   },
   saveBankBtn: {
-    marginTop: 10,
-    backgroundColor: COLORS.secondary,
-    paddingVertical: 10,
-    borderRadius: RADIUS.sm,
+    marginTop: spacing.sm,
+    backgroundColor: colors.secondary,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     alignItems: "center",
   },
   saveBankText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13.5,
+    color: colors.onPrimary,
+    ...typography.label,
   },
   closeBtn: {
-    marginTop: 14,
-    backgroundColor: COLORS.primary,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    marginTop: spacing.md,
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     alignItems: "center",
   },
   closeBtnText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 14.5,
+    color: colors.onPrimary,
+    ...typography.button,
   },
   errorText: {
-    color: COLORS.danger,
-    fontSize: 13,
+    color: colors.danger,
+    ...typography.body,
   },
 });

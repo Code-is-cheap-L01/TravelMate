@@ -17,7 +17,7 @@
     "backend:test": "npm --prefix backend test",
     "web": "expo start --web",
     "test:web": "expo export --platform web && node tests/e2e/screens.mjs",
-    "test": "node --experimental-strip-types --test tests/live-trip/live.test.mjs tests/expenses/*.test.js tests/models/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/live-trip/live.test.mjs tests/expenses/*.test.js tests/models/*.test.mjs tests/models/*.test.cjs",
     "typecheck": "tsc --noEmit",
     "demo:migrate": "tsx backend/src/demo/migrate.ts",
     "screenshots": "pnpm test:web --screenshots",

@@ -1,6 +1,8 @@
 # Live Trip Mode · Assignment 3 · Issue #21
 
-Mở **Chuyến đi → Mở hành trình trực tiếp** để chạy thử với bốn điểm mẫu ở Đà Lạt. [Hộp thoại định vị](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-8124), [bản đồ](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6971) và [lịch trình](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6698) là các frame tham chiếu. Màn hình bổ sung thẻ kế tiếp, tiến độ và thao tác Live Trip. Thanh điều hướng toàn ứng dụng thuộc phần tích hợp chung.
+Với tài khoản khách, mở chuyến đã đồng bộ và thêm điểm dừng. **Mở hành trình trực tiếp** sử dụng đúng chuyến đang chọn. Điểm có tọa độ hiện trên bản đồ, điểm chưa có giờ vẫn mở được và không tạo nhắc lịch. Tổng kết chỉ cộng các chi phí gắn với điểm dừng. Tab **Chi phí** còn bao gồm khoản chung. Tiến độ và chi phí dùng chung hàng đợi đồng bộ của tài khoản.
+
+Khi chưa đăng nhập, mở **Chuyến đi → Mở hành trình trực tiếp** để chạy thử với bốn điểm mẫu ở Đà Lạt. [Hộp thoại định vị](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-8124), [bản đồ](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6971) và [lịch trình](https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=41-6698) là các frame tham chiếu. Màn hình bổ sung thẻ kế tiếp, tiến độ và thao tác Live Trip. Thanh điều hướng toàn ứng dụng thuộc phần tích hợp chung.
 
 ## Chạy thử trên Android
 

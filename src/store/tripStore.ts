@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { fetchDemoTrip } from '../features/home/api'
 import type { DemoTrip } from '../features/home/demoTrip'
-import { readItinerary, saveItinerary } from '../features/trips/temporaryItinerary'
+import { readItinerary, saveItinerary } from '../features/trips/demoItinerary'
 import { advance, sample } from '../features/live-trip/model'
 import type { ScheduledStop } from '../models'
 
@@ -15,7 +15,7 @@ interface TripState {
   resetItinerary: () => void
 }
 
-// The read-only demo response and the local Phase 3 itinerary have different IDs.
+// The read-only demo response and the local demo itinerary have different IDs.
 let loadingDemo: Promise<void> | undefined
 function persist(stops: ScheduledStop[]) {
   saveItinerary(stops)

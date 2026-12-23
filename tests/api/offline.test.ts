@@ -42,7 +42,9 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     await engine.enqueue({ kind: 'stop', tripId: trip.id, day: 1, name: 'Hồ Xuân Hương' })
     await engine.sync()
     const stop = read().snapshot!.stops[0]
+    await engine.enqueue({ kind: 'status', stop, status: 'in_progress' })
     await engine.enqueue({ kind: 'status', stop, status: 'completed' })
+    assert.equal(read().outbox.length, 1)
     await engine.enqueue({ kind: 'expense', data: {
       tripId: trip.id, title: 'Lunch', amountVnd: 50000, payerMemberId: trip.ownerMemberId, stopId: stop.id,
     }, memberIds: [trip.ownerMemberId] })
@@ -57,6 +59,7 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     assert.deepEqual(read(), checkpoint)
     await engine.sync()
     assert.equal(read().outbox.length, 2)
+    await assert.rejects(engine.enqueue({ kind: 'status', stop, status: 'skipped' }))
     assert.equal((await api.expenses.list(trip.id)).items.length, 1)
     engine = open()
     await engine.load()

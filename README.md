@@ -17,7 +17,7 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 
 ## Chạy ứng dụng bằng Expo Go
 
-Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Trang chủ tải chuyến đi minh họa từ backend; các màn hình khác hiện là UI mẫu.
+Ứng dụng React Native + Expo được cấu hình tại thư mục gốc. Ứng dụng hỗ trợ chuyến đi theo tài khoản và bản mẫu Đà Lạt trên máy.
 
 1. Cài Node.js, pnpm và ứng dụng Expo Go trên điện thoại.
 2. Tại thư mục gốc dự án, chạy `pnpm install`.
@@ -45,19 +45,19 @@ Chọn **Chuyến đi → Mở hành trình trực tiếp** để mở [Live Tri
 
 ### Đồng bộ ngoại tuyến cho tài khoản khách
 
-Sau khi tạo tài khoản khách, mở **Chuyến đi → Tạo chuyến đi**. Đợi chuyến mới đồng bộ lần đầu để nhận danh sách thành viên. Bạn có thể thêm điểm dừng ngày đầu, đánh dấu hoàn thành, ghi chi phí chia đều và sửa số tiền của khoản mình tạo. Mỗi mục có thể có một thay đổi đang chờ xử lý.
+Sau khi tạo tài khoản khách, mở **Chuyến đi → Tạo chuyến đi**. Đợi chuyến mới đồng bộ lần đầu để nhận danh sách thành viên. Bạn có thể thêm điểm dừng cho từng ngày, đánh dấu hoàn thành, ghi chi phí chia đều và sửa số tiền của khoản mình tạo. Mỗi mục có thể có một thay đổi đang chờ xử lý.
 
 Ứng dụng lưu dữ liệu đã tải và hàng đợi trong cùng một lần ghi SQLite theo địa chỉ API và tài khoản. Khi có mạng trở lại, ứng dụng gửi tối đa 50 thay đổi mỗi lượt qua `POST /v1/sync` và tải lại toàn bộ dữ liệu qua `GET /v1/sync/snapshot`. Nếu mất phản hồi, lần gửi lại dùng cùng mã thao tác để tránh tạo trùng. Khi gặp xung đột, kiểm tra hai giá trị rồi chọn giữ bản máy chủ hoặc ghi đè bằng bản trên máy.
 
 Để thử trên Android hoặc iOS, tải chuyến đi, bật chế độ máy bay, ghi một khoản chi rồi đóng hẳn và mở lại ứng dụng. Kiểm tra số thay đổi chờ gửi, bật mạng và chờ số này về 0. Có thể bấm **Đồng bộ ngay** để thử lại. Tránh đăng xuất khi còn thay đổi trên máy vì tài khoản khách chưa hỗ trợ khôi phục.
 
-Sổ chi phí mẫu Đà Lạt và Live Trip dùng kho SQLite riêng. Khi để trống `EXPO_PUBLIC_SYNC_API_URL`, sổ mẫu sử dụng máy chủ giả lập. Biến này chỉ áp dụng cho sổ mẫu.
+Sổ chi phí và Live Trip của bản mẫu Đà Lạt dùng kho SQLite riêng. Khi để trống `EXPO_PUBLIC_SYNC_API_URL`, sổ mẫu sử dụng máy chủ giả lập. Biến này chỉ áp dụng cho sổ mẫu.
 
-### Điểm tích hợp Phase 3
+### Lịch trình cộng tác
 
-Ở chế độ mẫu, màn hình Chuyến đi và Live Trip đọc cùng lịch trình từ `src/features/trips/temporaryItinerary.ts`. Khi chưa có tiến độ cục bộ, ứng dụng dùng bốn điểm mẫu ở Đà Lạt. Có thể mở hành trình mà không cần server demo.
+Mở **Chuyến đi** để tạo chuyến hoặc nhập mã mời. Mỗi chuyến có lịch theo ngày, chế độ xem theo giờ, kéo thả, chia sẻ qua mã QR và hành trình trực tiếp. Xem [hướng dẫn Task 3](docs/TASK3_MODULE1_LICH_TRINH.md) để chạy thử với hai tài khoản.
 
-Khi triển khai Phase 3, thay bộ đọc tạm bằng nguồn dữ liệu theo tripId, cập nhật cả phần lưu tiến độ trong `live-trip/useTrip.ts` và thay màn hình chỉ xem trong `trips/TripsScreen.tsx`. Trang chủ mẫu đọc API demo. Live Trip và sổ mẫu dùng chung biểu mẫu, sổ SQLite và hàng đợi. Trước khi dùng chuyến thật, thay mã chuyến mẫu trong `useLiveExpenses.ts` bằng tripId đã xác thực và ánh xạ điểm dừng theo ID của server.
+Ở chế độ mẫu, Chuyến đi và Live Trip dùng chung lịch trình trong `src/features/trips/demoItinerary.ts`. Dữ liệu mẫu được lưu riêng với chuyến theo tài khoản.
 
 Để thử mất mạng, lỗi 503, xung đột 409 hoặc đặt lại sổ mẫu, đặt `EXPO_PUBLIC_SHOW_SYNC_DEBUG=true` trong `.env` rồi khởi động lại Expo ở chế độ phát triển. Các nút này chỉ hiện khi dùng đồng bộ giả lập. `EXPO_PUBLIC_API_URL` chỉ dùng để đọc dữ liệu Trang chủ.
 
@@ -99,7 +99,7 @@ Chạy `pnpm test:api` để kiểm tra với PGlite tạm và `pnpm test:auth:w
 - Khi ghi dữ liệu, giữ cùng khóa idempotency cho các lần thử lại của cùng thao tác. Client gửi phiên bản khoản chi bằng `If-Match` khi sửa hoặc xóa. Yêu cầu hết hạn sau 15 giây.
 - `useAuthStore` cung cấp phiên hiện tại cho ứng dụng. Mọi thao tác lưu và thay đổi phiên đi qua `sessions` trong `src/api/index.ts`.
 - `useTripStore` chia sẻ tiến độ giữa Chuyến đi và Live Trip. Dữ liệu Trang chủ từ API demo được giữ riêng vì khác ID.
-- `useExpenseStore` chia sẻ sổ chi phí giữa các màn hình sau khi ghi SQLite. Để trống `EXPO_PUBLIC_SYNC_API_URL` khi dùng dữ liệu mẫu. Bộ chuyển đổi thử nghiệm này không gửi token của API chính. Việc chuyển hàng đợi cục bộ sang giao thức `/v1/sync` thuộc bước 4.
+- `useExpenseStore` chia sẻ sổ chi phí giữa các màn hình sau khi ghi SQLite. Để trống `EXPO_PUBLIC_SYNC_API_URL` khi dùng dữ liệu mẫu. Bộ chuyển đổi thử nghiệm này không gửi token của API chính. Chuyến theo tài khoản dùng `AccountProvider` và `/v1/sync`.
 - Chạy `pnpm test:api` sau khi cài phụ thuộc frontend và backend. Bài kiểm thử dựng server trên localhost với PGlite tạm, không cần dịch vụ PostgreSQL bên ngoài.
 
 ## Cấu trúc dự án

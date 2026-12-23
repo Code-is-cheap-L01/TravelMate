@@ -1,3 +1,7 @@
+import { useTripStore } from '../../store/tripStore'
+import { extractTimeHHmm } from '../trips/itineraryValidation'
+import type { Trip } from '../../models'
+import type { LiveSource } from './useTrip'
 import { SegmentTabs } from '../../shared/Navigation'
 import React, { useState } from 'react'
 import {
@@ -47,11 +51,13 @@ function distance(p: Point | null, stop: Stop) {
   return (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') + ' đường thẳng'
 }
 function Card({
+  timeZone,
   stop,
   position,
   label,
   select,
 }: {
+  timeZone?: string
   stop: Stop
   position: Point | null
   label: string
@@ -64,7 +70,7 @@ function Card({
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={s.action}>
-          {stop.scheduledAt.slice(11, 16)} • {label}
+          {extractTimeHHmm(stop.scheduledAt, timeZone) || 'Chưa đặt giờ'} • {label}
         </Text>
         <Text style={s.name}>{stop.name}</Text>
         <Text style={s.body}>
@@ -81,16 +87,18 @@ function TripEnd({
   add,
   home,
   reset,
+  trip,
 }: {
   entries: Draft[]
   stops: Stop[]
   add: (stop: Stop) => void
   home: () => void
-  reset: () => void
+  reset?: () => void
+  trip?: Trip
 }) {
   const { rows, total } = tripCosts(stops, entries)
   const completed = stops.filter((p) => p.status === 'completed').length
-  const date = stops[0].scheduledAt.slice(0, 10).split('-').reverse().join('/')
+  const date = (trip?.startDate ?? stops[0].scheduledAt?.slice(0, 10) ?? '').split('-').reverse().join('/')
   return (
     <>
       <View style={s.header}>
@@ -103,7 +111,7 @@ function TripEnd({
           </Text>
           <Text style={s.total}>{money(total)}</Text>
           <Text style={[s.body, { color: colors.onPrimary }]}>
-            Đà Lạt • {date} • {completed}/{stops.length} điểm đã đến
+            {trip?.name ?? 'Đà Lạt'} • {date} • {completed}/{stops.length} điểm đã đến
           </Text>
         </View>
 
@@ -111,12 +119,12 @@ function TripEnd({
         {rows.map(({ stop, count, amount }) => (
           <View key={stop.id} style={s.costRow}>
             <View style={s.circle}>
-              <Text style={s.action}>{stop.position}</Text>
+              <Text style={s.action}>{stops.indexOf(stop) + 1}</Text>
             </View>
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text style={s.name}>{stop.name}</Text>
               <Text style={s.body}>
-                {stop.scheduledAt.slice(11, 16)} •{' '}
+                {extractTimeHHmm(stop.scheduledAt, trip?.timeZone) || 'Chưa đặt giờ'} •{' '}
                 {stop.status === 'skipped'
                   ? 'Đã bỏ qua'
                   : count
@@ -140,7 +148,7 @@ function TripEnd({
           </View>
         ))}
         <Text style={s.body}>Chỉ tính các khoản gắn với hành trình này, gồm cả bản nháp cũ nếu có.</Text>
-        <Button light label="Đặt lại lịch trình mẫu" action={reset} />
+        {reset && <Button light label="Đặt lại lịch trình mẫu" action={reset} />}
       </ScrollView>
       <View style={{ paddingHorizontal: spacing.xxl, paddingVertical: spacing.md }}>
         <Button label="Quay lại trang chủ" action={home} />
@@ -149,13 +157,28 @@ function TripEnd({
   )
 }
 type Props = { onBack: () => void; onHome: () => void }
-export default function LiveTrip({ onHome, onBack }: Props) {
-  const t = useTrip()
-  const [tab, setTab] = useState(2)
+export default function LiveTrip(props: Props) {
+  const first = useTripStore(s => s.stops[0])
+  const expenses = useLiveExpenses(first)
+  return <LiveContent {...props} {...expenses} />
+}
+
+type ContentProps = Props & {
+  source?: LiveSource
+  trip?: Trip
+  payerId?: string
+  ledger?: { entries: Draft[]; members: { id: string; name: string; isActive: boolean }[] }
+  failed?: boolean
+  retry: () => void
+  save: (stop: Stop, payload: ExpenseInput) => Promise<void>
+}
+
+export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, failed, retry: retryLedger, save }: ContentProps) {
+  const t = useTrip(source)
+  const [tab, setTab] = useState(() => t.stops.some(s => valid(s.location)) ? 2 : 0)
   const [selected, select] = useState<Stop>()
   const tripKey = t.stops[0].createdAt
-  const { ledger, failed, retry: retryLedger, save } = useLiveExpenses(t.stops[0])
-  const legacy = (JSON.parse(read('drafts') ?? '[]') as Draft[]).filter(
+  const legacy = trip ? [] : (JSON.parse(read('drafts') ?? '[]') as Draft[]).filter(
     d => d.tripKey ? d.tripKey === tripKey : d.createdAt >= tripKey,
   )
   const [confirm, askReset] = useState(false)
@@ -189,7 +212,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
       {!stop && !ledger && !failed ? (
         <Text style={s.body}>Đang tải chi phí…</Text>
       ) : !stop ? (
-        <TripEnd entries={[...(ledger?.entries ?? []), ...legacy]} stops={t.stops} add={t.setExpense} home={onHome} reset={() => askReset(true)} />
+        <TripEnd entries={[...(ledger?.entries ?? []), ...legacy]} stops={t.stops} add={t.setExpense} home={onHome} trip={trip} reset={trip ? undefined : () => askReset(true)} />
       ) : (
         <>
           <View style={s.header}>
@@ -250,12 +273,12 @@ export default function LiveTrip({ onHome, onBack }: Props) {
               </View>
             )}
             <Text style={s.name}>
-              Ngày 1 • {t.stops[0].scheduledAt.slice(5, 10).split('-').reverse().join('/')} • {done}
+              Ngày {stop.day} • {trip?.name ?? 'Đà Lạt'} • {done}
               /{t.stops.length} điểm đã đến
             </Text>
             {tab === 1 ? (
               t.stops.map((p) => (
-                <Card
+                <Card timeZone={trip?.timeZone}
                   key={p.id}
                   stop={p}
                   position={t.position}
@@ -294,7 +317,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                     />
                   </View>
                 )}
-                <Card
+                <Card timeZone={trip?.timeZone}
                   stop={stop}
                   position={t.position}
                   label={t.current ? 'Chặng hiện tại' : 'Điểm kế tiếp'}
@@ -304,7 +327,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                   <Button label="Chỉ đường" action={() => t.directions(stop)} />
                 )}
                 {t.current && t.next && (
-                  <Card
+                  <Card timeZone={trip?.timeZone}
                     stop={t.next}
                     position={t.position}
                     label="Điểm kế tiếp"
@@ -367,7 +390,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
           visible
           activity={t.expense}
           members={ledger.members}
-          defaultPayerId={ledger.members.find(m => m.isActive)?.id}
+          defaultPayerId={payerId ?? ledger.members.find(m => m.isActive)?.id}
           onClose={close}
           onSave={async (payload: ExpenseInput) => {
             await save(t.expense!, payload)
@@ -399,7 +422,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
               <>
                 <Text style={s.title}>{selected.name}</Text>
                 <Text style={s.body}>
-                  {selected.scheduledAt.slice(11, 16)} • {distance(t.position, selected)}
+                  {extractTimeHHmm(selected.scheduledAt, trip?.timeZone) || 'Chưa đặt giờ'} • {distance(t.position, selected)}
                 </Text>
                 {valid(selected.location) && (
                   <Button
@@ -410,7 +433,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                     }}
                   />
                 )}
-                {selected.id !== t.current?.id && (
+                {selected.id !== t.current?.id && (!trip || !t.current) && (
                   <Button
                     light
                     label="Chọn làm chặng hiện tại"

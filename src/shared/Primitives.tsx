@@ -109,9 +109,11 @@ export function SectionTitle({
 export function Page({
   children,
   padded = true,
-}: PropsWithChildren<{ padded?: boolean }>) {
+  scrollEnabled = true,
+}: PropsWithChildren<{ padded?: boolean; scrollEnabled?: boolean }>) {
   return (
     <ScrollView
+      scrollEnabled={scrollEnabled}
       contentContainerStyle={[styles.page, !padded && styles.pageUnpadded]}
       keyboardShouldPersistTaps="handled"
     >

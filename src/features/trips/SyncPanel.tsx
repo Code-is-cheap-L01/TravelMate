@@ -11,7 +11,7 @@ import { formatVnd } from '../expenses/utils/format'
 import { statusLabel } from './TripSummary'
 
 export function SyncPanel() {
-  const { engine, online } = useAccount()!
+  const { engine, online, realtime } = useAccount()!
   const { data, syncing, error } = useStore(engine.store)
   const snapshot = data?.snapshot
   const outbox = data?.outbox ?? []
@@ -40,6 +40,9 @@ export function SyncPanel() {
       {!attention && data && <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.ink} />}
     </Pressable>
     {visible && <Card style={s.card}>
+        {online && data?.selectedId && <Text style={s.note}>
+          {realtime ? 'Đang nhận cập nhật trực tiếp' : 'Đang kết nối lại · Tạm cập nhật định kỳ'}
+        </Text>}
         {!!data?.syncedAt && <Text style={s.note}>Cập nhật lúc {new Date(data.syncedAt).toLocaleString('vi-VN')}</Text>}
         {!!(error || problem) && <Text accessibilityRole="alert" style={s.error}>{problem || error}</Text>}
         {data ? <Button label="Đồng bộ ngay" variant="secondary" loading={syncing} disabled={!online}
@@ -47,7 +50,7 @@ export function SyncPanel() {
         {outbox.map(row => {
           const { mutation: m } = row
           const server = m.entityType === 'expense' ? snapshot?.expenses.find(e => e.id === m.entityId)
-            : snapshot?.stops.find(stop => stop.id === m.entityId)
+            : m.entityType === 'trip' ? snapshot?.trips.find(t => t.id === m.entityId) : snapshot?.stops.find(stop => stop.id === m.entityId)
           return <View key={m.clientMutationId} style={s.row}>
             <Text style={s.bold}>{row.label} · {row.state === 'pending' ? 'Đã lưu trên máy' : row.state === 'conflict' ? 'Xung đột' : 'Bị từ chối'}</Text>
             {m.payload?.amountVnd != null && <Text style={s.body}>Tại máy: {formatVnd(Number(m.payload.amountVnd))}</Text>}
@@ -55,9 +58,9 @@ export function SyncPanel() {
             {row.state !== 'pending' && <>
               <Text style={s.error}>{row.error}</Text>
               {m.entityType === 'expense' && <Text style={s.note}>Tổng chi chưa tính thay đổi này.</Text>}
-              {server && <Text style={s.body}>Trên máy chủ: {'amountVnd' in server ? formatVnd(server.amountVnd) : statusLabel[server.status]}</Text>}
+              {server && <Text style={s.body}>Trên máy chủ: {'amountVnd' in server ? formatVnd(server.amountVnd) : 'status' in server ? server.name + ' · ' + statusLabel[server.status] : server.name + ' · ' + server.startDate + ' – ' + server.endDate}</Text>}
               <Button label="Bỏ thay đổi trên máy" disabled={busy} variant="secondary" onPress={() => resolve(row, 'discard')} />
-              {row.state === 'conflict' && server && row.serverVersion === server.version
+              {row.state === 'conflict' && m.operation === 'update' && server && row.serverVersion === server.version
                 ? <Button label="Ghi đè bằng bản trên máy" variant="danger" disabled={busy} onPress={() => resolve(row, 'overwrite')} />
                 : <Button label="Thử gửi lại" disabled={busy} onPress={() => resolve(row, 'retry')} />}
             </>}

@@ -1,9 +1,9 @@
-import type { ScheduledStop as Stop, Point, Expense } from '../../models'
+import type { ScheduledStop, Stop, Point, Expense } from '../../models'
 import { DEMO_TRIP_ID } from '../trips/demoTrip.ts'
 
 export type { Stop, Point }
 
-export function sample(now = new Date()): Stop[] {
+export function sample(now = new Date()): ScheduledStop[] {
   const local = new Date(+now + 7 * 3600000)
   if (local.getUTCHours() >= 15) local.setUTCDate(local.getUTCDate() + 1)
   const day = local.toISOString().slice(0, 10)
@@ -95,7 +95,7 @@ export function tripCosts(stops: Stop[], drafts: Draft[]) {
   return { rows, total: rows.reduce((sum, row) => sum + row.amount, 0) }
 }
 export function advance(
-  stops: Stop[],
+  stops: ScheduledStop[],
   id: string,
   status: 'completed' | 'in_progress' | 'skipped',
 ) {
@@ -142,7 +142,7 @@ export async function navigate(p: Point | null, open: (url: string) => Promise<u
 }
 export function reminders(stops: Stop[], now: number) {
   return stops
-    .filter((s) => s.status === 'planned' || s.status === 'in_progress')
+    .filter((s): s is ScheduledStop => !!s.scheduledAt && (s.status === 'planned' || s.status === 'in_progress'))
     .map((s) => ({
       id: 'live-' + s.id,
       name: s.name,

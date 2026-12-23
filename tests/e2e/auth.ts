@@ -1,3 +1,6 @@
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
 import { chromium } from 'playwright-core'
 import { resolve, sep } from 'node:path'
 import { createLiveTestServer } from '../../backend/tests/helpers/test-server.ts'
@@ -5,21 +8,42 @@ import { createLiveTestServer } from '../../backend/tests/helpers/test-server.ts
 async function smoke() {
   const server = await createLiveTestServer()
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  // Serve the document over loopback so Chrome identifies it as a local origin.
+  const index = readFileSync(resolve('dist/index.html'))
+  const web = createServer((_, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    res.end(index)
+  })
+  await new Promise<void>(resolve => web.listen(0, '127.0.0.1', resolve))
+  const origin = 'http://127.0.0.1:' + (web.address() as AddressInfo).port
   try {
-    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
-    page.setDefaultTimeout(7000)
-    const root = resolve('dist')
-    await page.route('**/*', async route => {
-      const url = new URL(route.request().url())
-      if (['/v1/auth/guest', '/v1/me', '/v1/sync', '/v1/sync/snapshot'].includes(url.pathname)) {
-        const response = await route.fetch({ url: server.baseUrl + url.pathname })
-        return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } })
-      }
-      const path = resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname))
-      if (url.origin !== 'http://localhost' || !path.startsWith(root + sep)) return route.abort()
-      return route.fulfill({ path })
-    })
-    await page.goto('http://localhost/')
+    async function openApp() {
+      const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+      page.on('pageerror', err => console.error('Browser error', err.message))
+      page.setDefaultTimeout(7000)
+      const root = resolve('dist')
+      await page.route('**/*', async route => {
+        const url = new URL(route.request().url())
+        if (url.origin === origin && url.pathname === '/') return route.continue()
+        if (url.pathname.startsWith('/v1/trips/') || ['/v1/invites/accept', '/v1/auth/guest', '/v1/me', '/v1/sync', '/v1/sync/snapshot', '/v1/realtime-ticket'].includes(url.pathname)) {
+          const response = await route.fetch({ url: server.baseUrl + url.pathname })
+          return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } })
+        }
+        const path = resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname))
+        if (url.origin !== origin || !path.startsWith(root + sep)) return route.abort()
+        return route.fulfill({ path })
+      })
+      await page.addInitScript(url => {
+        window.WebSocket = class extends WebSocket {
+          constructor(target: string | URL, protocols?: string | string[]) {
+            super(String(target).endsWith('/v1/realtime') ? url : target, protocols)
+          }
+        }
+      }, server.wsUrl)
+      await page.goto(origin + '/')
+      return page
+    }
+    const page = await openApp()
     const click = (name: string) => page.getByText(name, { exact: true }).filter({ visible: true }).last().click()
     const input = page.getByPlaceholder('Ví dụ: Minh Anh')
     await click('Hồ sơ')
@@ -33,12 +57,61 @@ async function smoke() {
     await page.getByText('Linh', { exact: true }).first().waitFor()
     await click('Chuyến đi')
     await click('Tạo chuyến đi')
-    await page.getByPlaceholder('Tên chuyến đi').fill('Đà Nẵng')
+    await page.getByPlaceholder('Đà Lạt mùa hoa').fill('Đà Nẵng')
+    await page.getByRole('button', { name: 'Chọn ngày' }).click()
+    await click('Xác nhận ngày')
     await click('Lưu chuyến đi')
     await page.getByText('✓ Đà Nẵng', { exact: true }).waitFor()
-    await page.getByPlaceholder('Tên điểm dừng').fill('Cầu Rồng')
     await click('Thêm điểm dừng')
-    await page.getByText('Ngày 1 · Cầu Rồng', { exact: true }).last().waitFor()
+    await page.getByPlaceholder('Tiệm cà phê Túi Mơ To').fill('Cầu Rồng')
+    await click('Thêm điểm dừng')
+    await page.getByText('Ghi chi phí tại đây', { exact: true }).last().waitFor()
+    await click('Thêm điểm dừng')
+    await page.getByPlaceholder('Tiệm cà phê Túi Mơ To').fill('Chợ Hàn')
+    await click('Thêm điểm dừng')
+    await page.getByText('Chợ Hàn', { exact: true }).last().waitFor()
+    await click('Chợ Hàn')
+    await page.getByPlaceholder('Tiệm cà phê Túi Mơ To').fill('Chợ Cồn')
+    await click('Lưu thay đổi')
+    await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
+    await click('Sắp xếp')
+    const first = page.getByText('Cầu Rồng', { exact: true }).last()
+    await first.scrollIntoViewIfNeeded()
+    const bounds = await first.boundingBox()
+    if (!bounds) throw Error('Stop is missing')
+    await page.mouse.move(bounds.x + 5, bounds.y + 4)
+    const reordered = page.waitForResponse(res => res.url().endsWith('/stops:reorder') && res.ok())
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + 5, bounds.y + 110, { steps: 10 })
+    await page.mouse.up()
+    await reordered
+    await page.getByRole('button', { name: 'Xóa điểm dừng Chợ Cồn' }).click()
+    await click('Xác nhận')
+    await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
+    await page.getByText('Chợ Cồn', { exact: true }).last().waitFor({ state: 'hidden' })
+    await click('Thành viên và mã mời')
+    await click('Tạo mã mời & QR ngay')
+    await page.getByText('Thu hồi', { exact: false }).first().waitFor()
+    const link = await page.getByText(/^travelmate:\/\/join\?code=/).innerText()
+    await click('Đóng')
+    const peer = await openApp()
+    const peerClick = (label: string) => peer.getByText(label, { exact: true }).filter({ visible: true }).last().click()
+    await peerClick('Hồ sơ')
+    await peerClick('Tạo tài khoản khách')
+    await peer.getByPlaceholder('Ví dụ: Minh Anh').fill('Bình')
+    await peerClick('Tạo phiên khách')
+    await peer.getByText('Bình', { exact: true }).first().waitFor()
+    await peerClick('Chuyến đi')
+    await peerClick('Nhập mã mời')
+    await peer.getByPlaceholder(/Dán mã mời/).fill(link)
+    await peerClick('Tham gia ngay')
+    await peer.getByText('✓ Đà Nẵng', { exact: true }).waitFor()
+    await peerClick('Trang chủ')
+    await peer.getByText('Cầu Rồng', { exact: true }).first().waitFor()
+    await page.getByText(/2 thành viên/).first().waitFor()
+    await click('Theo giờ')
+    await page.getByText('Cầu Rồng', { exact: true }).last().waitFor()
+    await click('Theo chặng')
     await page.context().setOffline(true)
     await page.getByText(/Ngoại tuyến ·/).filter({ visible: true }).first().waitFor()
     await click('Ghi chi phí tại đây')
@@ -63,8 +136,26 @@ async function smoke() {
     await visible('Sửa số tiền').waitFor()
     await click('Trang chủ')
     await visible('92.000đ').waitFor()
+    await peer.getByText('92.000đ', { exact: true }).first().waitFor()
     await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).click()
     await visible('Đồng bộ ngay').waitFor()
+    await click('Chuyến đi')
+    await click('Mở hành trình trực tiếp')
+    await click('Để sau')
+    await page.context().setOffline(true)
+    await page.waitForFunction(() => !navigator.onLine)
+    await click('Bắt đầu chặng')
+    await page.getByText('Hoàn thành chặng', { exact: true }).waitFor()
+    await click('Hoàn thành chặng')
+    await page.getByPlaceholder('Số tiền (VND)').fill('8000')
+    await click('Lưu chi phí')
+    await visible('100.000 ₫').waitFor()
+    await click('Quay lại trang chủ')
+    await visible('100.000đ').waitFor()
+    await page.context().setOffline(false)
+    await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
+    await peer.getByText('100.000đ', { exact: true }).first().waitFor()
+    await peer.getByText('Đã đi hết lịch trình.', { exact: true }).first().waitFor()
     await click('Hồ sơ')
     await click('Cài đặt')
     await click('Đăng xuất')
@@ -73,8 +164,9 @@ async function smoke() {
     await page.getByText('Chuyến đi của bạn').waitFor()
     await click('Hồ sơ')
     await page.getByText('Tạo tài khoản khách').first().waitFor()
-    console.log('Guest session, trip, stop, offline expense, reconnect and sign-out passed')
+    console.log('Guest sessions, invite, collaborative itinerary, offline Live Trip, realtime expenses and sign-out passed')
   } finally {
+    web.close()
     await browser.close()
     await server.close()
   }

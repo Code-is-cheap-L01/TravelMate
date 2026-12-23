@@ -1,3 +1,5 @@
+import { AccountLiveTrip } from './features/live-trip/AccountLiveTrip'
+import { validateInviteCodeInput } from './features/trips/itineraryValidation'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFonts } from 'expo-font'
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
@@ -9,8 +11,8 @@ import { AccountScreen } from './features/trips/AccountScreen'
 import { useEffect, useState } from 'react'
 import { sessions } from './api'
 import { Button, Page } from './shared/Primitives'
-import { StatusBar, Text } from 'react-native'
-import { NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native'
+import { Linking, StatusBar, Text } from 'react-native'
+import { NavigationContainer, useNavigationContainerRef, type NavigatorScreenParams } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -29,7 +31,7 @@ import { colors, typography, fonts } from './shared/theme'
 type MainTabs = { home: undefined; trips: undefined; expenses: undefined; profile: undefined }
 type Routes = {
   main: NavigatorScreenParams<MainTabs> | undefined
-  live: undefined
+  live: { tripId: string } | undefined
   demoLedger: undefined
   settings: undefined
   onboarding: undefined
@@ -44,7 +46,25 @@ const icons = { home: 'home-outline', trips: 'map-outline', expenses: 'wallet-ou
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
+  const navigationRef = useNavigationContainerRef<Routes>()
+  const [invite, setInvite] = useState<string>()
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    function receive(url?: string | null) {
+      if (!url || !/^travelmate:\/\/join[?\/]/i.test(url)) return
+      const result = validateInviteCodeInput(url)
+      if (result.valid) setInvite(result.code)
+    }
+    void Linking.getInitialURL().then(receive).catch(() => undefined)
+    const listener = Linking.addEventListener('url', e => receive(e.url))
+    return () => listener.remove()
+  }, [])
   const accountId = useAuthStore(state => state.session?.user.id)
+  useEffect(() => {
+    if (!ready || !invite) return
+    if (accountId) navigationRef.navigate('main', { screen: 'trips' })
+    else navigationRef.navigate('auth')
+  }, [ready, invite, accountId, navigationRef])
   const [boot, setBoot] = useState<'loading' | 'failed' | 'ready'>('loading')
   useEffect(() => {
     if (boot !== 'loading') return
@@ -69,7 +89,7 @@ export default function App() {
   )
   return (
     <AccountProvider>
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={() => setReady(true)}>
       <StatusBar barStyle="dark-content" />
       <Stack.Navigator screenOptions={{
         headerTintColor: colors.primary,
@@ -96,7 +116,8 @@ export default function App() {
                 </Tabs.Screen>
                 <Tabs.Screen name="trips" options={{ title: 'Chuyến đi' }}>
                   {({ navigation: tabs }) => accountId
-                    ? <AccountScreen key={accountId} section="trips" openDemo={() => navigation.navigate('live')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
+                    ? <AccountScreen key={accountId} section="trips" code={invite} clearCode={() => setInvite(undefined)}
+                        openLive={tripId => navigation.navigate('live', { tripId })} openDemo={() => navigation.navigate('live')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />
                     : <TripsScreen onLive={() => navigation.navigate('live')} onExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="expenses" options={{ title: 'Chi phí' }} >
@@ -113,7 +134,11 @@ export default function App() {
         </Stack.Screen>
         <Stack.Screen name="demoLedger" component={TripWorkspace} options={{ title: 'Sổ chi phí mẫu' }} />
         <Stack.Screen name="live" options={{ headerShown: false }}>
-          {({ navigation }) => <LiveTrip onBack={navigation.goBack} onHome={() => navigation.popTo('main', { screen: 'home' })} />}
+          {({ navigation, route }) => route.params?.tripId
+            ? accountId ? <AccountLiveTrip tripId={route.params.tripId} onBack={navigation.goBack}
+              onHome={() => navigation.popTo('main', { screen: 'home' })} />
+              : <Button label="Quay lại" onPress={navigation.goBack} />
+            : <LiveTrip onBack={navigation.goBack} onHome={() => navigation.popTo('main', { screen: 'home' })} />}
         </Stack.Screen>
         <Stack.Screen name="settings" options={{ title: 'Cài đặt' }}>
           {({ navigation }) => <SettingsScreen onNavigate={next => navigation.navigate(next)} />}
@@ -125,7 +150,7 @@ export default function App() {
           {({ navigation }) => <SurveyScreen onDone={() => navigation.popTo('main', { screen: 'home' })} />}
         </Stack.Screen>
         <Stack.Screen name="auth" options={{ title: 'Tài khoản khách' }}>
-          {({ navigation }) => <AuthScreen onDone={() => navigation.popTo('main', { screen: 'profile' })} />}
+          {({ navigation }) => <AuthScreen onDone={() => navigation.popTo('main', { screen: invite ? 'trips' : 'profile' })} />}
         </Stack.Screen>
         <Stack.Screen name="logout" options={{ title: 'Tài khoản' }}>
           {({ navigation }) => <LogoutScreen onCancel={navigation.goBack} onConfirm={async () => {

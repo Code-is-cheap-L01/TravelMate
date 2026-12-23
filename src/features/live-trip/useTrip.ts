@@ -15,8 +15,13 @@ import {
 import { useTripStore } from '../../store/tripStore'
 
 let sync = Promise.resolve()
-export function useTrip() {
-  const stops = useTripStore(state => state.stops)
+export interface LiveSource {
+  stops: Stop[]
+  change: (stop: Stop, status: Exclude<Stop['status'], 'planned'>) => Promise<void>
+}
+export function useTrip(source?: LiveSource) {
+  const sampleStops = useTripStore(state => state.stops)
+  const stops = source?.stops ?? sampleStops
   const changeStop = useTripStore(state => state.changeStop)
   const resetItinerary = useTripStore(state => state.resetItinerary)
   const { current, next, target } = legs(stops)
@@ -149,10 +154,15 @@ export function useTrip() {
         : 'Chưa được phép gửi thông báo trên thiết bị này.',
     )
   }
-  function change(stop: Stop, status: 'completed' | 'in_progress' | 'skipped') {
+  async function change(stop: Stop, status: 'completed' | 'in_progress' | 'skipped') {
     if (status !== 'in_progress' || stop.id !== target?.id)
       device.write('zone:' + stop.id, 'unknown')
-    changeStop(stop.id, status)
+    if (source) {
+      try { await source.change(stop, status) } catch (err) {
+        notify(err instanceof Error ? err.message : 'Không lưu được chặng.')
+        return
+      }
+    } else changeStop(stop.id, status)
     if (status === 'completed') setExpense(stop)
   }
   async function directions(stop: Stop) {

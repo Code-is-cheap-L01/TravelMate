@@ -34,10 +34,10 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Verify app entry & screens exist before building APK
+      - name: Verify app entry & mobile source exist before building APK
         run: |
-          if [ ! -d "screens" ]; then
-            echo "ERROR: Missing screens/ directory referenced by App.js. Merge mobile client screens before triggering APK build."
+          if [ ! -f "App.js" ] || { [ ! -d "src" ] && [ ! -d "screens" ]; }; then
+            echo "ERROR: Missing App.js or mobile source directory (src/ or screens/). Merge mobile client before triggering APK build."
             exit 1
           fi
 

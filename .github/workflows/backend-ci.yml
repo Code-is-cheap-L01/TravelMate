@@ -2,7 +2,7 @@ name: Backend CI (Typecheck, Build, Tests & Secret Guard)
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, task_2]
     paths:
       - 'backend/**'
       - '.github/workflows/backend-ci.yml'

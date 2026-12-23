@@ -29,7 +29,7 @@ TravelMate/
 │   ├── tests/                      # Unit & PostgreSQL integration tests (Vitest + Supertest + PGlite)
 │   ├── .env.example                # Mẫu biến môi trường backend (không chứa secret thật)
 │   └── package.json
-├── screens/                        # Mã nguồn màn hình React Native (ghép từ nhánh Frontend)
+├── src/                            # Mã nguồn ứng dụng React Native (ghép từ các nhánh Mobile)
 ├── assets/                         # Ảnh giao diện và mockup Figma
 ├── docs/
 │   ├── api_document.md             # API Contract /v1 (REST + Offline Sync + WebSocket)
@@ -111,7 +111,7 @@ pnpm test
 
 ### Chạy phát triển bằng Expo Go
 1. Cài Node.js, `pnpm` và ứng dụng Expo Go trên điện thoại.
-2. Tại thư mục gốc dự án (khi thư mục `screens/` đã được merge):
+2. Tại thư mục gốc dự án (khi mã nguồn giao diện trong `src/` đã được merge):
    ```bash
    pnpm install
    pnpm start

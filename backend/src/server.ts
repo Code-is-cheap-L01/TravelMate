@@ -1,5 +1,9 @@
+import http from 'node:http';
 import express from 'express';
 import { pool } from './db.js';
+import { canUserReadTrip, createModule1Router } from './module1Routes.js';
+import { RealtimeHub } from './realtime.js';
+import { ensureSchema } from './schema.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -8,7 +12,26 @@ const demoEnabled =
   process.env.ENABLE_DEMO_ENDPOINT !== 'false';
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '64kb' }));
+
+app.use((_req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader(
+    'Access-Control-Allow-Methods',
+    'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+  );
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, If-Match, Idempotency-Key, X-Request-Id',
+  );
+  if (_req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
+const realtimeHub = new RealtimeHub(canUserReadTrip);
 
 app.get('/health', async (_request, response) => {
   try {
@@ -28,7 +51,9 @@ app.get('/v1/demo/trip', async (_request, response) => {
 
   try {
     const tripResult = await pool.query(
-      `SELECT id, name, start_date AS "startDate", end_date AS "endDate",
+      `SELECT id, name,
+              to_char(start_date, 'YYYY-MM-DD') AS "startDate",
+              to_char(end_date, 'YYYY-MM-DD') AS "endDate",
               time_zone AS "timeZone", owner_member_id AS "ownerMemberId",
               version
        FROM trips
@@ -83,10 +108,12 @@ app.get('/v1/demo/trip', async (_request, response) => {
     const expenses = expensesResult.rows.map((expense) => ({
       ...expense,
       amountVnd: Number(expense.amountVnd),
-      allocations: expense.allocations.map((allocation: { amountVnd: string | number }) => ({
-        ...allocation,
-        amountVnd: Number(allocation.amountVnd),
-      })),
+      allocations: expense.allocations.map(
+        (allocation: { amountVnd: string | number }) => ({
+          ...allocation,
+          amountVnd: Number(allocation.amountVnd),
+        }),
+      ),
     }));
 
     response.json({
@@ -101,12 +128,41 @@ app.get('/v1/demo/trip', async (_request, response) => {
   }
 });
 
-app.listen(port, '0.0.0.0', () => {
-  console.log(`TravelMate API listening on http://0.0.0.0:${port}`);
-  console.log(`Development demo endpoint: ${demoEnabled ? 'enabled' : 'disabled'}`);
-});
+// Mount Module 1 Collaborative Itinerary API
+app.use('/v1', createModule1Router(realtimeHub));
+
+const server = http.createServer(app);
+realtimeHub.attach(server);
+
+async function bootstrap(): Promise<void> {
+  try {
+    const client = await pool.connect();
+    try {
+      await ensureSchema(client);
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.warn(
+      'Schema check at startup skipped (database may be temporarily unreachable):',
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`TravelMate API listening on http://0.0.0.0:${port}`);
+    console.log(`WebSocket Realtime endpoint: ws://0.0.0.0:${port}/v1/realtime`);
+    console.log(
+      `Development demo endpoint: ${demoEnabled ? 'enabled' : 'disabled'}`,
+    );
+  });
+}
+
+void bootstrap();
 
 async function shutdown(): Promise<void> {
+  realtimeHub.close();
+  server.close();
   await pool.end();
   process.exit(0);
 }

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Linking,
   Pressable,
   SafeAreaView,
   StatusBar,
@@ -9,6 +10,7 @@ import {
 } from "react-native";
 import { AuthScreen } from "./components/auth/AuthScreens";
 import { HomeScreen } from "./components/home/HomeScreen";
+import { ItineraryModuleScreen } from "./components/itinerary/ItineraryModuleScreen";
 import { LogoutScreen } from "./components/logout/LogoutScreen";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
 import { ProfileScreen } from "./components/profile/ProfileScreen";
@@ -20,6 +22,7 @@ import TripWorkspace from "./TripWorkspace";
 
 type Screen =
   | "home"
+  | "itinerary"
   | "trip"
   | "profile"
   | "settings"
@@ -31,12 +34,13 @@ type Screen =
   | "logout";
 
 const tabs: Array<{
-  key: "home" | "trip" | "profile" | "settings";
+  key: "home" | "itinerary" | "trip" | "profile" | "settings";
   label: string;
   icon: string;
 }> = [
   { key: "home", label: "Khám phá", icon: "⌂" },
-  { key: "trip", label: "Chuyến đi", icon: "◈" },
+  { key: "itinerary", label: "Lịch trình", icon: "☰" },
+  { key: "trip", label: "Chi phí", icon: "◈" },
   { key: "profile", label: "Hồ sơ", icon: "◉" },
   { key: "settings", label: "Cài đặt", icon: "⚙" },
 ];
@@ -44,8 +48,24 @@ const tabs: Array<{
 export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
 
+  useEffect(() => {
+    const openItineraryIfInviteUrl = (url: string | null | undefined) => {
+      if (url && (url.includes("join") || url.includes("code="))) {
+        setScreen("itinerary");
+      }
+    };
+    void Linking.getInitialURL()
+      .then(openItineraryIfInviteUrl)
+      .catch(() => undefined);
+    const sub = Linking.addEventListener("url", ({ url }) => {
+      openItineraryIfInviteUrl(url);
+    });
+    return () => sub.remove();
+  }, []);
+
   const mainScreen =
     screen === "home" ||
+    screen === "itinerary" ||
     screen === "trip" ||
     screen === "profile" ||
     screen === "settings";
@@ -61,6 +81,7 @@ export default function App() {
         {screen === "home" ? (
           <HomeScreen onOpenProfile={() => setScreen("profile")} />
         ) : null}
+        {screen === "itinerary" ? <ItineraryModuleScreen /> : null}
         {screen === "trip" ? <TripWorkspace /> : null}
         {screen === "profile" ? (
           <ProfileScreen onEdit={() => setScreen("settings")} />

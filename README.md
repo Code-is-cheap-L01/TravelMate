@@ -97,6 +97,19 @@ cd backend
 pnpm test
 ```
 
+### Dịch vụ Backend đang chạy trực tuyến (Render + Neon)
+- **Base URL REST API:** `https://travelmate-backend-u841.onrender.com/v1`
+- **Health Check:** `GET https://travelmate-backend-u841.onrender.com/v1/health`
+- **WebSocket Realtime:** `wss://travelmate-backend-u841.onrender.com/v1/realtime`
+- **Tạo phiên tài khoản khách (Guest Auth) để kiểm thử trực tiếp:**
+  ```bash
+  curl -X POST https://travelmate-backend-u841.onrender.com/v1/auth/guest \
+    -H "Content-Type: application/json" \
+    -H "Idempotency-Key: 11111111-1111-4111-8111-111111111111" \
+    -d '{"displayName":"QA Tester","deviceId":"22222222-2222-4222-8222-222222222222"}'
+  ```
+  *(Lưu ý: dịch vụ chạy trên Render Free plan, lần gọi đầu tiên sau thời gian nghỉ có thể mất ~20–40 giây để khởi động lại.)*
+
 ### Triển khai lên Render + Neon
 1. Provision PostgreSQL trên Neon (xem lệnh Neon CLI trong `docs/plan.md`).
 2. Trên **Render**, tạo mới bằng **Blueprint** trỏ tới file `render.yaml` ở thư mục gốc repo.

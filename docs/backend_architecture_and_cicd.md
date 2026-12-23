@@ -102,8 +102,9 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 
 ### 5.1. Triển khai Backend (Render + Neon)
 - File Blueprint: [`render.yaml`](../render.yaml) cấu hình Render Web Service (`rootDir: backend`, `runtime: node` 24.14.1, `buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build`, `startCommand: pnpm run start`, `healthCheckPath: /v1/health`).
-- Khi khởi động, `server.ts` tự chạy `runMigrations(db)` an toàn (chỉ áp dụng migration mới) trước khi mở cổng HTTP & WebSocket.
-- Neon PostgreSQL sử dụng pooled connection string lưu trong biến `DATABASE_URL` của Render.
+- **Địa chỉ triển khai trực tuyến:** `https://travelmate-backend-u841.onrender.com` (`GET /v1/health`, REST `/v1`, WSS `/v1/realtime`).
+- Khi khởi động, `server.ts` tự chạy `runMigrations(db)` an toàn (chỉ áp dụng migration mới: `001_initial_schema.sql`, `002_backend_infra.sql`) trước khi mở cổng HTTP & WebSocket.
+- Neon PostgreSQL (region `ap-southeast-1`, Singapore) sử dụng pooled connection string lưu trong biến `DATABASE_URL` của Render.
 
 ### 5.2. Pipeline GitHub Actions
 1. **Backend CI ([`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml)):**

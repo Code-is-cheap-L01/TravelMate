@@ -1,3 +1,5 @@
+import { track, reportFailure, apiOperation } from '../monitoring/metrics'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -36,6 +38,9 @@ export function createClient(baseUrl: string, token?: () => string | undefined, 
     if (options.body !== undefined) headers['Content-Type'] = 'application/json'
     if (options.key) headers['Idempotency-Key'] = options.key
     if (options.version !== undefined) headers['If-Match'] = '"' + options.version + '"'
+    const started = Date.now()
+    let status = 0
+    let success = false
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     try {
@@ -43,6 +48,9 @@ export function createClient(baseUrl: string, token?: () => string | undefined, 
         method: options.method ?? 'GET', headers, signal: controller.signal,
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
       })
+      status = response.status
+      if (status >= 500) reportFailure('API_SERVER_ERROR')
+      success = response.ok
       if (response.status === 204) return undefined as T
       const text = await response.text()
       let data
@@ -58,11 +66,14 @@ export function createClient(baseUrl: string, token?: () => string | undefined, 
       }
       return data as T
     } catch (error) {
+      success = false
       if (controller.signal.aborted) throw new ApiError(0, 'TIMEOUT', 'Máy chủ phản hồi quá chậm.')
       if (error instanceof ApiError) throw error
       throw new ApiError(0, 'NETWORK_ERROR', 'Không thể kết nối máy chủ. Hãy kiểm tra mạng.')
     } finally {
       clearTimeout(timer)
+      track('api_request_completed', { operation: apiOperation(path), method: options.method ?? 'GET',
+        status, success: success ? 1 : 0, duration_ms: Date.now() - started })
     }
   }
 }

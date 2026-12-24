@@ -136,3 +136,11 @@ Tài liệu này ghi nhận minh bạch việc sử dụng công cụ AI hỗ tr
 **Kiểm tra** — TypeScript, 21 unit test, xuất bundle Android và web, kiểm thử trình duyệt với vị trí mô phỏng. Kịch bản rời vùng phát hiện việc ngắt theo dõi khi GPS lỗi tạm thời. Đã tách lỗi tạm thời khỏi lỗi quyền và chạy lại thành công.
 
 **Cần kiểm chứng thêm** — Chưa cài APK hoặc kiểm thử cảm biến, quyền hệ điều hành, Maps, thông báo và tác vụ nền trên Android. Ảnh minh chứng là bản web. Nhóm cần rà soát trước khi ghép dữ liệu lịch trình và chi phí thật. Xem [tài liệu Module 2](docs/live-trip.md).
+
+
+## Firebase monitoring cho Assignment 3 · 24/12/2026
+
+- Công cụ sử dụng là OpenAI Codex để tra cứu tài liệu chính thức, viết tích hợp Firebase Analytics/Crashlytics, instrument API, sync, Live Trip, expense form, cấu hình Expo/EAS và các test monitoring.
+- Mức AI của phần bổ sung này hiện là L3 vì mã và tài liệu ban đầu do Codex tạo. Thành viên chịu trách nhiệm chưa được người dùng chỉ định. Nhóm phải tự review, giải thích quyết định kỹ thuật, chỉnh sửa và ghi nhận đóng góp thực tế trước khi nộp. Không tự động đổi sang L2 sau khi chạy test.
+- Phạm vi gồm `src/monitoring/`, `app.config.js`, `firebase.json`, các điểm gọi `track`, `tests/monitoring/` và `docs/FIREBASE_MONITORING.md`. Tham chiếu phần này khi review code AI có đóng góp đáng kể.
+- Kiểm chứng tự động do Codex chạy được ghi trong hướng dẫn monitoring. Chưa có Firebase project được truy cập, chưa có google-services.json, chưa xác minh sự kiện hoặc crash trên thiết bị Android, chưa có dữ liệu người dùng. Sinh viên cần ghi tên, ngày tự kiểm chứng, commit và bằng chứng Firebase sau khi thực hiện thật.

@@ -204,3 +204,7 @@ Chỉ thực hiện các bước sau khi tạo môi trường mới.
 - Để build thủ công từ máy đã đăng nhập Expo, chạy `npx eas-cli@28.5.0 build --platform android --profile preview`.
 - Với GitHub Actions, cấu hình secret `EXPO_TOKEN` có quyền build dự án. Khi workflow có trên nhánh mặc định, chọn **Android APK Build & Release → Run workflow** và chọn đúng nhánh. Preview chỉ lưu APK và SHA-256 dưới dạng artifact.
 - Sau khi kiểm thử thiết bị, đồng bộ version trong `package.json` và `app.json`, tăng `android.versionCode` cho phiên bản mới. Tag dạng `vX.Y.Z` khớp phiên bản sẽ chạy profile production và đăng GitHub Release sau khi xác minh chữ ký.
+
+### Monitoring cho Assignment 3
+
+Ứng dụng Android tích hợp Firebase Analytics và Crashlytics, mặc định tắt cho đến khi người dùng đồng ý trong Cài đặt. Xem [hướng dẫn cấu hình và kiểm chứng](docs/FIREBASE_MONITORING.md). EAS preview và production yêu cầu file `GOOGLE_SERVICES_JSON` của Firebase app `com.codeischeap.travelmate`. Web và Expo Go không gửi monitoring.

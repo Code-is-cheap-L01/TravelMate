@@ -42,11 +42,26 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           npm ci --prefix backend
+      - name: Configure Firebase Android app
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          node --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            const raw = process.env.FIREBASE_ANDROID_CONFIG;
+            if (!raw) throw Error("Missing GOOGLE_SERVICES_JSON Actions secret (Firebase Android client JSON)");
+            const config = JSON.parse(raw);
+            if (!config.client?.some(c => c.client_info?.android_client_info?.package_name === "com.codeischeap.travelmate")) {
+              throw Error("Firebase Android package mismatch");
+            }
+            writeFileSync("google-services.json", raw);
+          '
       - name: Validate client and API contracts
         run: |
           pnpm typecheck
           pnpm typecheck:models
           pnpm test
+          pnpm test:monitoring
           pnpm test:api
           pnpm exec expo export --platform android --no-bytecode
       - name: Build signed APK

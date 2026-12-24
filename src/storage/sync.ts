@@ -1,3 +1,4 @@
+import { track, reportFailure } from '../monitoring/metrics'
 import { getTodayDateOnly } from '../features/trips/itineraryValidation.ts'
 import type { Trip } from '../models'
 import type { syncApi } from '../api/sync'
@@ -108,6 +109,9 @@ export function createAccountSync(
         (snapshot.trips.some(t => t.id === latest.selectedId) ? latest.selectedId : preferredTripId(snapshot.trips))
       return { ...latest, snapshot, outbox, selectedId, syncedAt: Date.now() }
     })
+    if (batch.length) track('sync_completed', { total: batch.length,
+      ...Object.fromEntries(['applied', 'duplicate', 'conflict', 'rejected'].map(status =>
+        [status, results.filter(r => r.status === status).length])) })
   }
 
   function sync(force = false): Promise<void> {
@@ -117,6 +121,9 @@ export function createAccountSync(
     inFlight = exchange().then(() => {
       failures = retryAt = 0
     }).catch(error => {
+      track('sync_failed', { error_type: error instanceof ApiError
+        ? (error.status === 0 ? 'network' : error.status === 401 ? 'auth' : 'server') : 'local' })
+      if (!(error instanceof ApiError && (error.status === 0 || error.status === 401))) reportFailure('SYNC_FAILED')
       const auth = error instanceof ApiError && error.status === 401
       retryAt = Date.now() + (auth ? 60000 : Math.min(60000, 2000 * 2 ** Math.min(failures++, 5)))
       if (active()) store.setState({ error: auth ? 'Phiên không hợp lệ. Thay đổi vẫn được giữ trên máy.'

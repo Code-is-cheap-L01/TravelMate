@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { track } from '../../monitoring/metrics'
+import { useEffect, useMemo } from 'react'
 import { Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from 'zustand'
@@ -12,6 +13,7 @@ import type { Draft } from './model'
 type Props = { tripId: string; onHome: () => void; onBack: () => void }
 
 export function AccountLiveTrip({ tripId, onHome, onBack }: Props) {
+  useEffect(() => { track('live_trip_opened') }, [])
   const { engine, userId, online } = useAccount()!
   const data = useStore(engine.store, state => state.data)
   const view = useMemo(() => accountView(data, userId), [data, userId])
@@ -38,6 +40,7 @@ export function AccountLiveTrip({ tripId, onHome, onBack }: Props) {
         throw Error('Hãy hoàn thành hoặc bỏ qua chặng hiện tại trước.')
       }
       await save({ kind: 'status', stop, status })
+      track('stop_changed', { status })
     } }}
     ledger={{ entries, total: view.total, members: members.map(m => ({ id: m.id, name: m.displayName, isActive: m.status === 'active' })) }}
     save={(stop, input) => save({ kind: 'expense', data: {

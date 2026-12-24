@@ -24,13 +24,17 @@
     "test:map": "node --experimental-strip-types tests/live-trip/map-bridge.mjs",
     "typecheck:models": "tsc -p tests/models/tsconfig.json",
     "test:api": "tsx --test tests/api/*.test.ts",
-    "test:auth:web": "pnpm test:web"
+    "test:auth:web": "pnpm test:web",
+    "test:monitoring": "node --experimental-strip-types --test tests/monitoring/*.test.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
     "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "15.0.2",
     "@react-native-community/netinfo": "12.0.1",
+    "@react-native-firebase/analytics": "^27.2.0",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/crashlytics": "^27.2.0",
     "@react-navigation/bottom-tabs": "^7.24.0",
     "@react-navigation/native": "^7.5.5",
     "@react-navigation/native-stack": "^7.22.0",

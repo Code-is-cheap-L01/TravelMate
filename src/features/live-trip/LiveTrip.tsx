@@ -1,3 +1,4 @@
+import { track } from '../../monitoring/metrics'
 import { extractTimeHHmm } from '../trips/itineraryValidation'
 import type { Trip } from '../../models'
 import type { LiveSource } from './useTrip'
@@ -240,7 +241,7 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                   accessibilityRole="link"
                   hitSlop={6}
                   onPress={() =>
-                    Linking.openURL(plan.url).catch(() => t.notify('Không mở được Google Maps.'))
+                    Linking.openURL(plan.url).then(() => track('maps_opened')).catch(() => t.notify('Không mở được Google Maps.'))
                   }
                 >
                   <Text style={s.action}>Mở toàn tuyến trên Google Maps ↗</Text>

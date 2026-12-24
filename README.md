@@ -191,11 +191,10 @@ Chỉ thực hiện các bước sau khi tạo môi trường mới.
    ```
 3. Quét mã QR bằng Expo Go (điện thoại và máy tính cùng mạng Wi-Fi).
 
-### Tự động đóng gói APK qua EAS Build & GitHub Actions
-- Cấu hình phiên bản phát hành nằm tại `app.json` (`version`, `android.versionCode`, `android.package`) và `eas.json` (`android.buildType: "apk"`).
-- Mục tiêu tương thích: `minSdk 24` (Android 7.0+), kiểm thử trên **Android 13 (API Level 33)** và **Android 16 (API Level 36)**.
-- Để kích hoạt pipeline tự động xuất file APK và đăng tải lên GitHub Releases:
-  1. Thêm secret `EXPO_TOKEN` trong GitHub Repo → `Settings → Secrets and variables → Actions`.
-  2. Gắn tag phát hành và push (ví dụ: `git tag v1.0.0 && git push origin v1.0.0`) hoặc chạy thủ công workflow **Android APK Build & Release** trên tab Actions.
-- Chi tiết kiến trúc Backend, CSDL và CI/CD xem tại [docs/backend_architecture_and_cicd.md](docs/backend_architecture_and_cicd.md).
+### Đóng gói APK qua EAS Build và GitHub Actions
 
+- Dự án [@thinkj07/travelmate](https://expo.dev/accounts/thinkj07/projects/travelmate) sử dụng mã gói `com.codeischeap.travelmate`. EAS giữ khóa ký Android. Giữ nguyên khóa cho các bản cập nhật.
+- Chạy `node scripts/check-android.mjs --ci` để kiểm tra cấu hình và kết nối backend. Cả preview và production đều trỏ đến Neon qua API Render. Chỉ dùng dữ liệu được phép trên môi trường này.
+- Để build thủ công từ máy đã đăng nhập Expo, chạy `npx eas-cli@28.5.0 build --platform android --profile preview`.
+- Với GitHub Actions, cấu hình secret `EXPO_TOKEN` có quyền build dự án. Khi workflow có trên nhánh mặc định, chọn **Android APK Build & Release → Run workflow** và chọn đúng nhánh. Preview chỉ lưu APK và SHA-256 dưới dạng artifact.
+- Sau khi kiểm thử thiết bị, đồng bộ version trong `package.json` và `app.json`, tăng `android.versionCode` cho phiên bản mới. Tag dạng `vX.Y.Z` khớp phiên bản sẽ chạy profile production và đăng GitHub Release sau khi xác minh chữ ký.

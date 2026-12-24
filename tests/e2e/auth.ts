@@ -7,10 +7,10 @@ import { resolve, sep } from 'node:path'
 import { createLiveTestServer } from '../../backend/tests/helpers/test-server.ts'
 
 async function smoke() {
+  const index = readFileSync(resolve('dist/index.html'))
   const server = await createLiveTestServer()
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   // Serve the document over loopback so Chrome identifies it as a local origin.
-  const index = readFileSync(resolve('dist/index.html'))
   const web = createServer((_, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
     res.end(index)
@@ -108,10 +108,13 @@ async function smoke() {
     await click('Thêm điểm dừng')
     await page.getByText('Chợ Hàn', { exact: true }).last().waitFor()
     await click('Chợ Hàn')
+    // Wait for the existing record to populate before replacing its name.
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(input => input.value === 'Chợ Hàn'))
     await capture(page, 'stop-edit')
     await page.getByPlaceholder('Tiệm cà phê Túi Mơ To').fill('Chợ Cồn')
     await click('Lưu thay đổi')
     await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
+    await page.getByText('Chợ Cồn', { exact: true }).last().waitFor()
     await click('Sắp xếp')
     const first = page.getByText('Cầu Rồng', { exact: true }).last()
     await capture(page, 'reorder')
@@ -124,6 +127,7 @@ async function smoke() {
     await page.mouse.move(bounds.x + 5, bounds.y + 110, { steps: 10 })
     await page.mouse.up()
     await reordered
+    await page.getByText('Ghi chi phí tại đây', { exact: true }).last().waitFor()
     await page.getByRole('button', { name: 'Xóa điểm dừng Chợ Cồn' }).click()
     await capture(page, 'delete-stop')
     await click('Xác nhận')
@@ -261,6 +265,9 @@ async function smoke() {
       await client.getByRole('button').filter({ hasText: 'Cầu Rồng' }).first().click()
     }
     const stopName = 'Tiệm cà phê Túi Mơ To'
+    for (const client of [page, peer]) {
+      await client.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(input => input.value === 'Cầu Rồng'))
+    }
     await page.getByPlaceholder(stopName).fill('Cầu Rồng phía đông')
     await peer.getByPlaceholder(stopName).fill('Cầu Rồng phía tây')
     const saved = peer.waitForResponse(r => r.url().endsWith('/sync') && r.ok())

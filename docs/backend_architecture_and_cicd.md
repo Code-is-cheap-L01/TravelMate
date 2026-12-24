@@ -113,7 +113,7 @@ Thay vì dựa vào đồng hồ trên điện thoại người dùng (dễ sai 
 2. **Android APK Build & Release ([`.github/workflows/android-apk-release.yml`](../.github/workflows/android-apk-release.yml)):**
    - Kích hoạt khi gắn release tag (`v*.*.*`, ví dụ `v1.0.0`) hoặc chạy thủ công qua `workflow_dispatch`.
    - Cấu hình phiên bản & tương thích Android trong [`app.json`](../app.json) (`version: "1.0.0"`, `android.versionCode: 1`, `android.package: "com.codeischeap.travelmate"`, `minSdk: 24`, kiểm thử tương thích **Android 13 / API Level 33** và **Android 16 / API Level 36**) và [`eas.json`](../eas.json) (`android.buildType: "apk"`).
-   - Tự động build APK qua **EAS Build** (`secrets.EXPO_TOKEN`), tải file `TravelMate-<version>-android-api33.apk`, đính kèm làm GitHub Workflow Artifact và xuất bản lên **GitHub Releases** kèm link tải trực tiếp.
+   - Tự động build APK qua **EAS Build** (`secrets.EXPO_TOKEN`), tải file `TravelMate-<profile>-<commit>.apk`, đính kèm làm GitHub Workflow Artifact kèm SHA-256. Chỉ phát hành lên **GitHub Releases** khi đẩy tag phiên bản.
 
 ---
 

@@ -9,7 +9,7 @@ export function OnboardingScreen({
   onSignIn,
 }: {
   onContinue: () => void;
-  onSignIn: () => void;
+  onSignIn: (mode: 'login' | 'register' | 'guest') => void;
 }) {
   const signedIn = useAuthStore(state => !!state.session);
   const expired = useAuthStore(state => state.expired);
@@ -22,9 +22,13 @@ export function OnboardingScreen({
         <Text style={styles.description}>Cùng lên lịch, theo dõi từng chặng và chia chi phí chuyến đi.</Text>
       </View>
       <View style={styles.actions}>
-        {expired && <Text style={styles.caption}>Phiên khách đã hết hạn. Hãy tạo phiên mới để tiếp tục.</Text>}
-        <Button label="Bắt đầu khám phá" onPress={onContinue} />
-        <Button label={signedIn ? "Đổi tên hiển thị" : "Tạo tài khoản khách"} onPress={onSignIn} variant="quiet" />
+        {expired && <Text style={styles.caption}>Phiên đã hết hạn. Vui lòng đăng nhập lại.</Text>}
+        {!signedIn && <>
+          <Button label="Đăng nhập" onPress={() => onSignIn('login')} />
+          <Button label="Đăng ký" onPress={() => onSignIn('register')} variant="secondary" />
+        </>}
+        <Button label="Bắt đầu khám phá" onPress={onContinue} variant={signedIn ? 'primary' : 'quiet'} />
+        <Button label={signedIn ? "Đổi tên hiển thị" : "Tạo tài khoản khách"} onPress={() => onSignIn('guest')} variant="quiet" />
       </View>
       <Text style={styles.caption}>Bạn có thể thay đổi sở thích trong Cài đặt.</Text>
     </Page>

@@ -13,7 +13,11 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort())
+  await page.evaluate(() => {
+    window.ReactNativeWebView = { postMessage: (msg) => (window.lastStop = msg) }
+  })
   await page.setContent(html)
+  assert.equal(await page.evaluate(() => window.lastStop), 'map-ready')
   const points = sample().map(({ id, name, position, location }) => ({
     id,
     name,
@@ -32,6 +36,17 @@ try {
   await page.evaluate((points) => window.updateTrip({ points, position: [11.94, 108.44] }), points)
   await page.locator('#locate').tap()
   await page.locator('#fit').tap()
+  await page.unroute('https://tile.openstreetmap.org/**')
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+  }))
+  await page.locator('#retry').tap()
+  await page.locator('.leaflet-tile-loaded').first().waitFor()
+  await page.locator('#retry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => window.updateTrip({ points: [], pin: [16, 108], picking: true }))
+  await page.locator('#map').tap({ position: { x: 110, y: 170 } })
+  const pin = JSON.parse(await page.evaluate(() => window.lastStop))
+  assert.ok(Math.abs(pin.latitude - 16) < 0.1 && Math.abs(pin.longitude - 108) < 0.1)
   assert.deepEqual(errors, [])
   console.log('Map page, mock WebView messages, GPS updates and offline fallback passed')
 } finally {

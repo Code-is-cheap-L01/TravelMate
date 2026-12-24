@@ -28,7 +28,12 @@ async function smoke() {
         const url = new URL(route.request().url())
         if (process.argv.includes('--screenshots') && url.origin === 'https://tile.openstreetmap.org') return route.continue()
         if (url.origin === origin && url.pathname === '/') return route.continue()
-        if (url.pathname.startsWith('/v1/trips/') || ['/v1/invites/accept', '/v1/auth/guest', '/v1/me', '/v1/sync', '/v1/sync/snapshot', '/v1/realtime-ticket'].includes(url.pathname)) {
+        if (url.hostname === 'photon.komoot.io') {
+          return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { features: [
+            { geometry: { coordinates: [108.22, 16.061] }, properties: { name: 'Cầu Rồng', city: 'Đà Nẵng' } },
+          ] } })
+        }
+        if (url.pathname.startsWith('/v1/auth/') || url.pathname.startsWith('/v1/trips/') || ['/v1/invites/accept', '/v1/auth/guest', '/v1/me', '/v1/sync', '/v1/sync/snapshot', '/v1/realtime-ticket'].includes(url.pathname)) {
           const response = await route.fetch({ url: server.baseUrl + url.pathname })
           return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } })
         }
@@ -99,8 +104,17 @@ async function smoke() {
     await click('Chọn giờ ▼')
     await capture(page, 'time-picker')
     await click('Thu gọn ▲')
-    await page.getByLabel('Vĩ độ').fill('16.061')
-    await page.getByLabel('Kinh độ').fill('108.22')
+    if (await page.getByLabel('Vĩ độ').count()) throw Error('Unexpected manual coordinate field')
+    await click('Chọn trên bản đồ')
+    const picker = page.frameLocator('iframe[title="Chọn vị trí"]')
+    await picker.locator('#map').click({ position: { x: 130, y: 140 } })
+    await page.getByText('Đã ghim vị trí').waitFor()
+    await click('Bỏ ghim')
+    await click('Tìm theo tên')
+    await page.getByRole('button', { name: /Cầu Rồng.*Đà Nẵng/ }).click()
+    await page.getByText('Đã ghim vị trí').waitFor()
+    await capture(page, 'pin')
+    await click('Thu gọn bản đồ')
     await click('Thêm điểm dừng')
     await page.getByText('Ghi chi phí tại đây', { exact: true }).last().waitFor()
     await click('Thêm điểm dừng')
@@ -305,6 +319,37 @@ async function smoke() {
     await click('Đăng xuất')
     await page.getByText('Bắt đầu khám phá').waitFor()
     await page.getByText('Tạo tài khoản khách').first().waitFor()
+    const email = 'travelmate@example.org'
+    const password = 'test-only-passphrase'
+    await click('Đăng ký')
+    await input.fill('Hà')
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+    await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('wrong')
+    await click('Đăng ký')
+    await visible('Mật khẩu xác nhận không khớp.').waitFor()
+    await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(password)
+    await click('Đăng ký')
+    await visible('Xin chào, Hà').waitFor()
+    await click('Hồ sơ')
+    await click('Cài đặt')
+    await click('Đăng xuất')
+    await visible('Đăng xuất khỏi TravelMate?').waitFor()
+    await click('Đăng xuất')
+    await click('Đăng nhập')
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+    await click('Đăng nhập')
+    await visible('Xin chào, Hà').waitFor()
+    await peerClick('Hồ sơ')
+    await peerClick('Nâng cấp tài khoản')
+    await peer.getByLabel('Email', { exact: true }).fill('member@example.org')
+    await peer.getByLabel('Mật khẩu', { exact: true }).fill(password)
+    await peer.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(password)
+    await peerClick('Nâng cấp tài khoản')
+    await peer.getByText('Thành viên', { exact: true }).last().waitFor()
+    await peerClick('Trang chủ')
+    await peer.getByText('1.234.659.890đ', { exact: true }).first().waitFor()
     if (errors.length) throw errors[0]
     console.log('Guest sessions, invite, collaborative itinerary, offline Live Trip, realtime expenses and sign-out passed')
   } finally {

@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import { valid } from '../model'
 import { html, mapData, type MapProps } from './mapData'
 
 export default function TripMap(props: MapProps) {
@@ -6,11 +7,10 @@ export default function TripMap(props: MapProps) {
   const sync = () => frame.current?.contentWindow?.postMessage({ trip: mapData(props) }, '*')
   useEffect(() => {
     const receive = (event: MessageEvent) => {
-      if (
-        event.source === frame.current?.contentWindow &&
-        props.stops.some((s) => s.id === event.data?.stopId)
-      )
-        props.onSelect(event.data.stopId)
+      if (event.source !== frame.current?.contentWindow) return
+      const { point, stopId } = event.data ?? {}
+      if (point && valid(point)) props.onPick?.(point)
+      if (props.stops.some(s => s.id === stopId)) props.onSelect?.(stopId)
     }
     window.addEventListener('message', receive)
     sync()
@@ -18,7 +18,7 @@ export default function TripMap(props: MapProps) {
   }, [props])
   return (
     <iframe
-      title="Bản đồ lịch trình"
+      title={props.onPick ? 'Chọn vị trí' : 'Bản đồ lịch trình'}
       ref={frame}
       srcDoc={html}
       onLoad={sync}

@@ -32,7 +32,7 @@ type Routes = {
   settings: undefined
   onboarding: undefined
   survey: undefined
-  auth: undefined
+  auth: { mode: 'login' | 'register' | 'guest' | 'upgrade' } | undefined
   logout: undefined
 }
 
@@ -61,7 +61,7 @@ export default function App() {
   useEffect(() => {
     if (!ready || !invite) return
     if (accountId) navigationRef.navigate('main', { screen: 'trips' })
-    else navigationRef.navigate('auth')
+    else navigationRef.navigate('auth', { mode: 'login' })
   }, [ready, invite, accountId, navigationRef])
   const [boot, setBoot] = useState<'loading' | 'failed' | 'ready'>('loading')
   useEffect(() => {
@@ -120,7 +120,7 @@ export default function App() {
                   {({ navigation: tabs }) => <AccountScreen key={accountId} section="expenses" openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />}
                 </Tabs.Screen>
                 <Tabs.Screen name="profile" options={{ title: 'Hồ sơ' }}>
-                  {() => <ProfileScreen onAccount={() => navigation.navigate('auth')} onSettings={() => navigation.navigate('settings')} />}
+                  {() => <ProfileScreen onUpgrade={() => navigation.navigate('auth', { mode: 'upgrade' })} onAccount={() => navigation.navigate('auth')} onSettings={() => navigation.navigate('settings')} />}
                 </Tabs.Screen>
               </Tabs.Navigator>
             </SafeAreaView>
@@ -135,7 +135,7 @@ export default function App() {
             setInterests(undefined)
             setInvite(undefined)
             await saveBank(accountId)
-            await sessions.logout()
+            await sessions.signOut()
           }} />}
         </Stack.Screen>
         <Stack.Screen name="settings" options={{ title: 'Cài đặt' }}>
@@ -143,13 +143,13 @@ export default function App() {
         </Stack.Screen>
         </>}
         <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu' }}>
-          {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={() => navigation.navigate('auth')} />}
+          {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={mode => navigation.navigate('auth', { mode })} />}
         </Stack.Screen>
         <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>
-          {({ navigation }) => <SurveyScreen onDone={choices => { if (accountId) navigation.goBack(); else { setInterests(choices); navigation.navigate('auth') } }} />}
+          {({ navigation }) => <SurveyScreen onDone={choices => { if (accountId) navigation.goBack(); else { setInterests(choices); navigation.navigate('auth', { mode: 'guest' }) } }} />}
         </Stack.Screen>
-        <Stack.Screen name="auth" options={{ title: accountId ? 'Đổi tên' : 'Đăng nhập' }}>
-          {({ navigation }) => <AuthScreen onDone={() => { if (accountId) navigation.goBack() }} />}
+        <Stack.Screen name="auth" options={{ title: 'Tài khoản' }}>
+          {({ navigation, route }) => <AuthScreen initial={route.params?.mode} onDone={() => { if (accountId) navigation.goBack() }} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

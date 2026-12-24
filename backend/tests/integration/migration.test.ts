@@ -16,12 +16,12 @@ describe('Database migrations & PostgreSQL constraints', () => {
   it('runs migrations cleanly and skips already applied versions on re-run', async () => {
     db = await PgliteDatabase.create();
     const first = await runMigrations(db);
-    expect(first.applied).toEqual(['001_initial_schema.sql', '002_backend_infra.sql']);
+    expect(first.applied).toEqual(['001_initial_schema.sql', '002_backend_infra.sql', '003_account_credentials.sql']);
     expect(first.skipped).toEqual([]);
 
     const second = await runMigrations(db);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toEqual(['001_initial_schema.sql', '002_backend_infra.sql']);
+    expect(second.skipped).toEqual(['001_initial_schema.sql', '002_backend_infra.sql', '003_account_credentials.sql']);
   });
 
   it('upgrades the original app_migrations database without replacing existing users', async () => {
@@ -33,7 +33,7 @@ describe('Database migrations & PostgreSQL constraints', () => {
       INSERT INTO users (id, display_name) VALUES (gen_random_uuid(), 'Existing');
     `);
     expect(await runMigrations(db)).toEqual({
-      applied: ['002_backend_infra.sql'], skipped: ['001_initial_schema.sql'],
+      applied: ['002_backend_infra.sql', '003_account_credentials.sql'], skipped: ['001_initial_schema.sql'],
     });
     expect((await db.query('SELECT display_name FROM users')).rows).toEqual([{ display_name: 'Existing' }]);
     expect((await db.query('SELECT 1 FROM auth_sessions')).rows).toEqual([]);

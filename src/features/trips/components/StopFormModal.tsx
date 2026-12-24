@@ -1,3 +1,4 @@
+import { LocationPicker } from "./LocationPicker";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -217,6 +218,12 @@ export function StopFormModal({
               <Text style={styles.fieldError}>{fieldErrors.name}</Text>
             ) : null}
 
+            <LocationPicker name={name} point={latitudeText && longitudeText
+              ? { latitude: Number(latitudeText), longitude: Number(longitudeText) } : null}
+              onChange={point => {
+                setLat(point ? String(point.latitude) : "");
+                setLng(point ? String(point.longitude) : "");
+              }} />
             <Text style={styles.label}>Ngày tham quan</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.chipRow}>
@@ -404,10 +411,6 @@ export function StopFormModal({
               </View>
             ) : null}
 
-            <Text style={styles.label}>Tọa độ bản đồ (tùy chọn)</Text>
-            <TextInput style={styles.input} placeholder="Vĩ độ" accessibilityLabel="Vĩ độ" value={latitudeText} onChangeText={setLat} />
-            <TextInput style={styles.input} placeholder="Kinh độ" accessibilityLabel="Kinh độ" value={longitudeText} onChangeText={setLng} />
-            {!!(fieldErrors.latitudeText || fieldErrors.longitudeText) && <Text style={styles.fieldError}>{fieldErrors.latitudeText || fieldErrors.longitudeText}</Text>}
             <Text style={styles.label}>Ghi chú</Text>
             <TextInput
               style={[

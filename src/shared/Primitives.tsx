@@ -4,6 +4,7 @@ import {
   Pressable,
   type StyleProp,
   ScrollView,
+  useWindowDimensions,
   StyleSheet,
   Text,
   TextInput,
@@ -98,7 +99,7 @@ export function SectionTitle({
     <View style={styles.sectionHeading}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {action && onAction ? (
-        <Pressable accessibilityRole="button" hitSlop={spacing.sm} onPress={onAction}>
+        <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} hitSlop={spacing.xs} onPress={onAction}>
           <Text style={styles.sectionAction}>{action}</Text>
         </Pressable>
       ) : null}
@@ -111,10 +112,13 @@ export function Page({
   padded = true,
   scrollEnabled = true,
 }: PropsWithChildren<{ padded?: boolean; scrollEnabled?: boolean }>) {
+  const { width } = useWindowDimensions();
   return (
     <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="on-drag"
       scrollEnabled={scrollEnabled}
-      contentContainerStyle={[styles.page, !padded && styles.pageUnpadded]}
+      contentContainerStyle={[styles.page, width < 360 && styles.compact, !padded && styles.pageUnpadded]}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -128,10 +132,11 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    padding: spacing.xl,
+    padding: spacing.lg,
     paddingBottom: spacing.xxxl,
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
+  compact: { padding: spacing.md, gap: spacing.lg },
   pageUnpadded: {
     padding: 0,
   },
@@ -155,7 +160,7 @@ const styles = StyleSheet.create({
   button_primary: { backgroundColor: colors.primary },
   button_secondary: {
     backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
     borderWidth: 1,
   },
   button_quiet: { backgroundColor: 'transparent' },
@@ -175,14 +180,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     color: colors.ink,
-    ...typography.body,
+    ...typography.lead,
     minHeight: controlHeight,
     paddingHorizontal: spacing.md,
   },
   focused: { borderColor: colors.primary },
   invalid: { borderColor: colors.danger },
-  error: { ...typography.body, color: colors.danger },
+  error: { ...typography.body, backgroundColor: colors.dangerSoft, padding: spacing.sm, borderRadius: radius.sm, color: colors.danger },
   sectionHeading: {
+    gap: spacing.sm, flexWrap: "wrap",
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',

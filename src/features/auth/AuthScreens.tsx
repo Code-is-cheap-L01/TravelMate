@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { TravelBanner } from '../../shared/TravelBanner'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { sessions } from '../../api'
 import { ApiError } from '../../api/client'
 import { useAuthStore } from '../../store/authStore'
 import { colors, spacing, typography } from '../../shared/theme'
-import { Button, Page, TextField } from '../../shared/Primitives'
+import { Button, Card, Page, TextField } from '../../shared/Primitives'
 
 export function AuthScreen({ onDone }: { onDone: () => void }) {
   const user = useAuthStore(state => state.session?.user)
@@ -30,11 +31,13 @@ export function AuthScreen({ onDone }: { onDone: () => void }) {
   }
   return (
     <Page>
-      <View style={styles.form}>
-        <Text style={styles.title}>{user ? 'Tên hiển thị' : 'Bạn tên gì?'}</Text>
+      {!user && <TravelBanner compact />}
+      <Card style={styles.form}>
+        <Text style={styles.title}>{user ? 'Tên hiển thị' : 'Đăng nhập với tư cách khách'}</Text>
         <Text style={styles.body}>Các thành viên trong chuyến đi sẽ thấy tên này.</Text>
         <TextField label="Tên của bạn" placeholder="Ví dụ: Minh Anh" value={name}
-          onChangeText={setName} editable={!busy} maxLength={40} autoCapitalize="words" />
+          returnKeyType="done" onSubmitEditing={() => { if (name.trim() !== user?.displayName) void submit() }}
+          onChangeText={value => { setError(''); setName(value) }} editable={!busy} maxLength={40} autoCapitalize="words" />
         {!user && <Text style={styles.body}>
           {Platform.OS === 'web'
             ? 'Bản web chỉ giữ phiên trong tab này. Tải lại hoặc đóng trang sẽ mất quyền truy cập tài khoản khách.'
@@ -43,7 +46,7 @@ export function AuthScreen({ onDone }: { onDone: () => void }) {
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         <Button loading={busy} label={user ? 'Lưu thay đổi' : 'Tạo phiên khách'}
           disabled={!name.trim() || name.trim() === user?.displayName} onPress={submit} />
-      </View>
+      </Card>
     </Page>
   )
 }
@@ -52,5 +55,5 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   title: { color: colors.ink, ...typography.title },
   body: { color: colors.muted, ...typography.body },
-  error: { color: colors.danger, ...typography.body },
+  error: { backgroundColor: colors.dangerSoft, padding: spacing.md, color: colors.danger, ...typography.body },
 })

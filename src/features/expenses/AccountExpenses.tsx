@@ -20,6 +20,7 @@ export function AccountExpenses({ view, openTrips, addExpense, updateAmount, rem
   const [editing, setEditing] = useState<Expense>()
   const [amount, setAmount] = useState('')
   if (!trip) return null
+  const validAmount = /^\d+$/.test(amount) && Number.isSafeInteger(+amount) && +amount > 0
   return <>
     <TripSummary label="TỔNG CHI" title={formatVnd(total)} detail={trip.name}
       footer={count + ' khoản chi'} metric={members.filter(m => m.status === 'active').length + ' thành viên'} />
@@ -39,8 +40,9 @@ export function AccountExpenses({ view, openTrips, addExpense, updateAmount, rem
         <Button label="Xác nhận xóa" variant="danger" disabled={busy} onPress={() => removeExpense(deleting, () => setDeleting(undefined))} />
         <Button label="Hủy" variant="quiet" onPress={() => setDeleting(undefined)} />
       </> : editing?.id === e.id ? <>
-        <TextField label="Số tiền mới" keyboardType="numeric" value={amount} onChangeText={setAmount} />
-        <Button label="Lưu số tiền" disabled={busy || !/^\d+$/.test(amount) || !Number.isSafeInteger(+amount) || +amount <= 0}
+        <TextField label="Số tiền mới" keyboardType="numeric" value={amount} onChangeText={setAmount}
+          error={validAmount ? undefined : 'Nhập số tiền VND nguyên lớn hơn 0.'} />
+        <Button label="Lưu số tiền" disabled={busy || !validAmount}
           onPress={() => updateAmount(editing, +amount, () => setEditing(undefined))} />
         <Button label="Hủy" variant="quiet" onPress={() => setEditing(undefined)} />
       </> : <>

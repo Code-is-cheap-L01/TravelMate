@@ -36,7 +36,7 @@ export function SyncPanel() {
       style={[s.bar, (!online || outbox.length > 0) && s.waiting, attention && s.alert]}>
       <Ionicons name={attention ? 'alert-circle-outline' : !online ? 'cloud-offline-outline' : 'cloud-outline'}
         color={colors.ink} size={18} />
-      <Text style={s.caption}>{!online ? 'Ngoại tuyến' : syncing ? 'Đang đồng bộ…' : 'Đã kết nối'} · {outbox.length} thay đổi chưa đồng bộ</Text>
+      <Text style={s.caption}>{error ? 'Đồng bộ thất bại' : !online ? 'Ngoại tuyến' : syncing ? 'Đang đồng bộ…' : 'Đã kết nối'} · {outbox.length} thay đổi chưa đồng bộ</Text>
       {!attention && data && <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.ink} />}
     </Pressable>
     {visible && <Card style={s.card}>
@@ -72,7 +72,7 @@ export function SyncPanel() {
 
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, minHeight: 44,
-    padding: spacing.sm, gap: spacing.sm, backgroundColor: colors.successSoft },
+    padding: spacing.sm, gap: spacing.sm, backgroundColor: colors.secondarySoft },
   waiting: { backgroundColor: colors.warningSoft },
   alert: { backgroundColor: colors.dangerSoft },
   caption: { flex: 1, color: colors.ink, ...typography.caption },

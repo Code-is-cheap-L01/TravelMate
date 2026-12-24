@@ -115,7 +115,7 @@ TravelMate/
 
 ### Cập nhật ảnh màn hình
 
-Chạy `pnpm screenshots` với Chrome để ghi ảnh vào `assets/screenshots/account-*.png`. Chạy `pnpm test:web` để kiểm thử hai phiên mà không ghi ảnh.
+Chạy `pnpm screenshots` với Chrome để cập nhật [thư viện ảnh bước 9](assets/screenshots/step-9/README.md). Mở `assets/screenshots/step-9/index.html` để xem theo nhóm. Khi chụp, bản đồ tải các ô nền OpenStreetMap cho tọa độ thử. Chạy `pnpm test:web` để kiểm thử hai phiên mà không ghi ảnh.
 
 ## 1. Chạy, Kiểm thử & Triển khai Backend (`backend/`)
 

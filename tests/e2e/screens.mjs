@@ -2,22 +2,28 @@ import path from 'node:path'
 
 export async function capture(page, name) {
   if (process.argv.includes('--screenshots')) {
-    await page.screenshot({ path: path.join('assets', 'screenshots', 'account-' + name + '.png'), animations: 'disabled' })
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(350)
+    const folder = process.env.TM_CAPTURE_DIR || path.join('assets', 'screenshots', 'step-9')
+    await page.screenshot({ path: path.join(folder, name + '.png'), animations: 'disabled' })
   }
 }
 
 export async function assertTabsFit(page) {
   const viewport = page.viewportSize()
-  await page.setViewportSize({ width: 320, height: 700 })
-  await page.evaluate(() => document.fonts.ready)
-  for (const label of ['Trang chủ', 'Chuyến đi', 'Chi phí', 'Hồ sơ']) {
-    const element = page.getByText(label, { exact: true }).filter({ visible: true }).last()
-    const fits = await element.evaluate(node => {
-      const rect = node.getBoundingClientRect()
-      return rect.left >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight &&
-        rect.height >= parseFloat(getComputedStyle(node).lineHeight) && node.scrollWidth <= node.clientWidth
-    })
-    if (!fits) throw Error('Clipped label at 320px: ' + label)
+  for (const width of [320, 375, 412]) {
+    await page.setViewportSize({ width, height: 700 })
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(300)
+    for (const label of ['Trang chủ', 'Chuyến đi', 'Chi phí', 'Hồ sơ']) {
+      const element = page.getByText(label, { exact: true }).filter({ visible: true }).last()
+      const fits = await element.evaluate(node => {
+        const rect = node.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight &&
+          rect.height >= parseFloat(getComputedStyle(node).lineHeight) && node.scrollWidth <= node.clientWidth
+      })
+      if (!fits) throw Error('Clipped label at ' + width + 'px: ' + label)
+    }
   }
   await page.setViewportSize(viewport)
 }
@@ -28,6 +34,9 @@ export async function checkMap(page) {
   await map.locator('.leaflet-control-zoom-in').click()
   await map.getByText('Toàn tuyến').click()
   await capture(page, 'map')
+  await map.locator('.trip-stop').first().click()
+  await capture(page, 'stop-info')
+  await page.getByText('Đóng', { exact: true }).last().click()
   await page.context().setGeolocation({ latitude: 16.061, longitude: 108.22, accuracy: 8 })
   await page.context().grantPermissions(['geolocation'])
   await page.getByText(/Chọn thủ công.*Bật định vị/).click()
@@ -40,4 +49,22 @@ export async function checkMap(page) {
   await page.getByRole('tab', { name: 'Lịch trình', exact: true }).click()
   await capture(page, 'timeline')
   await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click()
+}
+
+export async function checkLargeText(page) {
+  const original = page.viewportSize()
+  const style = await page.addStyleTag({ content: '[dir="auto"] { font-size: 120% !important; line-height: 1.4 !important }' })
+  try {
+    for (const width of [320, 375, 412]) {
+      await page.setViewportSize({ width, height: 812 })
+      const button = page.getByRole('button', { name: 'Ghi chi phí', exact: true }).last()
+      await button.scrollIntoViewIfNeeded()
+      const box = await button.boundingBox()
+      if (!box || box.x < 0 || box.x + box.width > width) throw Error('Expense action clipped at ' + width)
+      await button.click({ trial: true })
+    }
+  } finally {
+    await style.evaluate(node => node.remove())
+    await page.setViewportSize(original)
+  }
 }

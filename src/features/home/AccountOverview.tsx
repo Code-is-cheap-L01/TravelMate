@@ -19,6 +19,10 @@ export function AccountOverview({ view, openTrips, openExpenses, addExpense }: {
     <View style={s.stack}>
       <SectionTitle title="Điểm tiếp theo" />
       <Card style={s.stack}>
+        {!!stops.length && <View accessibilityRole="progressbar" accessibilityLabel="Tiến độ hành trình"
+          accessibilityValue={{ min: 0, max: stops.length, now: finished }} style={s.track}>
+          <View style={[s.fill, { width: `${100 * finished / stops.length}%` }]} />
+        </View>}
         {next ? <StopRow title={next.name} detail={'Ngày ' + next.day} status={status(next)} />
           : <Text style={s.note}>{pendingStops.length ? 'Đang chờ đồng bộ điểm mới.' : stops.length ? 'Đã đi hết lịch trình.' : 'Chưa có điểm dừng.'}</Text>}
         <Button label={stops.length ? 'Quản lý chuyến đi' : 'Thêm điểm dừng'} variant="secondary" onPress={openTrips} />
@@ -40,6 +44,8 @@ export function AccountOverview({ view, openTrips, openExpenses, addExpense }: {
 }
 
 const s = StyleSheet.create({
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.primarySoft },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.secondary },
   line: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flexWrap: 'wrap' },
   label: { ...typography.body, color: colors.ink, flexGrow: 1, flexShrink: 1 },
   money: { ...typography.label, color: colors.ink },

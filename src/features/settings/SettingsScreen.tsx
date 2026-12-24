@@ -91,11 +91,11 @@ function SettingRow({
 
 const styles = StyleSheet.create({
   settingsCard: { paddingBottom: spacing.xxs, paddingTop: spacing.xxs },
-  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 67 },
+  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 68, paddingVertical: spacing.md },
   rowCopy: { flex: 1, gap: spacing.xs },
   rowTitle: { color: colors.ink, ...typography.label },
   rowDetail: { color: colors.muted, ...typography.caption },
-  chevron: { color: colors.muted, fontSize: 25, paddingHorizontal: spacing.xs },
+  chevron: { color: colors.primaryDark, fontSize: 25, paddingHorizontal: spacing.xs },
   groupTitle: { color: colors.muted, ...typography.badge, letterSpacing: 1.5, marginBottom: -spacing.md },
   version: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

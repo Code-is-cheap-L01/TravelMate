@@ -30,6 +30,7 @@ export function SurveyScreen({ onDone }: { onDone: (choices: string[]) => void }
           return (
             <Pressable
               key={choice}
+              accessibilityRole="checkbox" accessibilityState={{ checked: active }}
               onPress={() => toggleChoice(choice)}
               style={[styles.choice, active && styles.choiceActive]}
             >
@@ -56,7 +57,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, ...typography.headline, marginTop: spacing.xxs },
   subtitle: { color: colors.muted, ...typography.body, marginTop: -spacing.md },
   choices: { gap: spacing.md },
-  choice: { alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: 'row', gap: spacing.md, minHeight: 64, paddingHorizontal: spacing.lg },
+  choice: { alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, flexDirection: 'row', gap: spacing.md, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
   choiceActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   emoji: { fontSize: 21 },
   choiceText: { color: colors.ink, flex: 1, ...typography.label },

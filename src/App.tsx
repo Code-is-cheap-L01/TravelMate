@@ -102,6 +102,7 @@ export default function App() {
               <Tabs.Navigator screenOptions={({ route }) => ({
                 headerShown: false,
                 sceneStyle: { backgroundColor: colors.background },
+                tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.surface },
                 tabBarIconStyle: { height: 20 },
                 tabBarLabelStyle: typography.badge,
                 tabBarActiveTintColor: colors.primary,
@@ -147,7 +148,7 @@ export default function App() {
         <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>
           {({ navigation }) => <SurveyScreen onDone={choices => { if (accountId) navigation.goBack(); else { setInterests(choices); navigation.navigate('auth') } }} />}
         </Stack.Screen>
-        <Stack.Screen name="auth" options={{ title: 'Tài khoản khách' }}>
+        <Stack.Screen name="auth" options={{ title: accountId ? 'Đổi tên' : 'Đăng nhập' }}>
           {({ navigation }) => <AuthScreen onDone={() => { if (accountId) navigation.goBack() }} />}
         </Stack.Screen>
       </Stack.Navigator>

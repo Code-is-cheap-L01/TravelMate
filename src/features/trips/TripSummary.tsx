@@ -14,6 +14,7 @@ export function TripSummary({ label, title, detail, footer, metric }: {
   label: string; title: string; detail: string; footer: string; metric: string
 }) {
   return <View style={s.hero}>
+    <View pointerEvents="none" style={s.orbit} />
     <View style={s.line}>
       <Ionicons name="navigate" size={18} color={colors.onPrimary} />
       <Text style={s.label}>{label}</Text>
@@ -42,7 +43,9 @@ export function StopRow({ title, status, detail }: { title: string; status: Stop
 }
 
 const s = StyleSheet.create({
-  hero: { backgroundColor: colors.primary, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.sm },
+  orbit: { position: 'absolute', right: -54, top: -96, width: 192, height: 192,
+    borderWidth: 30, borderColor: colors.highlight, borderRadius: radius.pill },
+  hero: { overflow: 'hidden', backgroundColor: colors.primary, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { ...typography.badge, color: colors.onPrimary, letterSpacing: 1, flexShrink: 1 },
   title: { ...typography.title, color: colors.onPrimary },

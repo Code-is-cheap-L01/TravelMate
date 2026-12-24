@@ -111,7 +111,7 @@ export function TripFormModal({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={styles.header}>
-            <Pressable onPress={onClose} style={styles.backBtn}>
+            <Pressable accessibilityLabel="Đóng biểu mẫu chuyến đi" accessibilityRole="button" hitSlop={8} onPress={onClose} style={styles.backBtn}>
               <Text style={styles.backIcon}>‹</Text>
             </Pressable>
             <Text style={styles.headerTitle}>

@@ -44,8 +44,8 @@ export function LogoutScreen({
           </Text>
           {account && <PendingWarning account={account} />}
           {failed && <Text accessibilityRole="alert" style={styles.warning}>Không xóa được phiên trên thiết bị. Vui lòng thử lại.</Text>}
-          <Button disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
-          <Button label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
+          <Button style={{ alignSelf: 'stretch' }} disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
+          <Button style={{ alignSelf: 'stretch' }} label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
         </Card>
       </View>
     </Page>

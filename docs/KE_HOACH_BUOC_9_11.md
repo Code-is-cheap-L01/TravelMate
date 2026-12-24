@@ -4,14 +4,22 @@ Mốc bắt đầu là commit `f74f704` trên nhánh `integration-task-3`. Bư�
 
 ## Bước 9 — Chuẩn hóa giao diện và trải nghiệm
 
-- [ ] **9.1. Rà soát giao diện.** Chụp các màn hình hiện tại, đối chiếu với thiết kế trong `assets/screenshots/design/`. Ghi lại các chỗ lệch bố cục, chữ bị cắt, nút khó bấm và thao tác trùng lặp.
-- [ ] **9.2. Chuẩn hóa thành phần dùng chung.** Cập nhật màu, phông chữ, khoảng cách và bo góc trong `src/shared/theme.ts`. Thống nhất nút, thẻ, ô nhập, tiêu đề và thông báo lỗi trong `src/shared/Primitives.tsx`.
-- [ ] **9.3. Rà soát điều hướng.** Kiểm tra bốn tab, nút quay lại, vùng an toàn, bàn phím và cửa sổ nhập liệu. Giữ đúng chuyến đang chọn khi đổi tab hoặc quay về từ Live Trip.
-- [ ] **9.4. Chỉnh từng luồng.** Làm lần lượt từ giới thiệu và khảo sát đến Trang chủ, Chuyến đi, Live Trip, Chi phí, Quyết toán, Hồ sơ và Cài đặt. Dùng chung cách hiển thị ngày giờ, số tiền và trạng thái đồng bộ.
-- [ ] **9.5. Xử lý các trạng thái đặc biệt.** Phân biệt đang tải, chưa có chuyến, mất mạng, lỗi tải và xung đột. Hiển thị cách thử lại khi lỗi và giữ dữ liệu đã lưu khi mất mạng.
-- [ ] **9.6. Kiểm tra kích thước.** Thử chiều rộng 320, 375 và 412 px với tên dài, số tiền lớn và cỡ chữ tăng. Lưu ảnh đối chiếu trong `assets/screenshots/` bằng dữ liệu thử.
+- [x] **9.1. Rà soát giao diện.** Chụp các màn hình hiện tại, đối chiếu với thiết kế trong `assets/screenshots/design/`. Ghi lại các chỗ lệch bố cục, chữ bị cắt, nút khó bấm và thao tác trùng lặp.
+- [x] **9.2. Chuẩn hóa thành phần dùng chung.** Cập nhật màu, phông chữ, khoảng cách và bo góc trong `src/shared/theme.ts`. Thống nhất nút, thẻ, ô nhập, tiêu đề và thông báo lỗi trong `src/shared/Primitives.tsx`.
+- [x] **9.3. Rà soát điều hướng.** Kiểm tra bốn tab, nút quay lại, vùng an toàn, bàn phím và cửa sổ nhập liệu. Giữ đúng chuyến đang chọn khi đổi tab hoặc quay về từ Live Trip.
+- [x] **9.4. Chỉnh từng luồng.** Làm lần lượt từ giới thiệu và khảo sát đến Trang chủ, Chuyến đi, Live Trip, Chi phí, Quyết toán, Hồ sơ và Cài đặt. Dùng chung cách hiển thị ngày giờ, số tiền và trạng thái đồng bộ.
+- [x] **9.5. Xử lý các trạng thái đặc biệt.** Phân biệt đang tải, chưa có chuyến, mất mạng, lỗi tải và xung đột. Hiển thị cách thử lại khi lỗi và giữ dữ liệu đã lưu khi mất mạng.
+- [x] **9.6. Kiểm tra kích thước.** Thử chiều rộng 320, 375 và 412 px với tên dài, số tiền lớn và cỡ chữ tăng. Lưu ảnh đối chiếu trong `assets/screenshots/` bằng dữ liệu thử.
 
 **Điều kiện hoàn thành** là các thao tác chính đều nhìn thấy và bấm được, không còn màn hình tải vô hạn và các luồng trong `pnpm test:web` vẫn chạy thành công.
+
+### Kết quả bước 9 trên web
+
+- [Thư viện 56 ảnh](../assets/screenshots/step-9/README.md) gồm các màn hình, hộp thoại và trạng thái lỗi. Mở `assets/screenshots/step-9/index.html` trong trình duyệt để xem theo nhóm.
+- Đã kiểm tra Chrome với hai phiên khách ở chiều rộng 320, 375 và 412 px. Các tình huống gồm tạo phiên sau lỗi kết nối, mời thành viên, sửa lịch trình, ghi chi ngoại tuyến, xử lý xung đột, quyết toán, GPS giả lập, đổi sở thích và đăng xuất.
+- Đã sửa lỗi nhãn tab bị cắt ở 320 px, bỏ thao tác tạo chuyến trùng lặp, phân biệt tải lần đầu với danh sách trống và hiển thị lỗi nhập số tiền. Kiểm tra bổ sung trên Trang chủ với tên dài, chữ phóng lớn bằng CSS và số tiền trên một tỷ đồng.
+- Chạy `pnpm screenshots` để chụp lại. Biến môi trường `TM_WIDTH` thay đổi chiều rộng kiểm thử, `TM_CAPTURE_DIR` thay đổi thư mục ảnh. Mặc định dùng 375 px. Dùng API thử nghiệm cục bộ và dữ liệu giả.
+- Đăng nhập hiện dùng phiên khách. Xác minh các quyền hệ điều hành, bàn phím thật, nhắc lịch, định vị nền và lưu thông tin nhận tiền trên Android thuộc bước 10.
 
 ## Bước 10 — Kiểm thử trên Android và sửa lỗi tích hợp
 

@@ -29,7 +29,7 @@ TravelMate cung cấp nền tảng điều hành chuyến đi thời gian thực
 
 Cài phụ thuộc bằng `npm ci --prefix backend`. Để giữ dữ liệu cục bộ sau khi dừng máy chủ, đặt `DATABASE_URL=pglite://.local/travelmate` trong `backend/.env`. Chạy `pnpm start:backend`. Mặc định ứng dụng kết nối với máy chạy Expo qua cổng 3000. Có thể đặt `EXPO_PUBLIC_API_BASE_URL=http://192.168.1.10:3000/v1` trong `.env` ở thư mục gốc, thay địa chỉ ví dụ bằng IP LAN của máy chạy backend và khởi động lại Expo. Dùng HTTPS khi triển khai.
 
-### Đồng bộ ngoại tuyến cho tài khoản khách
+### Đồng bộ ngoại tuyến theo tài khoản
 
 Sau khi tạo tài khoản khách, mở **Chuyến đi → Tạo chuyến đi**. Đợi chuyến mới đồng bộ lần đầu để nhận danh sách thành viên. Bạn có thể thêm điểm dừng cho từng ngày, đánh dấu hoàn thành, ghi chi phí chia đều và sửa số tiền của khoản mình tạo. Mỗi mục có thể có một thay đổi đang chờ xử lý.
 
@@ -39,14 +39,20 @@ Sau khi tạo tài khoản khách, mở **Chuyến đi → Tạo chuyến đi**.
 
 ### Lịch trình cộng tác
 
-Mở **Chuyến đi** để tạo chuyến hoặc nhập mã mời. Mỗi chuyến có lịch theo ngày, chế độ xem theo giờ, kéo thả, chia sẻ qua mã QR và hành trình trực tiếp. Xem [hướng dẫn Task 3](docs/TASK3_MODULE1_LICH_TRINH.md) để chạy thử với hai tài khoản.
+Mở **Chuyến đi** để tạo chuyến hoặc nhập mã mời. Trong biểu mẫu điểm dừng, nhập tên rồi chọn **Tìm theo tên** để tra cứu qua Photon. Hoặc chọn **Chọn trên bản đồ** và chạm để ghim hay dùng vị trí hiện tại. Có thể lưu tên mà không ghim. Để hiển thị các điểm cũ trên bản đồ, mở từng điểm, chọn vị trí và lưu. Mỗi chuyến có lịch theo ngày, chế độ xem theo giờ, kéo thả, chia sẻ qua mã QR và hành trình trực tiếp. Xem [hướng dẫn Task 3](docs/TASK3_MODULE1_LICH_TRINH.md) để chạy thử với hai tài khoản.
 
-### Tài khoản khách
+### Đăng nhập và tài khoản khách
+
+Chọn **Đăng ký** để tạo tài khoản bằng tên, email và mật khẩu từ 8 đến 128 ký tự. Sau đó dùng **Đăng nhập** trên thiết bị khác. Tài khoản khách có thể chọn **Hồ sơ → Nâng cấp tài khoản** để giữ nguyên mã người dùng, các chuyến đi và chi phí. Chỉ nâng cấp bằng email chưa đăng ký. Ứng dụng chưa xác minh quyền sở hữu email và chưa hỗ trợ đặt lại mật khẩu.
+
+Để thử bằng backend cục bộ, khởi động lại server để áp dụng migration 003. Dùng dữ liệu thử ở môi trường phát triển. Máy chủ triển khai cần HTTPS.
+
+### Phiên khách
 
 1. Chọn **Bắt đầu khám phá** để điền khảo sát hoặc chọn **Tạo tài khoản khách**, nhập tên từ 1–40 ký tự. Dùng **Đổi tên hiển thị** để cập nhật tài khoản và **Cài đặt → Đăng xuất** để xóa phiên trên thiết bị.
 2. Android và iOS lưu phiên trong Expo SecureStore theo địa chỉ API. Trình duyệt chỉ giữ phiên trong bộ nhớ đến khi tải lại trang. Dùng HTTPS cho dịch vụ triển khai. Khi đổi địa chỉ API, phiên của địa chỉ cũ không được gửi sang địa chỉ mới.
 
-MVP không hỗ trợ đăng nhập email, OTP hoặc khôi phục tài khoản khách sau khi mất token. Backend chưa có endpoint thu hồi phiên khi đăng xuất. Các lệnh gọi API chính làm mới token khi gần hết hạn hoặc sau HTTP 401. Nếu mất mạng, app giữ phiên đã lưu để thử lại sau.
+Khi đăng xuất, ứng dụng yêu cầu máy chủ thu hồi phiên trên thiết bị này và xóa phiên cục bộ. Nếu không thể kết nối, chỉ phiên cục bộ bị xóa. Các lệnh gọi API chính làm mới token khi gần hết hạn hoặc sau HTTP 401. Nếu mất mạng, app giữ phiên đã lưu để thử lại sau.
 
 Chạy `pnpm test:api` để kiểm tra với PGlite tạm và `pnpm test:auth:web` để kiểm tra tài khoản, tạo chuyến và ghi chi phí khi mất mạng bằng Chrome.
 

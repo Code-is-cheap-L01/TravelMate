@@ -13,7 +13,7 @@ export interface SessionStorage {
   clear(): Promise<void>
 }
 
-const expired = () => new ApiError(401, 'SESSION_EXPIRED', 'Phiên khách đã hết hạn. Hãy tạo phiên mới.')
+const expired = () => new ApiError(401, 'SESSION_EXPIRED', 'Phiên đã hết hạn. Vui lòng đăng nhập lại.')
 
 export function createSessionManager(baseUrl: string, storage: SessionStorage, uuid: () => string) {
   const state = useAuthStore.getState
@@ -122,6 +122,19 @@ export function createSessionManager(baseUrl: string, storage: SessionStorage, u
     request,
     restore: () => startup ??= restore().catch(error => { startup = undefined; throw error }),
     logout,
+    async signOut() {
+      // Offline sign-out must still remove the local credentials.
+      try { if (current) await auth.logout() } catch { /* network unavailable or session expired */ }
+      await logout()
+    },
+    async account(mode: 'register' | 'login' | 'upgrade', email: string, password: string, name?: string) {
+      if (mode === 'upgrade' ? !current?.session.user.isGuest : !!current) throw expired()
+      const expected = generation
+      const session = await auth.account(mode, uuid(), email.trim(), password, name?.trim())
+      if (expected !== generation || (current && current.session.user.id !== session.user.id)) throw expired()
+      pendingGuest = undefined
+      await commit({ session, rotationKey: uuid() }, expected)
+    },
     verify,
     async createGuest(displayName: string) {
       const name = displayName.trim()

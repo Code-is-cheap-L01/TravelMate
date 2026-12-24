@@ -26,6 +26,23 @@ export function createAuthRouter(options: {
     },
   });
 
+  const limitPassword = createRateLimiter({ windowMs: config.rateLimitWindowMs, maxRequests: config.rateLimitMaxAuth });
+  for (const mode of ['login', 'register', 'upgrade'] as const) {
+    router.post('/auth/' + mode, limitPassword, ...(mode === 'upgrade' ? [requireAuth] : []), async (req, res, next) => {
+      try {
+        const session = await authService.passwordSession(req.body ?? {}, mode, mode === 'upgrade' ? req.authUser?.id : undefined);
+        res.set('Cache-Control', 'no-store').status(mode === 'login' ? 200 : 201).json(session);
+      } catch (error) { next(error); }
+    });
+  }
+
+  router.post('/auth/logout', requireAuth, async (req, res, next) => {
+    try {
+      await db.query('UPDATE auth_token_families SET revoked_at=now() WHERE id=$1', [req.authUser!.familyId]);
+      res.sendStatus(204);
+    } catch (error) { next(error); }
+  });
+
   router.post('/auth/guest', authRateLimit, async (req, res, next) => {
     try {
       await executeIdempotent({

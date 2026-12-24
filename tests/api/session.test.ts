@@ -102,3 +102,40 @@ test('a late refresh cannot restore a signed-out session', async t => {
   assert.equal(await storage.read(), null)
   assert.equal(useAuthStore.getState().session, null)
 })
+
+test('email registration, independent logins, upgrade and revocation preserve identity', async () => {
+  const server = await createLiveTestServer()
+  const start = () => createSessionManager(server.baseUrl + '/v1', memoryStorage(), randomUUID)
+  const pass = randomUUID()
+  const email = 'account@example.org'
+  try {
+    const a = start()
+    await a.account('register', email, pass, 'An')
+    const first = await a.request<{id: string; isGuest: boolean}>('/me')
+    assert.equal(first.isGuest, false)
+    const token = useAuthStore.getState().session!.accessToken
+    const b = start()
+    await assert.rejects(b.account('register', email.toUpperCase(), pass, 'Other'), {status:409})
+    await assert.rejects(b.account('login', email, randomUUID()), {status:401})
+    await b.account('login', email.toUpperCase(), pass)
+    assert.deepEqual(await b.request('/me'), first)
+    await a.signOut()
+    const denied = await fetch(server.baseUrl + '/v1/me', {headers:{Authorization: 'Bearer ' + token}})
+    assert.equal(denied.status, 401)
+    assert.deepEqual(await b.request('/me'), first)
+    await b.signOut()
+    const guest = start()
+    await guest.createGuest('Guest')
+    const id = useAuthStore.getState().session!.user.id
+    await assert.rejects(guest.account('upgrade', email, pass, 'Guest'), {status:409})
+    assert.equal((await guest.request<{isGuest:boolean}>('/me')).isGuest, true)
+    await guest.account('upgrade', 'guest@example.org', pass, 'Guest')
+    await guest.signOut()
+    await guest.account('login', 'guest@example.org', pass)
+    assert.equal(useAuthStore.getState().session!.user.id, id)
+    assert.equal(useAuthStore.getState().session!.user.isGuest, false)
+    await guest.signOut()
+  } finally {
+    await server.close()
+  }
+})

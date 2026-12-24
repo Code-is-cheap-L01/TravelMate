@@ -29,7 +29,7 @@ X-Request-Id: <client-generated-uuid>
 Idempotency-Key: <client-generated-uuid>
 ```
 
-`Authorization` không cần cho endpoint cấp guest token; các endpoint còn lại yêu cầu token hợp lệ. `X-Request-Id` được dùng để nối log request mà không đưa dữ liệu nhạy cảm vào log. `Idempotency-Key` bắt buộc cho mọi mutation tài nguyên (`POST`, `PATCH`, `DELETE`); `GET` không cần key. Riêng `POST /sync` dùng `clientMutationId` cho từng mutation; `POST /realtime-ticket` không thay đổi tài nguyên nên chỉ cần ticket mới khi retry.
+`Authorization` không cần cho guest, register, login và refresh. Các endpoint tài khoản khác yêu cầu token hợp lệ. `X-Request-Id` được dùng để nối log request mà không đưa dữ liệu nhạy cảm vào log. `Idempotency-Key` bắt buộc cho các mutation tài nguyên ngoài register, login, logout và upgrade (`POST`, `PATCH`, `DELETE`); `GET` không cần key. Riêng `POST /sync` dùng `clientMutationId` cho từng mutation; `POST /realtime-ticket` không thay đổi tài nguyên nên chỉ cần ticket mới khi retry.
 
 ### Mã thành công và tính lặp an toàn
 
@@ -87,12 +87,21 @@ Server kiểm tra quyền ở từng request, không dựa vào việc client �
 
 ## 3. Xác thực và danh tính
 
-MVP dùng access/refresh token opaque dạng Bearer cho danh tính guest; không có OAuth/social login. Access token hết hạn sau 15 phút; refresh token hết hạn sau 30 ngày và được rotate mỗi lần sử dụng. Token không tự cấp quyền vào Trip nếu chưa được mời/tham gia. Server chỉ lưu hash token; client lưu access/refresh token bằng `expo-secure-store`, không lưu trong SQLite thông thường.
+MVP dùng access/refresh token opaque dạng Bearer cho tài khoản email và guest; không có OAuth/social login. Access token hết hạn sau 15 phút; refresh token hết hạn sau 30 ngày và được rotate mỗi lần sử dụng. Token không tự cấp quyền vào Trip nếu chưa được mời/tham gia. Server chỉ lưu hash token; client lưu access/refresh token bằng `expo-secure-store`, không lưu trong SQLite thông thường.
 Token phải chứa tối thiểu 256 bit entropy từ nguồn mật mã an toàn. Refresh request cần `Idempotency-Key`; cùng key trả lại cùng cặp token đã rotate, không rotate lần nữa. Nếu refresh token cũ được dùng lại với key khác, server thu hồi token family. Response cache cho auth được mã hóa ở server và xóa khi refresh token hết hạn.
 
 Token sai/hết hạn trả `401 UNAUTHENTICATED`; refresh token đã rotate bị dùng lại với key khác trả `401 REFRESH_TOKEN_REUSE` và thu hồi token family. Guest endpoint rate limit theo IP và `deviceId`; `deviceId` không được dùng làm quyền truy cập.
 
 ### Cấp guest token
+
+| API tài khoản | Dữ liệu | Kết quả |
+| --- | --- | --- |
+| `POST /auth/register` | email, password, displayName, deviceId UUID | 201, phiên mới |
+| `POST /auth/login` | email, password, deviceId UUID | 200, phiên mới |
+| `POST /auth/upgrade` | Bearer guest và dữ liệu như register | 201, phiên mới cùng userId, thu hồi phiên khách |
+| `POST /auth/logout` | Bearer | 204, thu hồi nhóm token của phiên hiện tại |
+
+Các endpoint trên không dùng cache idempotency. Email được chuẩn hóa về chữ thường. Mật khẩu được lưu dưới dạng hash scrypt có salt riêng trong bảng account_credentials. Đăng ký trùng email trả 409. Đăng nhập sai trả 401. Chưa có OTP hoặc khôi phục mật khẩu.
 
 `POST /auth/guest`
 

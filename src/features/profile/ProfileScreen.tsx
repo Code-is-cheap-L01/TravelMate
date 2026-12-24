@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, radius, typography } from '../../shared/theme';
 import { Button, Card, Page } from '../../shared/Primitives';
 
-export function ProfileScreen({ onAccount, onSettings }: { onAccount: () => void; onSettings: () => void }) {
+export function ProfileScreen({ onAccount, onSettings, onUpgrade }: { onUpgrade: () => void; onAccount: () => void; onSettings: () => void }) {
   const user = useAuthStore(state => state.session?.user);
   const [bank, setBank] = useState<Bank>()
   const [editing, setEditing] = useState(false)
@@ -24,8 +24,9 @@ export function ProfileScreen({ onAccount, onSettings }: { onAccount: () => void
         <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toLocaleUpperCase('vi-VN')}</Text></View>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.email}>{user?.isGuest ? 'Tài khoản khách' : 'Thành viên'}</Text>
-        <Text style={styles.note}>Dữ liệu chuyến đi gắn với tài khoản này. Bạn sẽ mất quyền truy cập nếu đăng xuất.</Text>
+        <Text style={styles.note}>{user?.isGuest ? 'Đăng ký để giữ chuyến đi khi đổi thiết bị hoặc đăng xuất.' : 'Đăng nhập bằng email để mở lại các chuyến đi trên thiết bị khác.'}</Text>
       </Card>
+      {user?.isGuest && <Button label="Nâng cấp tài khoản" onPress={onUpgrade} />}
       <Button label="Đổi tên hiển thị" onPress={onAccount} />
       {user && Platform.OS !== 'web' && <Card style={{ gap: spacing.md }}>
         <Text style={styles.email}>Nhận tiền qua VietQR</Text>

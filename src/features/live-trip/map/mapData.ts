@@ -4,12 +4,16 @@ export type MapProps = {
   position: Point | null
   targetId?: string
   path?: number[][]
-  onSelect: (id: string) => void
+  onSelect?: (id: string) => void
+  onPick?: (point: Point) => void
+  pin?: Point | null
 }
 export const { html } = require('./map.generated.json') as { html: string }
-export function mapData({ stops, targetId, position, path }: MapProps) {
+export function mapData({ stops, targetId, position, path, pin, onPick }: MapProps) {
   return {
     path,
+    picking: !!onPick,
+    pin: pin && valid(pin) ? [pin.latitude, pin.longitude] : null,
     points: stops.flatMap((s) =>
       valid(s.location)
         ? [

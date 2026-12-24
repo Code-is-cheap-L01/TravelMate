@@ -1,0 +1,29 @@
+% Danh sách dùng chung cho bìa và trang vai trò.
+\newcommand{\thanhvien}[3]{#1 & #2 & #3\\}
+\newcommand{\danhsach}{%
+    \thanhvien{\thieu{họ tên 1}}{\thieu{MSSV 1}}{Nhóm trưởng, QA/QC}
+    \thanhvien{\thieu{họ tên 2}}{\thieu{MSSV 2}}{\thieu{vai trò}}
+    \thanhvien{\thieu{họ tên 3}}{\thieu{MSSV 3}}{\thieu{vai trò}}
+    \thanhvien{\thieu{họ tên 4}}{\thieu{MSSV 4}}{\thieu{vai trò}}
+    \thanhvien{\thieu{họ tên 5}}{\thieu{MSSV 5}}{\thieu{vai trò}}
+}
+\newcommand{\trangvaitro}{%
+    \phantomsection
+    \addcontentsline{toc}{section}{Vai trò thành viên}
+    \begin{center}
+    {\Large\bfseries VAI TRÒ THÀNH VIÊN\par}
+    \medskip
+    {\large\bfseries Nhóm Code is cheap\par}
+    \bigskip
+    \renewcommand{\arraystretch}{1.65}
+    \begin{tabular}{@{}P{.36}P{.24}P{.33}@{}}
+    \toprule
+    \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Vai trò}\\
+    \midrule
+    \danhsach
+    \bottomrule
+    \end{tabular}
+    \par\bigskip
+    \textbf{TravelMate} --- \thieu{mã phát hành}
+    \end{center}
+}

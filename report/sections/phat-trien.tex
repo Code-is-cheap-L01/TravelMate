@@ -1,0 +1,26 @@
+\section{Quy trình phát triển và đóng góp nhóm}
+\subsection{Quản lý công việc trên GitHub}
+Tổ chức \texttt{Code-is-cheap-L01} lưu ứng dụng, dịch vụ và tài liệu trong cùng kho TravelMate. Nhánh \texttt{report} được tạo từ \texttt{main} cho báo cáo. \thieu{quy tắc đặt tên nhánh, liên kết Issue, PR đã review và trạng thái cuối trên Project}.
+
+\subsection{Phân công và bằng chứng đóng góp}
+\begin{bang}{Bảng phân công cần xác nhận theo danh sách lớp}{P{.19}P{.30}P{.43}}
+\textbf{Thành viên}&\textbf{Trách nhiệm}&\textbf{Kết quả và minh chứng}\\\midrule
+\thieu{tên 1}&Nhóm trưởng, QA/QC&\thieu{phân công, review và biên bản kiểm thử}\\
+\thieu{tên 2}&\thieu{vai trò}&\thieu{đầu việc và liên kết PR}\\
+\thieu{tên 3}&\thieu{vai trò}&\thieu{đầu việc và liên kết PR}\\
+\thieu{tên 4}&\thieu{vai trò}&\thieu{đầu việc và liên kết PR}\\
+\thieu{tên 5}&\thieu{vai trò}&\thieu{đầu việc và liên kết PR}\\
+\end{bang}
+Các mốc có thể kiểm tra gồm \href{\repo/commit/beee080}{beee080} (Nguyễn Đức Thịnh, đặc tả BTL 1), \href{\repo/commit/c1448f5}{c1448f5} (thanhthanhni, trang giới thiệu), \href{\repo/commit/b456c68}{b456c68} và \href{\repo/commit/e79b1a0}{e79b1a0} (Thinkj07, cơ sở dữ liệu và màn hình). Cần đối chiếu bí danh với danh sách nhóm trước khi tổng hợp theo người.
+
+\subsection{Khó khăn kỹ thuật và cách xử lý}
+Điện thoại chạy Expo Go không thể dùng địa chỉ localhost của chính nó để gọi dịch vụ trên máy tính. Ứng dụng ưu tiên \texttt{EXPO\_PUBLIC\_API\_URL}, sau đó thử lấy địa chỉ máy chạy Expo và dùng cổng 3001. Khi gặp lỗi, có thể mở đường dẫn kiểm tra dịch vụ ngay trên điện thoại để tách lỗi mạng nội bộ khỏi lỗi truy vấn dữ liệu.
+
+\subsection{Khai báo sử dụng AI}
+\begin{bang}{Nhật ký đóng góp và kiểm chứng của sinh viên}{P{.16}P{.17}P{.21}P{.21}P{.13}}
+\textbf{Hoạt động}&\textbf{Công cụ và mức}&\textbf{Phần AI thực hiện}&\textbf{Kiểm chứng của SV}&\textbf{Phụ trách}\\\midrule
+Báo cáo & Codex, \thieu{mức} & Đọc mã, soạn LaTeX, chạy kiểm tra & \thieu{kết quả rà soát và chỉnh sửa} & \thieu{tên}\\
+Ứng dụng & \thieu{công cụ, mức} & \thieu{phạm vi} & \thieu{đối chiếu mã} & \thieu{tên}\\
+Backend & \thieu{công cụ, mức} & \thieu{phạm vi} & \thieu{ca thử} & \thieu{tên}\\
+\end{bang}
+\thieu{định nghĩa L0, L1, L2, L3 theo học phần và đối chiếu từng dòng với nhật ký AI của nhóm}.

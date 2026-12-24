@@ -1,0 +1,36 @@
+\section{Trải nghiệm người dùng}
+\subsection{Ba luồng sử dụng chính}
+\textbf{Trước chuyến đi.} Người tổ chức dự kiến tạo chuyến, gửi mã mời và xếp điểm dừng theo ngày. Thành viên mới cần kiểm tra được ngày đi và thứ tự các chặng. Bản hiện tại mở trang chủ với chuyến mẫu. Người dùng có thể xem lịch, chạm ảnh đại diện để mở hồ sơ rồi chuyển sang cài đặt.
+
+\begin{figure}[H]\centering
+\anh{Home}{trang chủ}\hfill\anh{Profile}{hồ sơ}\hfill\anh{Settings}{cài đặt}
+\caption{Trang chủ, hồ sơ và cài đặt từ bộ ảnh thiết kế trong thư mục \texttt{assets}.}
+\end{figure}
+
+\textbf{Trong chuyến đi.} Từ thẻ chặng kế tiếp, người dùng dự kiến chạm một lần để mở Maps với điểm đến đã chọn. Nếu từ chối GPS, họ vẫn xem địa chỉ và xác nhận hoàn thành chặng thủ công. Cần kiểm tra cả trường hợp điện thoại không mở được ứng dụng bản đồ.
+
+\textbf{Khi thanh toán.} Sau bữa ăn, người ứng tiền mở biểu mẫu từ điểm dừng, kiểm tra tên quán, nhập số tiền và bỏ chọn người vắng mặt. Mục tiêu là hoàn tất trong 10 giây với trường hợp chia đều, tính từ lúc mở biểu mẫu đến khi ứng dụng báo đã lưu. Cuối chuyến, các bên đối chiếu số dư và tự chuyển khoản theo gợi ý.
+
+\begin{figure}[H]\centering
+\anh{invite}{mời thành viên}\hfill\anh{live}{chặng tiếp theo}\hfill\anh{bill}{ghi chi phí}
+\caption{Vị trí dành cho ảnh chụp ba tác vụ trên bản cài Android.}
+\end{figure}
+
+\subsection{Trạng thái giao diện và điều kiện di động}
+\begin{bang}{Phản hồi của trang chủ theo trạng thái dữ liệu}{P{.17}P{.38}P{.38}}
+\textbf{Trạng thái}&\textbf{Biểu hiện hiện tại}&\textbf{Điểm cần kiểm tra}\\\midrule
+Đang tải & Hiển thị chỉ báo khi chờ API. & Giả lập mạng chậm và đo thời gian chờ.\\
+Trống & Danh sách rỗng không sinh dòng dữ liệu. & Cần thông báo riêng khi chưa có điểm dừng hay khoản chi.\\
+Thành công & Hiện lịch, người trả và số tiền theo đồng Việt Nam. & Đối chiếu giờ theo múi giờ của chuyến.\\
+Lỗi & Hiện thông báo và nút Thử kết nối lại. & Bật lại mạng, nhấn nút và kiểm tra dữ liệu tải lại.\\
+\end{bang}
+Thành phần dùng chung hỗ trợ cuộn dọc. Với màn hình hẹp, cần thử tên địa điểm dài, phông chữ lớn và số tiền nhiều chữ số. Nhãn Đã đồng bộ trên thẻ chuyến hiện phản ánh phiên bản nhận từ API. Nhãn này có thể khiến người dùng hiểu rằng mọi thay đổi trên máy đã được gửi thành công.
+
+\subsection{Đối chiếu với thiết kế BTL 2}
+\begin{bang}{Các điểm cần đối chiếu với nguyên mẫu Figma}{P{.20}P{.34}P{.39}}
+\textbf{Thành phần}&\textbf{Bản hiện tại}&\textbf{Lý do cần đối chiếu}\\\midrule
+Thẻ chuyến đi & Hiển thị phiên bản dữ liệu. & Xem người dùng có hiểu trạng thái cập nhật khi mất mạng.\\
+Giờ của chặng & Hiện Chưa lên giờ khi thiếu thời điểm. & Tránh hiểu nhầm giờ mặc định là giờ hẹn.\\
+Kết nối & Cho phép người dùng thử lại. & Đảm bảo có thể khôi phục ngay tại trang chủ.\\
+\end{bang}
+\thieu{liên kết từng khung Figma, ảnh bản cài cùng kích thước và lý do nhóm xác nhận cho từng thay đổi}.

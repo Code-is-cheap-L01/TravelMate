@@ -1,0 +1,258 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{vietnam}
+\usepackage{indentfirst}
+\usepackage{tikz}
+\usepackage{array} % Thêm vào phần preamble
+\usepackage{pgfgantt}
+\usepackage{xcolor}
+\definecolor{p1scolor}{RGB}{173, 216, 230}   % Light Blue
+\definecolor{p2scolor}{RGB}{248, 173, 173}     % Forest Green
+\definecolor{p3scolor}{RGB}{175, 251, 175}      % Dark Orange
+\definecolor{idlecolor}{gray}{0.8}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{xurl}
+\usepackage{forest}
+\usepackage{setspace}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{array} % để dùng p{}
+\usepackage{enumitem} % để tùy chỉnh itemize trong bảng
+ % để tô màu bảng
+\usepackage{lastpage}
+\usepackage{colortbl}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage[
+    colorlinks=true,  % Bật màu cho liên kết thay vì khung
+    linkcolor=black,  % Màu cho các liên kết nội bộ (mục lục, section)
+    urlcolor=blue!70!black,    % Màu cho các liên kết URL
+    citecolor=cyan   % Màu cho các tham chiếu trích dẫn
+]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=blue!70!black,
+}
+
+% Điều chỉnh khoảng cách giữa các dòng
+\usepackage{setspace}
+\onehalfspacing % Giãn dòng 1.5
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+	\begin{tabular}{rl}
+		\begin{picture}(25,15)(0,0)
+			\IfFileExists{pictures/logobk.png}{
+				\put(0,-8){\includegraphics[width=10mm, height=10mm]{pictures/logobk.png}}
+			}{
+				\put(0,-2){\textbf{HCMUT}}
+			}
+			%\put(0,-8){\epsfig{width=10mm,figure=hcmut.eps}}
+		\end{picture}&
+		%\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
+		\begin{tabular}{l}
+			\textcolor{black}{\textbf{\bf \ttfamily TRƯỜNG ĐẠI HỌC BÁCH KHOA - ĐHQG-HCM}}\\
+			\textcolor{black}{\textbf{\bf \ttfamily KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}
+		\end{tabular} 	
+	\end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily Báo cáo bài tập lớn - \mon  \\ \ttfamily  Niên khóa 2026 - 2027}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt} % Đặt độ dày cho đường kẻ ngang ở phần header là 0.4pt
+\renewcommand{\headwidth}{\textwidth} % Đặt độ dài của đường kẻ ngang trong header bằng chiều dài của văn bản
+\renewcommand{\footrulewidth}{0.4pt} % Đặt độ dày cho đường kẻ ngang ở phần footer là 0.4pt
+%\renewcommand{\footwidth}{\textwidth} % Đặt độ dài của đường kẻ ngang trong footer bằng chiều dài của văn bản
+
+\usepackage{enumitem} %bullets
+\usepackage{tocbibind}
+\makeatletter
+\renewcommand*{\thesection}{\Roman{section}}
+\renewcommand*{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand*{\p@subsection}{}
+\renewcommand*{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\renewcommand*{\p@subsubsection}{}
+\makeatother
+
+\usepackage[left=3cm,right=2cm,bottom=4cm,margin=2cm,top=3.5cm, headsep=2cm]{geometry}
+\setlength{\parindent}{2em}
+%\usepackage{wallpaper}
+%\usepackage[firstpage]{draftwatermark} 
+\usepackage{xcolor}
+\usepackage{tikz} 
+\usepackage{scrextend}
+%\usepackage{background}
+\usetikzlibrary{calc}
+%Code listing style named "mystyle"
+\lstdefinestyle{mystyle}{
+  backgroundcolor=\color{backcolour}, commentstyle=\color{codegreen},
+  keywordstyle=\color{magenta},
+  numberstyle=\tiny\color{codegray},
+  stringstyle=\color{codepurple},
+  basicstyle=\ttfamily\footnotesize,
+  breakatwhitespace=false,         
+  breaklines=true,                 
+  captionpos=b,                    
+  keepspaces=true,                 
+  numbers=left,                    
+  numbersep=5pt,                  
+  showspaces=false,                
+  showstringspaces=false,
+  showtabs=false,                  
+  tabsize=2
+}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+    language=c,
+    basicstyle=\footnotesize\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    backgroundcolor=\color{blue!12},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    frame=single,
+    rulecolor=\color{gray},
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    breakatwhitespace=true,
+    title=\lstname,
+    keywordstyle=\color{blue}, % Màu cho từ khóa bình thường
+    commentstyle=\color{green!50!black}, % Màu cho comment
+    stringstyle=\color{red!80!black}, % Màu cho chuỗi
+    morekeywords={[2]int, void, char, float, double, long, short, unsigned, signed},
+    keywordstyle={[2]\color{red}} % Màu đỏ cho kiểu trả về
+}
+
+\onehalfspacing
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH SÁCH HÌNH VẼ}
+\renewcommand{\listtablename}{DANH SÁCH BẢNG}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+
+\setlength{\headheight}{34pt}
+\addtolength{\topmargin}{-22pt}
+\newcommand{\thieu}[1]{\textcolor{red!65!black}{[Bổ sung #1]}}
+\newcommand{\mon}{\thieu{tên và mã môn học}}
+\newcommand{\repo}{https://github.com/Code-is-cheap-L01/TravelMate}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1\linewidth}}
+\newenvironment{bang}[2]{\begin{table}[H]\centering\small\singlespacing
+\renewcommand{\arraystretch}{1.4}\caption{#1}\begin{tabular}{@{}#2@{}}\toprule}
+{\bottomrule\end{tabular}\end{table}}
+\newcommand{\anh}[2]{\IfFileExists{pictures/#1.png}{\includegraphics[height=6cm,width=.29\linewidth,keepaspectratio]{pictures/#1.png}}{\fbox{\parbox[c][2cm][c]{.28\linewidth}{\centering\small\thieu{ảnh #2}\\\texttt{#1.png}}}}}
+\input{sections/thanh-vien}
+\begin{document}
+\hypersetup{pageanchor=false}
+\renewcommand{\listtablename}{Danh sách bảng}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+     \draw[blue!70!black,line width=4pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=1.5cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=1.5cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
+
+     \draw ([yshift=0.5cm,xshift=-0.5cm]A)-- ([yshift=0.5cm,xshift=0.5cm]B)--
+     ([yshift=-0.5cm,xshift=0.5cm]B) --([yshift=-0.5cm,xshift=-0.5cm]B)--([yshift=0.5cm,xshift=-0.5cm]C)--([yshift=0.5cm,xshift=0.5cm]C)--([yshift=-0.5cm,xshift=0.5cm]C)-- ([yshift=-0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=0.5cm]D)--([yshift=-0.5cm,xshift=0.5cm]A)--([yshift=-0.5cm,xshift=-0.5cm]A)--([yshift=0.5cm,xshift=-0.5cm]A);
+
+     \draw ([yshift=-0.3cm,xshift=0.3cm]A)-- ([yshift=-0.3cm,xshift=-0.3cm]B)--
+     ([yshift=0.3cm,xshift=-0.3cm]B) --([yshift=0.3cm,xshift=0.3cm]B)--([yshift=-0.3cm,xshift=0.3cm]C)--([yshift=-0.3cm,xshift=-0.3cm]C)--([yshift=0.3cm,xshift=-0.3cm]C)-- ([yshift=0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=-0.3cm]D)--([yshift=0.3cm,xshift=-0.3cm]A)--([yshift=0.3cm,xshift=0.3cm]A)--([yshift=-0.3cm,xshift=0.3cm]A);
+
+\end{tikzpicture}
+
+\begin{center}
+    {\fontsize{15}{16}\selectfont\bfseries
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\[2pt]
+    {\bfseries TRƯỜNG ĐẠI HỌC BÁCH KHOA}\\[2pt]
+    {\bfseries KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}
+\end{center}
+\vspace{12pt}
+
+\begin{center}
+    \IfFileExists{pictures/logobk.png}{
+        \includegraphics[width=0.3\textwidth]{pictures/logobk.png}
+    }{
+        \IfFileExists{pictures/logobk.jpg}{
+            \includegraphics[width=0.3\textwidth]{pictures/logobk.jpg}
+        }{}
+    }
+\end{center}
+\vspace{8pt}
+
+\begin{center}
+    \vspace{10pt}
+    \textbf{\textcolor{black}{\large \textbf{BÁO CÁO BÀI TẬP LỚN}}}\\
+    \vspace{10pt}
+    {\large\bfseries MÔN HỌC: \mon}\\[8pt]
+    {\textcolor{blue}{\hrulefill}}\\[8pt]
+    {\Large\bfseries\textcolor{blue}{Đề tài: TravelMate\\Hệ thống điều hành du lịch nhóm liền mạch}}\\
+    {\textcolor{blue}{\hrulefill}}\\[13pt]
+    \singlespacing
+    \textbf{Giảng viên hướng dẫn:} \thieu{họ tên}\\[5pt]
+    \renewcommand{\thanhvien}[3]{#1 & #2\\}
+    \begin{tabular}{l@{\hspace{2cm}}l}
+    \textbf{Sinh viên thực hiện} & \textbf{MSSV}\\
+    \danhsach
+    \end{tabular}
+\end{center}
+\vfill
+\begin{center}
+    \textit{Thành phố Hồ Chí Minh, \thieu{tháng và năm nộp}}
+\end{center}
+\end{titlepage}
+\newpage
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\setcounter{tocdepth}{3}
+\trangvaitro
+\clearpage
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{sections/lien-ket}
+\clearpage
+\input{sections/tong-quan}
+\clearpage
+\input{sections/kien-truc}
+\clearpage
+\input{sections/trai-nghiem}
+\clearpage
+\input{sections/phat-trien}
+\clearpage
+\input{sections/kiem-thu}
+\clearpage
+\input{sections/danh-gia}
+
+\newpage
+\renewcommand{\refname}{Tài liệu tham khảo}
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+
+\newpage
+\appendix
+\input{sections/phu-luc}
+
+\end{document}

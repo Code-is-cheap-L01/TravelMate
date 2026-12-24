@@ -1,0 +1,45 @@
+\section{Kiến trúc hệ thống và triển khai}
+\subsection{Các thành phần và ranh giới triển khai}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[box/.style={draw=blue!65!black,rounded corners,fill=blue!4,minimum height=1.15cm,text width=3.6cm,align=center,font=\small},font=\footnotesize]
+\node[box] (app) at (0,0) {Ứng dụng di động\\React Native, Expo};
+\node[box] (api) at (5.6,0) {Dịch vụ HTTP\\Node.js, Express};
+\node[box] (db) at (11.2,0) {PostgreSQL\\Neon};
+\draw[<->] (app)--node[above]{JSON}(api);
+\draw[<->] (api)--node[above]{SQL}(db);
+\node[box,dashed] (local) at (0,-2) {SQLite\\Hàng đợi ghi};
+\node[box,dashed] (maps) at (5.6,-2) {Ứng dụng bản đồ};
+\node[box,dashed] (mon) at (11.2,-2) {Giám sát dịch vụ};
+\draw[<->,dashed] (app)--(local);
+\draw[->,dashed] (app.south east)--(maps.north west);
+\draw[->,dashed] (api.south east)--(mon.north west);
+\end{tikzpicture}
+\caption{Kiến trúc TravelMate. Nét đứt biểu thị phần dự kiến.}
+\end{figure}
+Điện thoại gửi yêu cầu đến Express. Chỉ dịch vụ này cần chuỗi kết nối PostgreSQL. Với chuyến mẫu, một phản hồi chứa thông tin chuyến, thành viên đang hoạt động, điểm dừng và các khoản chi kèm phân bổ \cite{server}. Cách gom dữ liệu giảm số lượt gọi từ điện thoại, nhưng mỗi lần tải lại phải nhận cả chuyến.
+
+\subsection{Điều hướng và trạng thái trên thiết bị}
+Trong \texttt{src/App.tsx}, biến \texttt{screen} xác định màn hình đang mở. Các thành phần trong \texttt{src/components} gửi sự kiện điều hướng qua hàm do màn hình cha truyền xuống. Màu sắc dùng chung nằm trong \texttt{src/constants/theme.ts}.
+
+Khi mở trang chủ, \texttt{useDemoTrip} gọi \texttt{fetchDemoTrip} trong \texttt{src/services/api.ts}. Hook bật trạng thái tải, xóa lỗi cũ, cập nhật dữ liệu hoặc thông báo lỗi rồi kết thúc trạng thái tải. Nút thử lại gọi cùng hàm \texttt{reload}. Việc tách này cho phép thay cách lấy dữ liệu mà vẫn giữ logic hiển thị của trang chủ \cite{home}.
+
+\subsection{Lưu ngoại tuyến và xử lý xung đột}
+Hiện dữ liệu chỉ tồn tại trong trạng thái React. Nếu đóng và mở lại ứng dụng khi mất sóng, người dùng chưa thể dựa vào lịch trình đã tải. Theo thiết kế \cite{api}, SQLite sẽ lưu bản sao chuyến đi và các thao tác chờ gửi. Khi người dùng sửa giờ hẹn, ứng dụng cần ghi thay đổi và thao tác chờ trong cùng giao dịch trước khi hiển thị giờ mới với nhãn chờ đồng bộ.
+
+Nếu máy chủ đã nhận thao tác nhưng điện thoại mất phản hồi, lần gửi lại dùng cùng \texttt{Idempotency-Key} để tránh ghi trùng. Với thao tác sửa, ứng dụng gửi phiên bản gốc qua \texttt{If-Match}. Ví dụ, hai máy cùng đọc phiên bản 4, máy thứ nhất sửa thành phiên bản 5. Yêu cầu còn lại mang phiên bản 4 sẽ nhận HTTP 409. Ứng dụng cần tải bản mới và cho người dùng đối chiếu trước khi gửi lại. Cách này tránh phụ thuộc vào độ chính xác của đồng hồ điện thoại.
+
+\subsection{Dịch vụ, dữ liệu và quyết toán}
+\texttt{GET /health} chạy truy vấn \texttt{SELECT 1} để kiểm tra kết nối. Tuyến \texttt{GET /v1/demo/trip} chỉ đọc dữ liệu mẫu. Kế hoạch dùng WebSocket bảo mật để báo có cập nhật, sau đó thiết bị có thể tải dữ liệu mới qua REST. Với bản đồ, điểm dừng đã có tọa độ nên người dùng có thể chọn đích thủ công mà không cần theo dõi vị trí nền.
+
+\textbf{Ví dụ kiểm tra quy tắc chia tiền.} Gọi $p_i$ là tổng tiền người $i$ ứng và $a_i$ là tổng phần họ phải chịu. Số dư $b_i=p_i-a_i$. Khi mỗi hóa đơn được phân bổ đủ, $\sum_i b_i=0$. Nếu An trả 300.000 đồng cho ba người và Bình trả 120.000 đồng cho Bình và Chi, ta có kết quả sau.
+
+\begin{bang}{Số dư minh họa trước khi chuyển tiền, đơn vị đồng}{P{.21}rrr}
+\textbf{Thành viên}&\textbf{Đã ứng}&\textbf{Phải chịu}&\textbf{Số dư}\\\midrule
+An & 300.000 & 100.000 & $+200.000$\\
+Bình & 120.000 & 160.000 & $-40.000$\\
+Chi & 0 & 160.000 & $-160.000$\\
+\end{bang}
+Một cách ghép tham lam là chọn người còn nợ nhiều nhất và người được nhận nhiều nhất, chuyển số nhỏ hơn giữa khoản nợ và khoản cần nhận rồi cập nhật hai số dư. Trong ví dụ, Chi chuyển An 160.000 đồng, Bình chuyển An 40.000 đồng. Mỗi bước giải quyết hết ít nhất một số dư. Quy tắc này không bảo đảm số giao dịch ít nhất cho mọi đầu vào. Đây là ví dụ tính tay để đối chiếu khi có mã quyết toán.
+
+\subsection{Lý do lựa chọn công nghệ}
+Expo giúp thử giao diện trên điện thoại qua mạng nội bộ. TypeScript giúp phát hiện sai kiểu khi thay đổi cấu trúc dữ liệu giữa dịch vụ và màn hình. PostgreSQL phù hợp với quan hệ một khoản chi có nhiều phần chia. SQLite dự kiến đảm nhiệm việc đọc và ghi ngay trên máy khi đường truyền không ổn định. Chi phí của lựa chọn này là phải quản lý thêm phiên bản và trạng thái từng lần gửi.

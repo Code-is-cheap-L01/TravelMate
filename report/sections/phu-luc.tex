@@ -1,0 +1,20 @@
+\section{Hướng dẫn tái hiện bản minh họa}\label{app:run}
+\begin{enumerate}[leftmargin=*]
+\item Cài Node.js, pnpm và Expo Go. Tại thư mục gốc chạy \texttt{pnpm install}. Tạo cấu hình cục bộ theo \texttt{.env.example}, đặt \texttt{DATABASE\_URL} trỏ tới cơ sở dữ liệu riêng dùng cho thử nghiệm.
+\item Với cơ sở dữ liệu thử mới, chạy \texttt{pnpm backend:migrate} rồi \texttt{pnpm backend:seed}. Giữ môi trường phát triển và bật tuyến demo.
+\item Chạy \texttt{pnpm start:backend}. Từ điện thoại cùng Wi-Fi, mở địa chỉ máy tính ở cổng 3001 với đường dẫn \texttt{/health}. Kiểm tra trạng thái \texttt{connected}.
+\item Trong cửa sổ thứ hai chạy \texttt{pnpm start}. Quét mã QR bằng Expo Go. Đối chiếu tên chuyến, điểm dừng và khoản chi trên trang chủ với phản hồi \texttt{/v1/demo/trip}.
+\end{enumerate}
+
+\subsection{Kiểm tra kiểu và phản hồi lỗi}
+Từ thư mục gốc, chạy lần lượt hai lệnh sau.
+\begin{verbatim}
+pnpm exec tsc --noEmit
+pnpm exec tsc --noEmit -p backend/tsconfig.json
+\end{verbatim}
+Để tái hiện hai ca HTTP, dùng một tiến trình thử riêng với \texttt{NODE\_ENV=production}, \texttt{PORT=41329} và \texttt{DATABASE\_URL} trỏ tới \texttt{postgres://localhost:1/demo} khi cổng 1 đang đóng. Khởi động dịch vụ bằng lệnh đầu tiên và gọi hai URL từ cửa sổ khác.
+\begin{verbatim}
+node --import tsx backend/src/server.ts
+curl -i http://127.0.0.1:41329/health
+curl -i http://127.0.0.1:41329/v1/demo/trip
+\end{verbatim}

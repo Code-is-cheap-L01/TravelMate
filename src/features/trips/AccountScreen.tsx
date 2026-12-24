@@ -2,14 +2,20 @@ import { accountView } from './accountView'
 import { AccountOverview } from '../home/AccountOverview'
 import { AccountExpenses } from '../expenses/AccountExpenses'
 import { PageHeading } from '../../shared/Navigation'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { SectionTitle } from '../../shared/Primitives'
 import { SyncPanel } from './SyncPanel'
-import { StopRow, dateRange } from './TripSummary'
+import { TripDetailScreen } from './TripDetailScreen'
+import { TripFormModal } from './components/TripFormModal'
+import { JoinTripModal } from './components/JoinTripModal'
+import { api } from '../../api'
+import { uuid } from '../auth/storage'
+import { useAuthStore } from '../../store/authStore'
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useStore } from 'zustand'
 import { useAccount } from '../../store/AccountProvider'
-import { Button, Card, Page, TextField } from '../../shared/Primitives'
+import { Button, Card, Page } from '../../shared/Primitives'
 import { colors, spacing, typography } from '../../shared/theme'
 import type { Stop } from '../../models'
 import type { LocalChange } from '../../storage/account'
@@ -21,25 +27,26 @@ type Props = {
   openTrips: () => void
   openExpenses: () => void
   openProfile?: () => void
-  openLedger?: () => void
-  openDemo?: () => void
+  openLive?: (tripId: string) => void
+  code?: string
+  clearCode?: () => void
 }
 
-const date = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
 
-export function AccountScreen({ section, openProfile, openTrips, openExpenses, openDemo, openLedger }: Props) {
+export function AccountScreen({ section, openLive, code, clearCode, openProfile, openTrips, openExpenses }: Props) {
   const { engine, online, userId } = useAccount()!
+  const syncing = useStore(engine.store, state => state.syncing)
+  const syncError = useStore(engine.store, state => state.error)
+  const name = useAuthStore(state => state.session?.user.displayName)
   const data = useStore(engine.store, state => state.data)
   const [problem, setProblem] = useState('')
-  const [name, setName] = useState('')
-  const [start, setStart] = useState(date)
-  const [end, setEnd] = useState(date)
   const [creating, setCreating] = useState(false)
-  const [stopName, setStopName] = useState('')
+  const [joining, setJoining] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [sheet, setSheet] = useState<{ tripId: string; stop?: Stop }>()
   const [busy, setBusy] = useState(false)
   const view = accountView(data, userId)
-  const { snapshot, trip, members, owner, stops, pendingTrips, pendingStops, pendingFor, status } = view
+  const { snapshot, trip, members, owner, pendingTrips } = view
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -53,37 +60,38 @@ export function AccountScreen({ section, openProfile, openTrips, openExpenses, o
     await engine.enqueue(change)
     if (online) void engine.sync()
   }
-  function createTrip() {
-    const valid = (d: string) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) &&
-      new Date(d).toISOString().slice(0, 10) === d
-    if (!valid(start) || !valid(end) || start > end) return setProblem('Kiểm tra ngày đi và ngày về.')
-    void run(async () => {
-      await save({ kind: 'trip', data: { name: name.trim(), startDate: start, endDate: end, timeZone: 'Asia/Ho_Chi_Minh' } })
-      setName('')
-      setCreating(false)
-    })
-  }
   const home = section === 'home'
   const planning = section === 'trips'
 
-  return <Page>
-    <PageHeading eyebrow={home ? 'TRAVELMATE' : planning ? 'LỊCH TRÌNH' : 'SỔ CHI TIÊU'}
+  return <Page scrollEnabled={!dragging}>
+    <PageHeading eyebrow={home ? 'Xin chào, ' + (name ?? '') : planning ? 'LỊCH TRÌNH' : 'SỔ CHI TIÊU'}
       title={home ? 'Chuyến đi của bạn' : planning ? 'Chuyến đi' : 'Chi phí'} onProfile={openProfile} />
     <SyncPanel />
+    {home && snapshot && snapshot.trips.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: spacing.sm }}>
+      {snapshot.trips.map(t => <Button key={t.id} label={t.name} variant={t.id === trip?.id ? 'primary' : 'secondary'}
+        disabled={busy} onPress={() => void run(() => engine.select(t.id))} />)}
+    </ScrollView>}
     {planning && data && <>
-      <SectionTitle title="Chuyến của tôi" action={creating ? 'Hủy tạo chuyến' : 'Tạo chuyến đi'}
-        onAction={() => { setCreating(!creating); setProblem('') }} />
-      {creating && <Card style={s.stack}>
-        <TextField label="Tên chuyến đi" placeholder="Tên chuyến đi" value={name} maxLength={80} onChangeText={setName} />
-        <TextField label="Ngày đi (YYYY-MM-DD)" value={start} onChangeText={setStart} />
-        <TextField label="Ngày về (YYYY-MM-DD)" value={end} onChangeText={setEnd} />
-        <Text style={s.note}>Giờ Việt Nam · Đồng bộ chuyến mới trước khi thêm điểm dừng và chi phí.</Text>
-        <Button label="Lưu chuyến đi" disabled={busy || !name.trim()} onPress={createTrip} />
-      </Card>}
+      <SectionTitle title="Chuyến của tôi" action={snapshot && !snapshot.trips.length && !pendingTrips.length ? undefined : "Tạo chuyến đi"} onAction={() => setCreating(true)} />
+      <Button label="Nhập mã mời" variant="secondary" onPress={() => setJoining(true)} />
+      {creating && <TripFormModal visible editingTrip={null} onClose={() => setCreating(false)}
+        onSubmit={data => save({ kind: 'trip', data })} />}
+      {(joining || !!code) && <JoinTripModal visible initialCode={code}
+        onClose={() => { setJoining(false); clearCode?.() }}
+        onJoin={async inviteCode => {
+          const member = await api.trips.accept(inviteCode, uuid())
+          await engine.refreshSnapshot()
+          if (engine.store.getState().data?.snapshot?.trips.some(item => item.id === member.tripId)) {
+            await engine.select(member.tripId)
+          } else {
+            setProblem('Bạn đã tham gia. Hãy đồng bộ lại để tải chuyến đi.')
+          }
+        }} />}
       {!!snapshot?.trips.length && <View style={s.stack}>
         {snapshot.trips.map(t => <Button key={t.id} label={(t.id === trip?.id ? '✓ ' : '') + t.name}
           variant={trip?.id === t.id ? 'primary' : 'secondary'} disabled={busy}
-          onPress={() => void run(async () => { await engine.select(t.id); setStopName('') })} />)}
+          onPress={() => void run(() => engine.select(t.id))} />)}
       </View>}
     </>}
     {!!problem && <Text accessibilityRole="alert" style={s.error}>{problem}</Text>}
@@ -91,47 +99,35 @@ export function AccountScreen({ section, openProfile, openTrips, openExpenses, o
       <Text style={s.name}>{row.label}</Text>
       <Text style={s.note}>Đã lưu trên máy · Đang chờ đồng bộ chuyến mới</Text>
     </Card>)}
-    {!trip && data && !pendingTrips.length && !creating && <Card style={s.stack}>
-      <Text style={s.name}>{snapshot ? 'Bắt đầu chuyến đi đầu tiên' : 'Chưa tải được chuyến đi'}</Text>
+    {!snapshot && data && !pendingTrips.length && !creating && <Card style={s.stack}>
+      <Ionicons name={online ? 'cloud-download-outline' : 'cloud-offline-outline'} size={30} color={colors.primaryDark} />
+      <Text accessibilityLiveRegion="polite" style={s.name}>{!online ? 'Chưa có dữ liệu trên máy' :
+        syncing ? 'Đang tải chuyến đi…' : syncError ? 'Chưa tải được chuyến đi' : 'Đang kết nối…'}</Text>
+      {!online && <Text style={s.note}>Kết nối mạng để tải chuyến đi lần đầu. Bạn vẫn có thể tạo chuyến mới trong mục Chuyến đi.</Text>}
+    </Card>}
+    {!trip && snapshot && !pendingTrips.length && !creating && <Card style={s.stack}>
+      <Ionicons name="map-outline" size={32} color={colors.primaryDark} />
+      <Text style={s.name}>Bắt đầu chuyến đi đầu tiên</Text>
       <Text style={s.note}>Tạo chuyến để sắp xếp điểm dừng và theo dõi chi phí của nhóm.</Text>
-      <Button label={planning ? 'Tạo chuyến đầu tiên' : 'Quản lý chuyến đi'} onPress={planning ? () => setCreating(true) : openTrips} />
+      <Button label={planning ? 'Tạo chuyến đi' : 'Quản lý chuyến đi'} onPress={planning ? () => setCreating(true) : openTrips} />
     </Card>}
     {trip && <>
       {home && <AccountOverview view={view} openTrips={openTrips} openExpenses={openExpenses}
         addExpense={() => setSheet({ tripId: trip.id })} />}
-      {planning && <>
-        <View style={s.stack}>
-          <SectionTitle title="Lịch trình" />
-          <Text style={s.note}>{dateRange(trip.startDate, trip.endDate)} · {stops.length} điểm dừng</Text>
-          {stops.map(stop => <Card key={stop.id} style={s.stack}>
-            <StopRow title={'Ngày ' + stop.day + ' · ' + stop.name} status={status(stop)} />
-            {pendingFor(stop.id) ? <Text style={s.note}>Chưa đồng bộ</Text> :
-              <Button variant="secondary" disabled={busy} label={status(stop) === 'completed' ? 'Mở lại chặng' : 'Hoàn thành chặng'}
-                onPress={() => void run(() => save({ kind: 'status', stop, status: status(stop) === 'completed' ? 'planned' : 'completed' }))} />}
-            <Button label="Ghi chi phí tại đây" variant="quiet" disabled={!owner} onPress={() => setSheet({ tripId: trip.id, stop })} />
-          </Card>)}
-          {pendingStops.map(row => <Card key={row.mutation.entityId}>
-            <Text style={s.name}>{row.label}</Text><Text style={s.note}>Đã lưu trên máy · Chờ đồng bộ</Text>
-          </Card>)}
-          <Card style={s.stack}>
-            <TextField label="Điểm dừng ngày đầu" placeholder="Tên điểm dừng" value={stopName} maxLength={120} onChangeText={setStopName} />
-            <Button label="Thêm điểm dừng" disabled={busy || !stopName.trim()} onPress={() => void run(async () => {
-              await save({ kind: 'stop', tripId: trip.id, name: stopName.trim(), day: 1 })
-              setStopName('')
-            })} />
-          </Card>
-        </View>
-        <Button label="Xem sổ chi phí" variant="secondary" onPress={openExpenses} />
-      </>}
+      {planning && openLive && <TripDetailScreen key={trip.id} trip={trip} view={view} save={save}
+        openLive={openLive} openExpenses={openExpenses} onDrag={setDragging}
+        charge={stop => setSheet({ tripId: trip.id, stop })} />}
       {section === 'expenses' && <AccountExpenses key={trip.id} view={view} openTrips={openTrips} busy={busy}
         addExpense={() => setSheet({ tripId: trip.id })}
+        removeExpense={(expense, done) => void run(async () => {
+          await save({ kind: 'deleteExpense', expense })
+          done()
+        })}
         updateAmount={(expense, amountVnd, done) => void run(async () => {
           await save({ kind: 'edit', expense, amountVnd })
           done()
         })} />}
     </>}
-    {openLedger && <Button label="Sổ chi phí mẫu Đà Lạt" variant="quiet" onPress={openLedger} />}
-    {openDemo && <Button label="Xem hành trình mẫu Đà Lạt" variant="quiet" onPress={openDemo} />}
     {trip && sheet?.tripId === trip.id && <ExpenseBottomSheet visible activity={sheet.stop}
       defaultPayerId={owner?.id} members={members.map(m => ({ id: m.id, name: m.displayName, isActive: m.status === 'active' }))}
       onClose={() => setSheet(undefined)} onSave={async (input: ExpenseInput) => {

@@ -1,0 +1,28 @@
+# Dependencies and generated files
+node_modules/
+.expo/
+dist/
+web-build/
+src/features/live-trip/map/map.generated.json
+*.apk
+*.aab
+*.jks
+*.keystore
+credentials.json
+/android/
+/ios/
+
+# Local configuration
+backend/.local/
+.env
+.env.*
+
+
+/.git/
+/backend/
+/tests/
+/docs/
+/assets/screenshots/
+*.p12
+*.pem
+*.key

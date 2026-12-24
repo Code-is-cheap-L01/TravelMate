@@ -1,5 +1,6 @@
+import { useAccount } from '../../store/AccountProvider'
 import { useAuthStore } from '../../store/authStore';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useState } from 'react';
 import { colors, spacing, typography } from '../../shared/theme';
 import { Button, Card, Page } from '../../shared/Primitives';
@@ -12,22 +13,28 @@ export function SettingsScreen({
   onNavigate: (screen: SettingsAction) => void;
 }) {
   const user = useAuthStore(state => state.session?.user);
-  const [notifications, setNotifications] = useState(true);
+  const { alerts, warning, toggleReminder } = useAccount()!.reminders
+  const [error, setError] = useState('')
 
   return (
     <Page>
       <Text style={styles.groupTitle}>ỨNG DỤNG</Text>
       <Card style={styles.settingsCard}>
-        <SettingRow label="Thông báo chuyến đi" detail="Tùy chọn thử nghiệm trong phiên này">
+        <SettingRow label="Thông báo chuyến đi" detail={Platform.OS === 'web' ? 'Dùng bản cài trên điện thoại để nhận nhắc lịch' : 'Nhắc trước 10 phút cho chuyến đang chọn'}>
           <Switch
-            onValueChange={setNotifications}
+            disabled={Platform.OS === 'web'}
+            onValueChange={async () => {
+              setError('')
+              try { await toggleReminder('alerts') }
+              catch { setError('Không bật được nhắc lịch. Kiểm tra quyền thông báo.') }
+            }}
             thumbColor={colors.surface}
             trackColor={{ false: colors.border, true: colors.primary }}
-            value={notifications}
+            value={alerts}
           />
         </SettingRow>
         <SettingRow label="Ngôn ngữ" detail="Tiếng Việt" />
-        <SettingRow label="Khảo sát sở thích" detail="Tùy chỉnh gợi ý chuyến đi" onPress={() => onNavigate('survey')}>
+        <SettingRow label="Khảo sát sở thích" detail="Thay đổi sở thích đã lưu trên máy" onPress={() => onNavigate('survey')}>
           <Text style={styles.chevron}>›</Text>
         </SettingRow>
         <SettingRow label="Xem giới thiệu" detail="Tìm hiểu các tính năng TravelMate" onPress={() => onNavigate('onboarding')}>
@@ -35,6 +42,7 @@ export function SettingsScreen({
         </SettingRow>
       </Card>
 
+      {!!(error || warning) && <Text accessibilityRole="alert">{error || warning}</Text>}
       <Text style={styles.groupTitle}>TÀI KHOẢN</Text>
       <Card style={styles.settingsCard}>
         <SettingRow label={user ? 'Đổi tên hiển thị' : 'Tạo tài khoản khách'}
@@ -83,11 +91,11 @@ function SettingRow({
 
 const styles = StyleSheet.create({
   settingsCard: { paddingBottom: spacing.xxs, paddingTop: spacing.xxs },
-  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 67 },
+  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 68, paddingVertical: spacing.md },
   rowCopy: { flex: 1, gap: spacing.xs },
   rowTitle: { color: colors.ink, ...typography.label },
   rowDetail: { color: colors.muted, ...typography.caption },
-  chevron: { color: colors.muted, fontSize: 25, paddingHorizontal: spacing.xs },
+  chevron: { color: colors.primaryDark, fontSize: 25, paddingHorizontal: spacing.xs },
   groupTitle: { color: colors.muted, ...typography.badge, letterSpacing: 1.5, marginBottom: -spacing.md },
   version: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

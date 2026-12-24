@@ -1,3 +1,4 @@
+import { useAccount } from '../../store/AccountProvider'
 import { useEffect, useState } from 'react'
 import { AppState, Linking, Platform } from 'react-native'
 import * as device from './device/device'
@@ -12,21 +13,21 @@ import {
   type Stop,
   type Zone,
 } from './model'
-import { useTripStore } from '../../store/tripStore'
 
-let sync = Promise.resolve()
-export function useTrip() {
-  const stops = useTripStore(state => state.stops)
-  const changeStop = useTripStore(state => state.changeStop)
-  const resetItinerary = useTripStore(state => state.resetItinerary)
+
+export interface LiveSource {
+  stops: Stop[]
+  change: (stop: Stop, status: Exclude<Stop['status'], 'planned'>) => Promise<void>
+}
+export function useTrip(source: LiveSource) {
+  const { stops } = source
   const { current, next, target } = legs(stops)
   const [active, setActive] = useState(AppState.currentState !== 'background')
   const [refresh, recheck] = useState(0)
   const [permission, setPermission] = useState<Access>('ask')
   const [position, setPosition] = useState<Point | null>(null)
   const [zone, setZone] = useState<Zone>('unknown')
-  const [alerts, setAlerts] = useState(() => device.read('alerts') === 'true')
-  const [background, setBackground] = useState(() => device.read('background') === 'true')
+  const { alerts, background, toggleReminder } = useAccount()!.reminders
   const [message, notify] = useState('')
   const [notice, showNotice] = useState(false)
   const [expense, setExpense] = useState<Stop>()
@@ -86,34 +87,6 @@ export function useTrip() {
       sub?.remove()
     }
   }, [active, permission, target])
-  useEffect(() => {
-    device.write('alerts', String(alerts))
-    device.write('background', String(background))
-    if (!active) return
-    let stale = false
-    sync = sync.then(async () => {
-      if (stale) return
-      try {
-        await device.register(background && permission === 'ready' ? target : undefined)
-      } catch {
-        if (!stale) {
-          if (background) setBackground(false)
-          notify('Không thể cập nhật vùng theo dõi. Kiểm tra quyền vị trí nền.')
-        }
-      }
-      try {
-        await device.schedule(stops, alerts)
-      } catch {
-        if (!stale) {
-          if (alerts) setAlerts(false)
-          notify('Không thể cập nhật nhắc lịch. Kiểm tra quyền thông báo.')
-        }
-      }
-    })
-    return () => {
-      stale = true
-    }
-  }, [active, alerts, background, stops, permission, target])
   async function enable() {
     showNotice(false)
     try {
@@ -127,32 +100,20 @@ export function useTrip() {
     recheck((n) => n + 1)
   }
   async function toggle(kind: 'background' | 'alerts') {
-    const bg = kind === 'background'
-    const set = bg ? setBackground : setAlerts
-    if (bg ? background : alerts) {
-      set(false)
-      return
-    }
-    if (bg && permission !== 'ready') {
+    if (kind === 'background' && !background && permission !== 'ready') {
       showNotice(true)
       return
     }
-    try {
-      if (await (bg ? device.allowBackground() : device.allowAlerts())) {
-        set(true)
-        return
-      }
-    } catch {}
-    notify(
-      bg
-        ? 'Cần bản cài Android và quyền vị trí “Luôn cho phép”.'
-        : 'Chưa được phép gửi thông báo trên thiết bị này.',
-    )
+    try { await toggleReminder(kind) }
+    catch { notify('Kiểm tra quyền thông báo hoặc vị trí nền trong cài đặt thiết bị.') }
   }
-  function change(stop: Stop, status: 'completed' | 'in_progress' | 'skipped') {
+  async function change(stop: Stop, status: 'completed' | 'in_progress' | 'skipped') {
     if (status !== 'in_progress' || stop.id !== target?.id)
       device.write('zone:' + stop.id, 'unknown')
-    changeStop(stop.id, status)
+    try { await source.change(stop, status) } catch (err) {
+        notify(err instanceof Error ? err.message : 'Không lưu được chặng.')
+        return
+      }
     if (status === 'completed') setExpense(stop)
   }
   async function directions(stop: Stop) {
@@ -162,10 +123,6 @@ export function useTrip() {
     }
     if (!(await navigate(stop.location, open)))
       notify('Không mở được bản đồ. Kiểm tra tọa độ và trình duyệt.')
-  }
-  function reset() {
-    stops.forEach((s) => device.write('zone:' + s.id, 'unknown'))
-    resetItinerary()
   }
   return {
     stops,
@@ -187,6 +144,5 @@ export function useTrip() {
     toggle,
     change,
     directions,
-    reset,
   }
 }

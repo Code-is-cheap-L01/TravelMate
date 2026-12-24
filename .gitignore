@@ -6,6 +6,11 @@ web-build/
 src/features/live-trip/map/map.generated.json
 *.apk
 *.aab
+*.jks
+*.keystore
+credentials.json
+/android/
+/ios/
 
 # Local configuration
 backend/.local/

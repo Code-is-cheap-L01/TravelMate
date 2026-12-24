@@ -10,8 +10,10 @@ function v1(configured: string | undefined, port: number) {
   return root.endsWith('/v1') ? root : root + '/v1'
 }
 
-export const apiBaseUrl = v1(process.env.EXPO_PUBLIC_API_BASE_URL, 3000)
-export const demoBaseUrl = v1(process.env.EXPO_PUBLIC_API_URL, 3001)
-export const demoRequest = createClient(demoBaseUrl)
+const configured = process.env.EXPO_PUBLIC_API_BASE_URL?.trim()
+// A local development .env must not send standalone builds to localhost or a LAN host.
+const releaseUrl = configured?.startsWith('https://') ? configured : Constants.expoConfig?.extra?.apiBaseUrl
+if (!__DEV__ && !releaseUrl?.startsWith('https://')) throw new Error('Missing HTTPS API URL')
+export const apiBaseUrl = v1(__DEV__ ? configured : releaseUrl, 3000)
 export const sessions = createSessionManager(apiBaseUrl, sessionStorage(apiBaseUrl), uuid)
 export const api = apiFromClient(sessions.request)

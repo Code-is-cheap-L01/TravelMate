@@ -1,7 +1,8 @@
+import { sample, advance } from '../fixtures/legacy/itinerary.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { itinerary, parseRoute } from '../../src/features/live-trip/map/routing.ts'
-import dalat from '../../src/features/live-trip/map/dalat-route.json' with { type: 'json' }
+import dalat from '../fixtures/legacy/dalat-route.json' with { type: 'json' }
 
 test('sample route and Google Maps preserve itinerary order', () => {
   const plan = itinerary(sample())
@@ -48,9 +49,7 @@ import {
   meters,
   detect,
   valid,
-  advance,
   legs,
-  sample,
   checkAccess,
   navigate,
   reminders,

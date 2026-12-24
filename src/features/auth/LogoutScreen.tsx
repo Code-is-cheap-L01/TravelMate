@@ -1,3 +1,4 @@
+import { useAuthStore } from '../../store/authStore';
 import { useStore } from 'zustand';
 import { useAccount } from '../../store/AccountProvider';
 import { useState } from 'react';
@@ -22,6 +23,7 @@ export function LogoutScreen({
   onConfirm: () => Promise<void>;
 }) {
   const account = useAccount();
+  const guest = useAuthStore(s => s.session?.user.isGuest);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function logout() {
@@ -40,12 +42,13 @@ export function LogoutScreen({
           <View style={styles.icon}><Text style={styles.iconText}>↪</Text></View>
           <Text style={styles.title}>Đăng xuất khỏi TravelMate?</Text>
           <Text style={styles.body}>
-            Sau khi đăng xuất, bạn không thể khôi phục quyền truy cập tài khoản khách này. Lịch trình và sổ chi phí mẫu vẫn còn trên thiết bị.
+            {guest ? 'Bạn sẽ mất quyền truy cập phiên khách này. Hãy nâng cấp tài khoản trong Hồ sơ để giữ chuyến đi.' : 'Bạn có thể đăng nhập lại bằng email và mật khẩu.'}
+            {' '}Khi mất mạng, ứng dụng chỉ đăng xuất trên thiết bị này.
           </Text>
           {account && <PendingWarning account={account} />}
           {failed && <Text accessibilityRole="alert" style={styles.warning}>Không xóa được phiên trên thiết bị. Vui lòng thử lại.</Text>}
-          <Button disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
-          <Button label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
+          <Button style={{ alignSelf: 'stretch' }} disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
+          <Button style={{ alignSelf: 'stretch' }} label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
         </Card>
       </View>
     </Page>

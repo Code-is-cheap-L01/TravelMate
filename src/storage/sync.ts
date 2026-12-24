@@ -1,7 +1,15 @@
+import { getTodayDateOnly } from '../features/trips/itineraryValidation.ts'
+import type { Trip } from '../models'
 import type { syncApi } from '../api/sync'
 import { ApiError } from '../api/client.ts'
-import { pendingChange, type AccountData, type accountRepository, type LocalChange, type Pending } from './account.ts'
+import { pendingChange, type AccountData, type Preferences, type accountRepository, type LocalChange, type Pending } from './account.ts'
 import { createStore } from 'zustand/vanilla'
+
+export function preferredTripId(trips: Pick<Trip, 'id' | 'startDate' | 'endDate'>[], today = getTodayDateOnly()) {
+  const upcoming = trips.filter(t => t.endDate >= today)
+  if (upcoming.length) return upcoming.sort((a, b) => a.startDate.localeCompare(b.startDate))[0].id
+  return [...trips].sort((a, b) => b.endDate.localeCompare(a.endDate))[0]?.id ?? null
+}
 
 interface State {
   data: AccountData | null
@@ -38,12 +46,17 @@ export function createAccountSync(
     return next
   }
 
-  async function load() {
+  async function load(interests?: string[]) {
     try {
       const data = await repository.read() ?? {
         deviceId: uuid(), snapshot: null, selectedId: null, outbox: [], syncedAt: null,
       }
       check()
+      if (interests?.length && !data.interests) {
+        data.interests = interests
+        await repository.write(data)
+        check()
+      }
       store.setState({ data, error: null })
     } catch {
       if (active()) store.setState({ error: 'Không mở được SQLite. Hãy thử lại.' })
@@ -55,7 +68,18 @@ export function createAccountSync(
     check()
     const data = store.getState().data
     if (!data) return
-    const batch = data.outbox.filter(row => row.state === 'pending').slice(0, 50)
+    let batch = data.outbox.filter(row => row.state === 'pending').slice(0, 50)
+    if (batch.some(row => row.unsentStatus)) {
+      // Persist the boundary before network I/O. An uncertain push must replay unchanged.
+      await commit(current => {
+        batch = current.outbox.filter(row => row.state === 'pending').slice(0, 50)
+        const outbox = current.outbox.map(row => batch.includes(row) && row.unsentStatus
+          ? { ...row, unsentStatus: false } : row)
+        batch = outbox.filter(row => row.state === 'pending').slice(0, 50)
+        return { ...current, outbox }
+      })
+      check()
+    }
     const results = batch.length
       ? (await api.push(data.deviceId, batch.map(row => row.mutation))).results
       : []
@@ -78,10 +102,10 @@ export function createAccountSync(
         return [{ ...row, state: result.status, serverVersion: result.currentEntity?.version,
           error: result.error?.message ?? 'Máy chủ từ chối thay đổi.' }]
       })
-      const created = batch.find(row => row.mutation.entityType === 'trip' &&
+      const created = batch.find(row => row.mutation.entityType === 'trip' && row.mutation.operation === 'create' &&
         snapshot.trips.some(t => t.id === row.mutation.entityId))
       const selectedId = created?.mutation.entityId ??
-        (snapshot.trips.some(t => t.id === latest.selectedId) ? latest.selectedId : snapshot.trips[0]?.id ?? null)
+        (snapshot.trips.some(t => t.id === latest.selectedId) ? latest.selectedId : preferredTripId(snapshot.trips))
       return { ...latest, snapshot, outbox, selectedId, syncedAt: Date.now() }
     })
   }
@@ -104,12 +128,28 @@ export function createAccountSync(
     return inFlight
   }
 
+  // A websocket event or membership change can arrive during an earlier snapshot.
+  let refresh: Promise<void> | undefined
+  function refreshSnapshot() {
+    if (!inFlight) return sync(true)
+    if (!refresh) refresh = inFlight.then(() => {
+      refresh = undefined
+      return sync(true)
+    })
+    return refresh
+  }
+
   return {
-    store, load, sync,
+    store, load, sync, refreshSnapshot,
+    preferences: (prefs: Preferences) => commit(data => ({ ...data, ...prefs })),
     select: (selectedId: string) => commit(data => ({ ...data, selectedId })),
     enqueue: (change: LocalChange) => commit(data => {
       const row = pendingChange(change, uuid)
-      if (data.outbox.some(r => r.mutation.entityId === row.mutation.entityId)) {
+      const prior = data.outbox.find(r => r.mutation.entityId === row.mutation.entityId)
+      if (prior?.unsentStatus && row.unsentStatus && prior.state === 'pending') {
+        return { ...data, outbox: data.outbox.map(entry => entry === prior ? row : entry) }
+      }
+      if (prior) {
         throw new Error('Hãy đồng bộ thay đổi trước của mục này.')
       }
       return { ...data, outbox: [...data.outbox, row] }

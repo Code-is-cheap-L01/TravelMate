@@ -12,6 +12,10 @@ export type Session = Tokens & { user: Omit<User, 'createdAt'> }
 
 export function authApi(request: Client) {
   return {
+    account: (mode: 'register' | 'login' | 'upgrade', deviceId: string, email: string, password: string, displayName?: string) =>
+      request<Session>('/auth/' + mode, { method: 'POST', anonymous: mode !== 'upgrade',
+        body: { deviceId, email, password, displayName } }),
+    logout: () => request<void>('/auth/logout', { method: 'POST' }),
     guest: (deviceId: string, displayName: string, key: string) =>
       request<Session>('/auth/guest', { method: 'POST', anonymous: true, key, body: { deviceId, displayName } }),
     refresh: (refreshToken: string, key: string) =>

@@ -2,6 +2,7 @@
   "expo": {
     "name": "TravelMate",
     "slug": "travelmate",
+    "scheme": "travelmate",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -10,17 +11,26 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#006FFD"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ]
     },
     "extra": {
-      "apiBaseUrl": "https://travelmate-backend.onrender.com/v1",
+      "apiBaseUrl": "https://travelmate-backend-2rr4.onrender.com/v1",
       "androidTargetPolicy": {
         "minSdk": 24,
-        "testedApiLevels": [
+        "plannedTestApiLevels": [
           33,
           36
         ],
         "targetSdk": 36
+      },
+      "eas": {
+        "projectId": "de1bae17-09f4-48c9-8ff9-f0b5f08a34bf"
       }
     },
     "plugins": [
@@ -35,6 +45,7 @@
       "expo-sqlite",
       "expo-font",
       "expo-secure-store"
-    ]
+    ],
+    "owner": "thinkj07"
   }
 }

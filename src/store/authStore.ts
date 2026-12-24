@@ -9,7 +9,7 @@ interface AuthState {
   signOut: (expired?: boolean) => void
 }
 
-// The session manager owns secure persistence. Never write tokens into the demo database.
+// The session manager owns secure persistence. Never write tokens into the trip database.
 export const useAuthStore = create<AuthState>(set => ({
   session: null,
   expired: false,

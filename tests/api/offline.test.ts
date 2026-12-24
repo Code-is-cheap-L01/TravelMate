@@ -1,3 +1,4 @@
+import { accountView } from '../../src/features/trips/accountView.ts'
 import assert from 'node:assert/strict'
 import { randomUUID as uuid } from 'node:crypto'
 import { mkdtempSync, unlinkSync, rmdirSync } from 'node:fs'
@@ -8,7 +9,15 @@ import test from 'node:test'
 import { createLiveTestServer } from '../../backend/tests/helpers/test-server.ts'
 import { createApi } from '../../src/api/createApi.ts'
 import { accountRepository, type Sqlite } from '../../src/storage/account.ts'
-import { createAccountSync } from '../../src/storage/sync.ts'
+import { createAccountSync, preferredTripId } from '../../src/storage/sync.ts'
+
+test('default trip follows active dates, then the closest upcoming or latest finished trip', () => {
+  const trips = ['12', '02', '09'].map(id => ({ id, startDate: '2026-12-' + id, endDate: '2026-12-' + id }))
+  assert.equal(preferredTripId(trips, '2026-12-09'), '09')
+  assert.equal(preferredTripId(trips, '2026-12-04'), '09')
+  assert.equal(preferredTripId(trips, '2026-12-20'), '12')
+  assert.equal(preferredTripId([]), null)
+})
 
 function sqlite(db: DatabaseSync): Sqlite {
   return {
@@ -42,10 +51,17 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     await engine.enqueue({ kind: 'stop', tripId: trip.id, day: 1, name: 'Hồ Xuân Hương' })
     await engine.sync()
     const stop = read().snapshot!.stops[0]
+    await engine.enqueue({ kind: 'status', stop, status: 'in_progress' })
     await engine.enqueue({ kind: 'status', stop, status: 'completed' })
+    assert.equal(read().outbox.length, 1)
     await engine.enqueue({ kind: 'expense', data: {
       tripId: trip.id, title: 'Lunch', amountVnd: 50000, payerMemberId: trip.ownerMemberId, stopId: stop.id,
     }, memberIds: [trip.ownerMemberId] })
+    await engine.preferences({ interests: ['food'], alerts: true })
+    const view = () => accountView(read(), user.user.id)
+    assert.equal(view().total, 50000)
+    assert.equal(view().finished, 1)
+    assert.equal(view().unsettled, true)
     const checkpoint = read()
     db.close()
     db = new DatabaseSync(file)
@@ -55,8 +71,11 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     }, uuid, () => true)
     await engine.load()
     assert.deepEqual(read(), checkpoint)
+    assert.deepEqual(read().interests, ['food'])
+    assert.equal(read().alerts, true)
     await engine.sync()
     assert.equal(read().outbox.length, 2)
+    await assert.rejects(engine.enqueue({ kind: 'status', stop, status: 'skipped' }))
     assert.equal((await api.expenses.list(trip.id)).items.length, 1)
     engine = open()
     await engine.load()
@@ -67,6 +86,7 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     const expense = read().snapshot!.expenses[0]
     assert.equal(expense.allocations[0].amountVnd, 50000)
     await engine.enqueue({kind: 'edit', expense, amountVnd: 60000})
+    assert.equal(view().ledger[0].allocations[0].amountVnd, 60000)
     await api.expenses.update(expense, {amountVnd: 70000}, uuid())
     await engine.sync()
     const conflict = read().outbox[0]
@@ -77,6 +97,12 @@ test('SQLite restart, lost acknowledgement, duplicate replay and concurrent expe
     await engine.sync()
     assert.equal(read().outbox.length, 0)
     assert.equal(read().snapshot!.expenses[0].amountVnd, 60000)
+    await engine.enqueue({ kind: 'deleteExpense', expense: read().snapshot!.expenses[0] })
+    assert.equal(view().total, 0)
+    assert.equal(view().unsettled, true)
+    await engine.sync()
+    assert.equal(read().snapshot!.expenses.length, 0)
+    assert.equal(view().unsettled, false)
     await engine.enqueue({kind: 'stop', tripId: trip.id, day: 100, name: 'Invalid day'})
     await engine.sync()
     assert.equal(read().outbox[0].state, 'rejected')

@@ -52,17 +52,24 @@
     <div id="map" aria-label="Bản đồ lịch trình"></div>
     <nav><button id="fit">Toàn tuyến</button> <button id="locate" hidden>Vị trí tôi</button></nav>
     <button id="retry" hidden>Không tải được bản đồ · Thử lại</button>
-    <span id="empty" hidden>Chưa có tọa độ điểm dừng</span>
+    <span id="empty" hidden>Sửa điểm dừng để chọn vị trí trên bản đồ</span>
     <script>
       /* LEAFLET_JS */
     </script>
     <script>
       const get = (id) => document.getElementById(id)
+      if (window.ReactNativeWebView) {
+        const meta = document.createElement('meta')
+        meta.name = 'referrer'
+        meta.content = 'no-referrer'
+        document.head.appendChild(meta)
+      }
       const view = L.map('map', {
         zoomSnap: 0.25,
         minZoom: 2,
         maxZoom: 19,
         scrollWheelZoom: false,
+        worldCopyJump: true,
         attributionControl: false,
       })
       L.control.attribution({ prefix: false }).addTo(view)
@@ -72,9 +79,20 @@
         maxZoom: 19,
         keepBuffer: 1,
       }).addTo(view)
-      layer.on('tileerror', () => (get('retry').hidden = false))
+      let tileFailed = false
+      let tileTimer
+      layer.on('loading', () => {
+        tileFailed = false
+        clearTimeout(tileTimer)
+        tileTimer = setTimeout(() => { get('retry').hidden = false }, 10000)
+      })
+      layer.on('tileerror', () => {
+        tileFailed = true
+        get('retry').hidden = false
+      })
       layer.on('load', () => {
-        get('retry').hidden = ![...document.querySelectorAll('.leaflet-tile')].some(
+        clearTimeout(tileTimer)
+        get('retry').hidden = !tileFailed && ![...document.querySelectorAll('.leaflet-tile')].some(
           (img) => img.complete && !img.naturalWidth,
         )
       })
@@ -133,7 +151,31 @@
           marker.on('click', () => select(p.id))
         }
       }
-      window.updateTrip = ({ points, position, path }) => {
+      let picking = false, pinMarker
+      view.on('click', ({ latlng }) => {
+        if (!picking) return
+        const { lat, lng } = latlng.wrap()
+        const point = { latitude: lat, longitude: lng }
+        if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(point))
+        else window.parent.postMessage({ point }, '*')
+      })
+      window.updateTrip = ({ points, position, path, picking: picker, pin }) => {
+        view.invalidateSize({ pan: false })
+        picking = !!picker
+        if (picking) {
+          get('empty').hidden = true
+          get('fit').hidden = true
+          get('locate').hidden = true
+          const key = JSON.stringify(pin)
+          if (previous === key) return
+          previous = key
+          if (pinMarker) pinMarker.remove()
+          if (pin) {
+            view.setView(pin, Math.max(view.getZoom() || 0, 15), { animate: false })
+            pinMarker = L.circleMarker(pin, { radius: 10, color: 'white', weight: 3, fillColor: '#0063df', fillOpacity: 1 }).addTo(view)
+          } else view.setView([16, 107], 5)
+          return
+        }
         const key = JSON.stringify([points, path])
         if (previous !== key) {
           previous = key
@@ -153,6 +195,10 @@
           get('locate').onclick = () => view.setView(position, 16, { animate: false })
         }
       }
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => view.invalidateSize({ pan: false })).observe(get('map'))
+      }
+      if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage('map-ready')
       window.addEventListener('message', (e) => {
         if (e.source === window.parent && e.data?.trip) window.updateTrip(e.data.trip)
       })

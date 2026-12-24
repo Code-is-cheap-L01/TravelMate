@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 14.0.0",
+    "version": ">= 28.5.0",
     "appVersionSource": "local"
   },
   "build": {
@@ -12,21 +12,23 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend.onrender.com/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend-2rr4.onrender.com/v1"
       }
     },
     "production": {
+      "environment": "production",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend.onrender.com/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend-2rr4.onrender.com/v1"
       }
     }
   }

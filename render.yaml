@@ -5,10 +5,11 @@ services:
     region: singapore
     plan: free
     rootDir: backend
-    buildCommand: npm ci && npm run build
+    branch: integration-task-3
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /v1/health
-    autoDeploy: true
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
@@ -17,7 +18,6 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: AUTH_CACHE_ENCRYPTION_KEY
-        generateValue: false
         sync: false
       - key: CORS_ORIGIN
         value: "*"

@@ -1,3 +1,6 @@
+import { extractTimeHHmm } from '../trips/itineraryValidation'
+import type { Trip } from '../../models'
+import type { LiveSource } from './useTrip'
 import { SegmentTabs } from '../../shared/Navigation'
 import React, { useState } from 'react'
 import {
@@ -18,10 +21,9 @@ import { itinerary } from './map/routing'
 import { useRoadRoute } from './map/useRoadRoute'
 import { useTrip } from './useTrip'
 import { meters, valid, tripCosts, type Draft, type Stop, type Point } from './model'
-import { nativeBuild, read } from './device/device'
+import { nativeBuild } from './device/device'
 import ExpenseBottomSheet from '../expenses/ExpenseBottomSheet'
 import type { ExpenseInput } from '../expenses/localModels'
-import { useLiveExpenses } from './useLiveExpenses'
 import { Button as SharedButton } from '../../shared/Primitives'
 import { colors, spacing, radius, typography, fonts } from '../../shared/theme'
 
@@ -47,11 +49,13 @@ function distance(p: Point | null, stop: Stop) {
   return (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') + ' đường thẳng'
 }
 function Card({
+  timeZone,
   stop,
   position,
   label,
   select,
 }: {
+  timeZone?: string
   stop: Stop
   position: Point | null
   label: string
@@ -64,7 +68,7 @@ function Card({
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={s.action}>
-          {stop.scheduledAt.slice(11, 16)} • {label}
+          Ngày {stop.day} • {extractTimeHHmm(stop.scheduledAt, timeZone) || 'Chưa đặt giờ'} • {label}
         </Text>
         <Text style={s.name}>{stop.name}</Text>
         <Text style={s.body}>
@@ -77,20 +81,22 @@ function Card({
 const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 function TripEnd({
   entries,
+  total,
   stops,
   add,
   home,
-  reset,
+  trip,
 }: {
   entries: Draft[]
+  total: number
   stops: Stop[]
   add: (stop: Stop) => void
   home: () => void
-  reset: () => void
+  trip: Trip
 }) {
-  const { rows, total } = tripCosts(stops, entries)
+  const { rows, total: linked } = tripCosts(stops, entries)
   const completed = stops.filter((p) => p.status === 'completed').length
-  const date = stops[0].scheduledAt.slice(0, 10).split('-').reverse().join('/')
+  const date = trip.startDate.split('-').reverse().join('/')
   return (
     <>
       <View style={s.header}>
@@ -99,11 +105,11 @@ function TripEnd({
       <ScrollView contentContainerStyle={s.page}>
         <View style={s.summary}>
           <Text style={[s.action, { color: colors.onPrimary }]}>
-            Chi phí theo hành trình
+            Tổng chi phí chuyến đi
           </Text>
           <Text style={s.total}>{money(total)}</Text>
           <Text style={[s.body, { color: colors.onPrimary }]}>
-            Đà Lạt • {date} • {completed}/{stops.length} điểm đã đến
+            {trip.name} • {date} • {completed}/{stops.length} điểm đã đến
           </Text>
         </View>
 
@@ -111,12 +117,12 @@ function TripEnd({
         {rows.map(({ stop, count, amount }) => (
           <View key={stop.id} style={s.costRow}>
             <View style={s.circle}>
-              <Text style={s.action}>{stop.position}</Text>
+              <Text style={s.action}>{stops.indexOf(stop) + 1}</Text>
             </View>
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text style={s.name}>{stop.name}</Text>
               <Text style={s.body}>
-                {stop.scheduledAt.slice(11, 16)} •{' '}
+                {extractTimeHHmm(stop.scheduledAt, trip.timeZone) || 'Chưa đặt giờ'} •{' '}
                 {stop.status === 'skipped'
                   ? 'Đã bỏ qua'
                   : count
@@ -139,8 +145,7 @@ function TripEnd({
             </View>
           </View>
         ))}
-        <Text style={s.body}>Chỉ tính các khoản gắn với hành trình này, gồm cả bản nháp cũ nếu có.</Text>
-        <Button light label="Đặt lại lịch trình mẫu" action={reset} />
+        {total > linked && <Text style={s.body}>Chi phí không gắn với điểm dừng • {money(total - linked)}</Text>}
       </ScrollView>
       <View style={{ paddingHorizontal: spacing.xxl, paddingVertical: spacing.md }}>
         <Button label="Quay lại trang chủ" action={home} />
@@ -149,16 +154,18 @@ function TripEnd({
   )
 }
 type Props = { onBack: () => void; onHome: () => void }
-export default function LiveTrip({ onHome, onBack }: Props) {
-  const t = useTrip()
-  const [tab, setTab] = useState(2)
+type ContentProps = Props & {
+  source: LiveSource
+  trip: Trip
+  payerId?: string
+  ledger: { total: number; entries: Draft[]; members: { id: string; name: string; isActive: boolean }[] }
+  save: (stop: Stop, payload: ExpenseInput) => Promise<void>
+}
+
+export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, save }: ContentProps) {
+  const t = useTrip(source)
+  const [tab, setTab] = useState(() => t.stops.some(s => valid(s.location)) ? 2 : 0)
   const [selected, select] = useState<Stop>()
-  const tripKey = t.stops[0].createdAt
-  const { ledger, failed, retry: retryLedger, save } = useLiveExpenses(t.stops[0])
-  const legacy = (JSON.parse(read('drafts') ?? '[]') as Draft[]).filter(
-    d => d.tripKey ? d.tripKey === tripKey : d.createdAt >= tripKey,
-  )
-  const [confirm, askReset] = useState(false)
   const stop = t.target
   const plan = stop ? itinerary(t.stops) : null
   const { route, error: routeError, retry } = useRoadRoute(plan?.key)
@@ -168,7 +175,6 @@ export default function LiveTrip({ onHome, onBack }: Props) {
     t.showNotice(false)
     select(undefined)
     t.setExpense(undefined)
-    askReset(false)
   }
   const settings = (
     <Pressable accessibilityRole="button" onPress={() => (gps ? setTab(0) : t.showNotice(true))}>
@@ -180,16 +186,8 @@ export default function LiveTrip({ onHome, onBack }: Props) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
 
-      {failed && (
-        <View style={s.banner}>
-          <Text style={s.body} accessibilityRole="alert">Không mở được sổ chi phí. Tổng tiền có thể chưa đầy đủ.</Text>
-          <Button label="Thử lại" action={retryLedger} />
-        </View>
-      )}
-      {!stop && !ledger && !failed ? (
-        <Text style={s.body}>Đang tải chi phí…</Text>
-      ) : !stop ? (
-        <TripEnd entries={[...(ledger?.entries ?? []), ...legacy]} stops={t.stops} add={t.setExpense} home={onHome} reset={() => askReset(true)} />
+      {!stop ? (
+        <TripEnd total={ledger.total} entries={ledger.entries} stops={t.stops} add={t.setExpense} home={onHome} trip={trip} />
       ) : (
         <>
           <View style={s.header}>
@@ -250,12 +248,12 @@ export default function LiveTrip({ onHome, onBack }: Props) {
               </View>
             )}
             <Text style={s.name}>
-              Ngày 1 • {t.stops[0].scheduledAt.slice(5, 10).split('-').reverse().join('/')} • {done}
+              Ngày {stop.day} • {trip.name} • {done}
               /{t.stops.length} điểm đã đến
             </Text>
             {tab === 1 ? (
               t.stops.map((p) => (
-                <Card
+                <Card timeZone={trip.timeZone}
                   key={p.id}
                   stop={p}
                   position={t.position}
@@ -294,7 +292,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                     />
                   </View>
                 )}
-                <Card
+                <Card timeZone={trip.timeZone}
                   stop={stop}
                   position={t.position}
                   label={t.current ? 'Chặng hiện tại' : 'Điểm kế tiếp'}
@@ -304,7 +302,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                   <Button label="Chỉ đường" action={() => t.directions(stop)} />
                 )}
                 {t.current && t.next && (
-                  <Card
+                  <Card timeZone={trip.timeZone}
                     stop={t.next}
                     position={t.position}
                     label="Điểm kế tiếp"
@@ -348,26 +346,24 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                   </Text>
                 )}
                 <Text style={s.name}>Chi phí hành trình</Text>
-                {legacy.length > 0 && <Text style={s.body}>Bản nháp cũ chưa được tính vào sổ chi phí.</Text>}
-                {[...(ledger?.entries ?? []), ...legacy].map(
+                {ledger.entries.map(
                   (d, i) => (
                     <Text key={i} style={s.body}>
                       {d.name} • {d.amount.toLocaleString('vi-VN')} ₫
                     </Text>
                   ),
                 )}
-                <Button light label="Đặt lại lịch trình mẫu" action={() => askReset(true)} />
               </>
             )}
           </ScrollView>
         </>
       )}
-      {ledger && t.expense && (
+      {t.expense && (
         <ExpenseBottomSheet
           visible
           activity={t.expense}
           members={ledger.members}
-          defaultPayerId={ledger.members.find(m => m.isActive)?.id}
+          defaultPayerId={payerId ?? ledger.members.find(m => m.isActive)?.id}
           onClose={close}
           onSave={async (payload: ExpenseInput) => {
             await save(t.expense!, payload)
@@ -377,7 +373,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
         />
       )}
       <Modal
-        visible={t.notice || !!selected || (!!t.expense && !ledger) || confirm}
+        visible={t.notice || !!selected}
         transparent
         onRequestClose={close}
       >
@@ -399,7 +395,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
               <>
                 <Text style={s.title}>{selected.name}</Text>
                 <Text style={s.body}>
-                  {selected.scheduledAt.slice(11, 16)} • {distance(t.position, selected)}
+                  {extractTimeHHmm(selected.scheduledAt, trip.timeZone) || 'Chưa đặt giờ'} • {distance(t.position, selected)}
                 </Text>
                 {valid(selected.location) && (
                   <Button
@@ -410,7 +406,7 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                     }}
                   />
                 )}
-                {selected.id !== t.current?.id && (
+                {selected.id !== t.current?.id && !t.current && (
                   <Button
                     light
                     label="Chọn làm chặng hiện tại"
@@ -433,26 +429,6 @@ export default function LiveTrip({ onHome, onBack }: Props) {
                 )}
                 <Button light label="Đóng" action={close} />
               </>
-            ) : t.expense ? (
-              <>
-                <Text style={s.title}>{failed ? 'Chưa mở được sổ chi phí' : 'Đang mở sổ chi phí…'}</Text>
-                {failed && <Button label="Thử lại" action={retryLedger} />}
-                <Button light label="Để sau" action={close} />
-              </>
-            ) : confirm ? (
-              <>
-                <Text style={s.title}>Đặt lại tiến độ? Các khoản đã lưu vẫn còn trong sổ.</Text>
-                <Button
-                  label="Đặt lại"
-                  action={() => {
-                    t.reset()
-                    t.notify('')
-                    setTab(2)
-                    close()
-                  }}
-                />
-                <Button light label="Hủy" action={close} />
-              </>
             ) : null}
           </View>
         </View>
@@ -474,11 +450,11 @@ const s = StyleSheet.create({
   },
   body: { color: gray, ...typography.caption },
   action: { ...typography.badge, color: blue },
-  title: { ...typography.subtitle, color: ink },
+  title: { ...typography.subtitle, flexShrink: 1, color: ink },
   name: { ...typography.label, color: ink },
-  header: { height: 56, alignItems: 'center', justifyContent: 'center' },
+  header: { minHeight: 56, paddingHorizontal: 48, paddingVertical: spacing.sm, alignItems: 'center', justifyContent: 'center' },
   page: {
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: 36,
     gap: spacing.lg,

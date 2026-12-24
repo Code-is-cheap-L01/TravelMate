@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runMigrations } from '../../src/db/migrate.js';
 import { PgliteDatabase } from '../../src/db/pglite-pool.js';
@@ -21,6 +22,32 @@ describe('Database migrations & PostgreSQL constraints', () => {
     const second = await runMigrations(db);
     expect(second.applied).toEqual([]);
     expect(second.skipped).toEqual(['001_initial_schema.sql', '002_backend_infra.sql']);
+  });
+
+  it('upgrades the original app_migrations database without replacing existing users', async () => {
+    db = await PgliteDatabase.create();
+    await db.execSql(await readFile(new URL('../../migrations/001_initial_schema.sql', import.meta.url), 'utf8'));
+    await db.execSql(`
+      CREATE TABLE app_migrations (name text PRIMARY KEY);
+      INSERT INTO app_migrations VALUES ('001_initial_schema.sql');
+      INSERT INTO users (id, display_name) VALUES (gen_random_uuid(), 'Existing');
+    `);
+    expect(await runMigrations(db)).toEqual({
+      applied: ['002_backend_infra.sql'], skipped: ['001_initial_schema.sql'],
+    });
+    expect((await db.query('SELECT display_name FROM users')).rows).toEqual([{ display_name: 'Existing' }]);
+    expect((await db.query('SELECT 1 FROM auth_sessions')).rows).toEqual([]);
+    expect((await runMigrations(db)).applied).toEqual([]);
+  });
+
+  it('refuses a partial legacy schema even if 001 was recorded', async () => {
+    db = await PgliteDatabase.create();
+    await db.execSql(`
+      CREATE TABLE app_migrations (name text PRIMARY KEY);
+      INSERT INTO app_migrations VALUES ('001_initial_schema.sql');
+    `);
+    await expect(runMigrations(db)).rejects.toThrow('Incomplete legacy schema');
+    expect((await db.query('SELECT * FROM schema_migrations')).rows).toEqual([]);
   });
 
   it('enforces deferred expense allocation total trigger in PostgreSQL', async () => {

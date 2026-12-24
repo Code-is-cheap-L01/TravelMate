@@ -31,6 +31,36 @@ export async function runMigrations(
   );
   const appliedSet = new Set(existing.rows.map((r) => r.version));
 
+  // The original TravelMate server tracked 001 in app_migrations(name).
+  // Adopt only that known version, never infer it from data tables alone.
+  const initial = '001_initial_schema.sql';
+  if (files.includes(initial) && !appliedSet.has(initial)) {
+    const legacy = await db.query<{ present: boolean }>(
+      "SELECT to_regclass('app_migrations') IS NOT NULL AS present"
+    );
+    if (legacy.rows[0].present) {
+      const recorded = await db.query('SELECT 1 FROM app_migrations WHERE name = $1', [initial]);
+      if (recorded.rows.length) {
+        const tables = [
+          'users', 'trips', 'trip_members', 'trip_invites', 'itinerary_stops',
+          'expenses', 'expense_allocations', 'sync_changes',
+        ];
+        const missing = await db.query<{ name: string }>(
+          'SELECT name FROM unnest($1::text[]) AS required(name) WHERE to_regclass(name) IS NULL',
+          [tables]
+        );
+        if (missing.rows.length) {
+          throw new Error('Incomplete legacy schema. Refusing to adopt migration 001.');
+        }
+        await db.query(
+          'INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING',
+          [initial]
+        );
+        appliedSet.add(initial);
+      }
+    }
+  }
+
   const applied: string[] = [];
   const skipped: string[] = [];
 

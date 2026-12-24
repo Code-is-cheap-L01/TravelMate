@@ -1,7 +1,9 @@
 import { useAccount } from '../../store/AccountProvider'
 import { useAuthStore } from '../../store/authStore';
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { monitoringState, subscribeMonitoring, setMonitoringConsent } from '../../monitoring/firebase';
+import { track, reportFailure } from '../../monitoring/metrics';
 import { colors, spacing, typography } from '../../shared/theme';
 import { Button, Card, Page } from '../../shared/Primitives';
 
@@ -15,6 +17,9 @@ export function SettingsScreen({
   const user = useAuthStore(state => state.session?.user);
   const { alerts, warning, toggleReminder } = useAccount()!.reminders
   const [error, setError] = useState('')
+  const [monitoring, setMonitoring] = useState(monitoringState)
+  const [monitoringBusy, setMonitoringBusy] = useState(false)
+  useEffect(() => subscribeMonitoring(() => setMonitoring(monitoringState())), [])
 
   return (
     <Page>
@@ -33,6 +38,18 @@ export function SettingsScreen({
             value={alerts}
           />
         </SettingRow>
+        <SettingRow label="Chia sẻ số liệu sử dụng và lỗi" detail={monitoring.available
+          ? 'Tự nguyện gửi thời gian thao tác, kết quả đồng bộ và lỗi tới Google Firebase để cải thiện ứng dụng. Không gửi tên, số tiền, ngân hàng hoặc vị trí. Có thể tắt bất cứ lúc nào.'
+          : 'Chưa khả dụng trên bản ứng dụng này'}>
+          <Switch value={monitoring.enabled} disabled={!monitoring.available || monitoringBusy}
+            onValueChange={async value => {
+              setMonitoringBusy(true)
+              setError('')
+              try { await setMonitoringConsent(value) }
+              catch { setError('Không cập nhật được lựa chọn chia sẻ số liệu. Hãy thử lại.') }
+              finally { setMonitoringBusy(false) }
+            }} />
+        </SettingRow>
         <SettingRow label="Ngôn ngữ" detail="Tiếng Việt" />
         <SettingRow label="Khảo sát sở thích" detail="Thay đổi sở thích đã lưu trên máy" onPress={() => onNavigate('survey')}>
           <Text style={styles.chevron}>›</Text>
@@ -41,6 +58,12 @@ export function SettingsScreen({
           <Text style={styles.chevron}>›</Text>
         </SettingRow>
       </Card>
+
+      {monitoring.enabled && <Button label="Gửi sự kiện kiểm tra monitoring" variant="secondary" onPress={() => {
+        track('monitoring_probe')
+        reportFailure('MONITORING_PROBE')
+        setError('Đã yêu cầu gửi sự kiện kiểm tra. Kết quả xuất hiện trên Firebase khi có mạng.')
+      }} />}
 
       {!!(error || warning) && <Text accessibilityRole="alert">{error || warning}</Text>}
       <Text style={styles.groupTitle}>TÀI KHOẢN</Text>

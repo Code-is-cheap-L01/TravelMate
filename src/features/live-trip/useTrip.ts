@@ -1,3 +1,4 @@
+import { track } from '../../monitoring/metrics'
 import { useAccount } from '../../store/AccountProvider'
 import { useEffect, useState } from 'react'
 import { AppState, Linking, Platform } from 'react-native'
@@ -91,6 +92,7 @@ export function useTrip(source: LiveSource) {
     showNotice(false)
     try {
       const p = await device.access(true)
+      track('gps_permission', { status: p })
       setPermission(p)
       if (p === 'blocked' || p === 'disabled') await device.settings(p === 'disabled')
       else if (p !== 'ready') notify('Chưa có vị trí. Bạn vẫn có thể chọn điểm thủ công.')

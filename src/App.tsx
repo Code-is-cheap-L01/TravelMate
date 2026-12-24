@@ -1,3 +1,4 @@
+import { initializeMonitoring } from './monitoring/firebase'
 import { saveBank } from './features/expenses/vietqr/bankStorage'
 import { AccountLiveTrip } from './features/live-trip/AccountLiveTrip'
 import { validateInviteCodeInput } from './features/trips/itineraryValidation'
@@ -41,6 +42,7 @@ const Tabs = createBottomTabNavigator<MainTabs>()
 const icons = { home: 'home-outline', trips: 'map-outline', expenses: 'wallet-outline', profile: 'person-outline' } as const
 
 export default function App() {
+  useEffect(() => { void initializeMonitoring() }, [])
   const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
   const navigationRef = useNavigationContainerRef<Routes>()
   const [interests, setInterests] = useState<string[]>()

@@ -17,3 +17,6 @@ backend/.local/
 .env
 .env.*
 !.env.example
+
+# Firebase Android client configuration is provided locally or by EAS file environment variable.
+google-services.json

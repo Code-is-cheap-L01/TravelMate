@@ -1,3 +1,4 @@
+import { track, reportFailure } from "../../monitoring/metrics";
 import { Button, TextField } from "../../shared/Primitives";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
@@ -48,6 +49,7 @@ export default function ExpenseBottomSheet({
     initialized.current = true;
     const now = Date.now();
     setOpenedAtMs(now);
+    track("expense_form_opened");
     setTitle(activity ? activity.name : "");
     setAmountText("");
     setError("");
@@ -130,7 +132,11 @@ export default function ExpenseBottomSheet({
         splits,
         entryDurationMs: durationMs,
       });
+      const elapsed = Date.now() - (openedAtMs || Date.now());
+      track("expense_saved", { duration_ms: elapsed, within_10_seconds: elapsed <= 10000 ? 1 : 0 });
     } catch {
+      track("expense_save_failed");
+      reportFailure("EXPENSE_SAVE_FAILED");
       setError("Không lưu được khoản chi. Vui lòng thử lại.");
     } finally {
       submitting.current = false;

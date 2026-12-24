@@ -17,7 +17,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend.onrender.com/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend-2rr4.onrender.com/v1"
       }
     },
     "production": {
@@ -26,7 +26,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend.onrender.com/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://travelmate-backend-2rr4.onrender.com/v1"
       }
     }
   }

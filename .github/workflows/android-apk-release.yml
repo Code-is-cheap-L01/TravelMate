@@ -98,4 +98,4 @@ jobs:
 
             - **Tương thích Android:** minSdk 24 (Android 7.0+), kiểm thử trên Android 13 (API Level 33) và Android 16 (API Level 36).
             - **File cài đặt trực tiếp:** Tải file `.apk` đính kèm bên dưới và cài đặt trực tiếp trên thiết bị Android.
-            - **Backend API:** `${{ vars.API_BASE_URL || 'https://travelmate-backend.onrender.com/v1' }}`
+            - **Backend API:** `${{ vars.API_BASE_URL || 'https://travelmate-backend-2rr4.onrender.com/v1' }}`

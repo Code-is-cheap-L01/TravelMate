@@ -166,12 +166,17 @@ npm test
 ```
 
 ### Triển khai lên Render + Neon
+
+Backend đang sử dụng [Render tại Singapore](https://travelmate-backend-2rr4.onrender.com/v1/health). URL API là `https://travelmate-backend-2rr4.onrender.com/v1`. Service `travelmate-backend` triển khai thủ công từ nhánh `integration-task-3`. Sau khi push, chọn Manual Deploy trong Render và kiểm tra health trả HTTP 200 cùng `database: connected`. Giữ nguyên khóa mã hóa giữa các lần triển khai.
+
+Chỉ thực hiện các bước sau khi tạo môi trường mới.
+
 1. Provision PostgreSQL trên Neon (xem lệnh Neon CLI trong `docs/plan.md`).
 2. Trên **Render**, tạo mới bằng **Blueprint** trỏ tới file `render.yaml` ở thư mục gốc repo.
 3. Cấu hình các biến môi trường bí mật trên Render Dashboard (không commit vào repo):
    - `DATABASE_URL`: Pooled PostgreSQL connection string của Neon.
    - `AUTH_CACHE_ENCRYPTION_KEY`: Chuỗi 64 ký tự hex ngẫu nhiên.
-4. Render tự chạy `npm ci && npm run build`, khởi động server (tự áp dụng migration) và giám sát `/v1/health`.
+4. Render chạy `npm ci --include=dev && npm run build`, khởi động server (tự áp dụng migration) và giám sát `/v1/health`.
 
 ---
 

@@ -20,3 +20,4 @@ backend/.local/
 
 # Firebase Android client configuration is provided locally or by EAS file environment variable.
 google-services.json
+firebase-debug*.log

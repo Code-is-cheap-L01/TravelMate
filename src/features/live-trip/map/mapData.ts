@@ -14,14 +14,14 @@ export function mapData({ stops, targetId, position, path, pin, onPick }: MapPro
     path,
     picking: !!onPick,
     pin: pin && valid(pin) ? [pin.latitude, pin.longitude] : null,
-    points: stops.flatMap((s) =>
+    points: stops.flatMap((s, index) =>
       valid(s.location)
         ? [
             {
               id: s.id,
               name: s.name,
               status: s.status,
-              position: s.position,
+              position: index + 1,
               active: s.id === targetId,
               lat: s.location.latitude,
               lng: s.location.longitude,

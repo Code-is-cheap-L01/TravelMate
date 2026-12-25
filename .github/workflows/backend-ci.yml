@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify no .env secret files are tracked
         run: |
-          if git ls-files | grep -E '(^|/)\.env($|\.(?!example$))'; then
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -Ev '(^|/)\.env\.example$'; then
             echo "ERROR: Real .env file is tracked in git!"
             exit 1
           fi

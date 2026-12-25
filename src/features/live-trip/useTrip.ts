@@ -51,14 +51,20 @@ export function useTrip(source: LiveSource) {
       disposed = true
     }
   }, [active, refresh, !!target])
+  // Snapshot refreshes recreate stop objects. Keep the GPS subscription and its
+  // first-fix deadline unless the target or its coordinates actually change.
+  const targetId = target?.id
+  const latitude = target?.location?.latitude
+  const longitude = target?.location?.longitude
   useEffect(() => {
     let disposed = false,
       sub: { remove: () => void } | undefined
     setPosition(null)
-    const key = 'zone:' + target?.id
+    const key = 'zone:' + targetId
     let last = (device.read(key) as Zone) ?? 'unknown'
     setZone(last)
-    if (!active || permission !== 'ready' || !target) return
+    if (!active || permission !== 'ready' || !targetId) return
+    const destination = latitude == null || longitude == null ? null : { latitude, longitude }
     const fail = (terminal: boolean) => {
       if (!disposed) {
         setPosition(null)
@@ -66,12 +72,19 @@ export function useTrip(source: LiveSource) {
         else recheck((n) => n + 1)
       }
     }
+    const firstFix = setTimeout(() => {
+      if (!disposed) {
+        setPermission('error')
+        notify('Chưa xác định được vị trí. Hãy kiểm tra GPS hoặc chọn điểm thủ công.')
+      }
+    }, 20000)
     device
       .watch((coords) => {
         if (disposed || !valid(coords)) return
+        clearTimeout(firstFix)
         setPosition(coords)
-        if (!valid(target.location)) return
-        const updated = detect(last, meters(coords, target.location), coords.accuracy)
+        if (!valid(destination)) return
+        const updated = detect(last, meters(coords, destination), coords.accuracy)
         if (last !== updated) {
           last = updated
           device.write(key, last)
@@ -85,9 +98,10 @@ export function useTrip(source: LiveSource) {
       .catch(() => fail(true))
     return () => {
       disposed = true
+      clearTimeout(firstFix)
       sub?.remove()
     }
-  }, [active, permission, target])
+  }, [active, permission, targetId, latitude, longitude])
   async function enable() {
     showNotice(false)
     try {

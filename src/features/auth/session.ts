@@ -142,7 +142,17 @@ export function createSessionManager(baseUrl: string, storage: SessionStorage, u
       if (!name || name.length > 40) throw new Error('Tên cần có từ 1 đến 40 ký tự.')
       if (pendingGuest?.name !== name) pendingGuest = { name, deviceId: uuid(), key: uuid() }
       const expected = generation
-      const session = await publicAuth.guest(pendingGuest.deviceId, name, pendingGuest.key)
+      const attempt = pendingGuest
+      const session = await publicAuth.guest(attempt.deviceId, name, attempt.key).catch(async error => {
+        // A cold server may outlast the normal timeout. Replay only this keyed guest request.
+        if (!(error instanceof ApiError) ||
+          (error.code !== 'TIMEOUT' && ![502, 503, 504].includes(error.status))) throw error
+        if (error.code !== 'TIMEOUT') await new Promise(resolve => setTimeout(resolve, 1000))
+        if (generation !== expected || pendingGuest !== attempt || current) throw expired()
+        const retry = authApi(createClient(baseUrl, undefined, 45000))
+        return retry.guest(attempt.deviceId, name, attempt.key)
+      })
+      if (pendingGuest !== attempt || current) throw expired()
       await commit({ session, rotationKey: uuid() }, expected)
       pendingGuest = undefined
     },

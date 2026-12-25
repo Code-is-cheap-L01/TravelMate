@@ -1,6 +1,6 @@
 # Giao diện TravelMate · Bước 9
 
-Ảnh chụp Chrome 375 × 812 từ hai phiên khách. Dữ liệu, vị trí và mã QR đều dùng cho kiểm thử. Chọn ảnh để mở bản gốc.
+Ảnh chụp Chrome 375 × 812 từ phiên khách và tài khoản email. Dữ liệu, vị trí và mã QR đều dùng cho kiểm thử. Chọn ảnh để mở bản gốc.
 
 ## Bắt đầu và tài khoản
 
@@ -75,3 +75,10 @@
 <a href="settings.png"><img src="settings.png" width="228" alt="Cài đặt ứng dụng" title="Cài đặt ứng dụng"></a>
 <a href="preferences.png"><img src="preferences.png" width="228" alt="Cập nhật sở thích" title="Cập nhật sở thích"></a>
 <a href="logout.png"><img src="logout.png" width="228" alt="Xác nhận đăng xuất" title="Xác nhận đăng xuất"></a>
+
+## Tài khoản email
+
+<a href="auth-register-error.png"><img src="auth-register-error.png" width="228" alt="Xác nhận mật khẩu không khớp" title="Xác nhận mật khẩu không khớp"></a>
+<a href="auth-login-error.png"><img src="auth-login-error.png" width="228" alt="Đăng nhập sai mật khẩu" title="Đăng nhập sai mật khẩu"></a>
+<a href="auth-home.png"><img src="auth-home.png" width="228" alt="Trang chủ sau đăng nhập" title="Trang chủ sau đăng nhập"></a>
+<a href="auth-upgrade.png"><img src="auth-upgrade.png" width="228" alt="Nâng cấp tài khoản khách" title="Nâng cấp tài khoản khách"></a>

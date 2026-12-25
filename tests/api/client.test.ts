@@ -52,6 +52,16 @@ test('v1 client works with a temporary backend and in-memory session', async () 
   }
 })
 
+test('temporary gateway failures show a retry message without resubmitting a write', async t => {
+  for (const status of [502, 503, 504]) {
+    const mock = t.mock.method(globalThis, 'fetch', async () => new Response('<html>', { status }))
+    await assert.rejects(createClient('http://localhost')('/auth/register', { method: 'POST' }),
+      { status, code: 'SERVICE_UNAVAILABLE', message: /thử lại/ })
+    assert.equal(mock.mock.callCount(), 1)
+    mock.mock.restore()
+  }
+})
+
 test('timeout and invalid JSON are distinct failures', async t => {
   t.mock.method(globalThis, 'fetch', (_url: string, options: RequestInit) =>
     new Promise((_, reject) => options.signal?.addEventListener('abort', () => reject(new Error('aborted')))))

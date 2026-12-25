@@ -1,0 +1,50 @@
+name: Integration checks
+
+on:
+  push:
+    branches: [integration]
+  pull_request:
+    branches: [integration]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check for tracked environment and Firebase files
+        run: |
+          if git ls-files | grep -E '(^|/)(google-services\.json$|\.env($|\.))' | grep -Ev '(^|/)\.env\.example$'; then
+            echo "::error::Remove local configuration files from Git."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          npm ci --prefix backend
+      - name: Check types
+        run: |
+          pnpm typecheck
+          pnpm typecheck:models
+          npm --prefix backend run typecheck
+      - name: Run unit, monitoring and API tests
+        run: |
+          pnpm test
+          pnpm test:monitoring
+          pnpm test:api
+          pnpm backend:test
+      - name: Test web app and map in Chrome
+        # Metro generates map.generated.json during the web export.
+        run: |
+          pnpm test:web
+          pnpm test:map

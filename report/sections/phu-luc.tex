@@ -1,9 +1,9 @@
 \section{Hướng dẫn tái hiện bản minh họa}\label{app:run}
 \begin{enumerate}[leftmargin=*]
-\item Cài Node.js, pnpm và Expo Go. Tại thư mục gốc chạy \texttt{pnpm install}. Tạo cấu hình cục bộ theo \texttt{.env.example}, đặt \texttt{DATABASE\_URL} trỏ tới cơ sở dữ liệu riêng dùng cho thử nghiệm.
-\item Với cơ sở dữ liệu thử mới, chạy \texttt{pnpm backend:migrate} rồi \texttt{pnpm backend:seed}. Giữ môi trường phát triển và bật tuyến demo.
-\item Chạy \texttt{pnpm start:backend}. Từ điện thoại cùng Wi-Fi, mở địa chỉ máy tính ở cổng 3001 với đường dẫn \texttt{/health}. Kiểm tra trạng thái \texttt{connected}.
-\item Trong cửa sổ thứ hai chạy \texttt{pnpm start}. Quét mã QR bằng Expo Go. Đối chiếu tên chuyến, điểm dừng và khoản chi trên trang chủ với phản hồi \texttt{/v1/demo/trip}.
+\item Với nhánh integration, cài Node.js 24, pnpm và Expo Go. Chạy \texttt{pnpm install} và \texttt{npm ci --prefix backend} từ thư mục gốc.
+\item Đặt \texttt{DATABASE\_URL=pglite://.local/travelmate} trong \texttt{backend/.env} cho cơ sở dữ liệu thử riêng. Chạy \texttt{pnpm start:backend}.
+\item Trên điện thoại cùng Wi-Fi, kiểm tra \texttt{/v1/health} tại IP LAN máy tính, cổng 3000. Đặt \texttt{EXPO\_PUBLIC\_API\_BASE\_URL} trong \texttt{.env} ở thư mục gốc tới địa chỉ đó với đường dẫn \texttt{/v1}.
+\item Mở cửa sổ khác, chạy \texttt{pnpm start}, quét mã QR bằng Expo Go. Tạo phiên khách, tạo chuyến đi rồi nâng cấp trong Hồ sơ. Đăng nhập lại để kiểm tra chuyến đi. Expo Go không kiểm chứng được Firebase native.
 \end{enumerate}
 
 \subsection{Kiểm tra kiểu và phản hồi lỗi}

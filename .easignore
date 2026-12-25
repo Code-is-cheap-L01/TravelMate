@@ -16,6 +16,7 @@ credentials.json
 backend/.local/
 .env
 .env.*
+firebase-debug*.log
 
 
 /.git/

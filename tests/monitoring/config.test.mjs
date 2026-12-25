@@ -20,7 +20,21 @@ test('release requires Firebase file, validates Android package and attaches nat
     assert.throws(() => configure({ config }), /Missing GOOGLE_SERVICES_JSON/)
     writeFileSync(file, JSON.stringify({ client: [{ client_info: { android_client_info: { package_name: 'wrong' } } }] }))
     assert.throws(() => configure({ config }), /Firebase Android package/)
-    writeFileSync(file, JSON.stringify({ client: [{ client_info: { android_client_info: { package_name: config.android.package } } }] }))
+    writeFileSync(file, '{"sensitive":')
+    assert.throws(() => configure({ config }), /^Error: Cannot read GOOGLE_SERVICES_JSON as valid JSON\.$/)
+    writeFileSync(file, '{"type":"service_account"}')
+    assert.throws(() => configure({ config }), /service account/)
+    const client = { client_info: { android_client_info: { package_name: config.android.package },
+      mobilesdk_app_id: '1:123:android:abc' } }
+    const services = { project_info: { project_number: '123', project_id: 'test' }, client: [client] }
+    writeFileSync(file, JSON.stringify(services))
+    assert.throws(() => configure({ config }), /API key/)
+    client.api_key = [{ current_key: 'fixture' }]
+    services.project_info.project_number = '456'
+    writeFileSync(file, JSON.stringify(services))
+    assert.throws(() => configure({ config }), /inconsistent/)
+    services.project_info.project_number = '123'
+    writeFileSync(file, JSON.stringify(services))
     const result = configure({ config })
     assert.equal(result.extra.firebaseMonitoring, true)
     assert.equal(result.android.googleServicesFile, file)

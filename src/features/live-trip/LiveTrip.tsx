@@ -50,6 +50,7 @@ function distance(p: Point | null, stop: Stop) {
   return (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') + ' đường thẳng'
 }
 function Card({
+  ordinal,
   timeZone,
   stop,
   position,
@@ -57,6 +58,7 @@ function Card({
   select,
 }: {
   timeZone?: string
+  ordinal: number
   stop: Stop
   position: Point | null
   label: string
@@ -65,7 +67,7 @@ function Card({
   return (
     <Pressable onPress={select} accessibilityRole="button" style={s.row}>
       <View style={s.circle}>
-        <Text style={s.action}>{stop.position}</Text>
+        <Text style={s.action}>{ordinal}</Text>
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text style={s.action}>
@@ -253,10 +255,11 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
               /{t.stops.length} điểm đã đến
             </Text>
             {tab === 1 ? (
-              t.stops.map((p) => (
+              t.stops.map((p, index) => (
                 <Card timeZone={trip.timeZone}
                   key={p.id}
                   stop={p}
+                  ordinal={index + 1}
                   position={t.position}
                   select={() => select(p)}
                   label={
@@ -295,6 +298,7 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                 )}
                 <Card timeZone={trip.timeZone}
                   stop={stop}
+                  ordinal={t.stops.indexOf(stop) + 1}
                   position={t.position}
                   label={t.current ? 'Chặng hiện tại' : 'Điểm kế tiếp'}
                   select={() => select(stop)}
@@ -305,6 +309,7 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                 {t.current && t.next && (
                   <Card timeZone={trip.timeZone}
                     stop={t.next}
+                    ordinal={t.stops.indexOf(t.next) + 1}
                     position={t.position}
                     label="Điểm kế tiếp"
                     select={() => select(t.next)}

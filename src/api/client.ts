@@ -57,6 +57,9 @@ export function createClient(baseUrl: string, token?: () => string | undefined, 
       try {
         data = JSON.parse(text)
       } catch {
+        if ([502, 503, 504].includes(status)) {
+          throw new ApiError(status, 'SERVICE_UNAVAILABLE', 'Máy chủ tạm thời chưa phản hồi. Vui lòng thử lại sau ít phút.')
+        }
         throw new ApiError(response.status, 'INVALID_RESPONSE', 'Phản hồi máy chủ không hợp lệ.')
       }
       if (!response.ok) {

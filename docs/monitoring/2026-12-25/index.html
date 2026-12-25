@@ -1,0 +1,34 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>TravelMate • Giám sát ứng dụng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.48 Arial,sans-serif;color:#1a3349;background:#e4edf4}section{width:794px;height:1122px;background:white;padding:48px 54px;margin:16px auto;position:relative;break-after:page}section:last-child{break-after:auto}header,footer{display:flex;justify-content:space-between;color:#075f9b;font:bold 13px Arial;letter-spacing:1px;border-bottom:2px solid #0a74c5;padding-bottom:12px}footer{border:0;border-top:1px solid #ccdae4;padding:12px 0 0;position:absolute;bottom:34px;left:54px;right:54px;font-size:12px}h1{font-size:32px;line-height:1.15;letter-spacing:-.8px;margin:27px 0 10px}h2{font-size:20px;margin:23px 0 7px}p{margin:6px 0 12px}small,figcaption{color:#526b7b;font-size:13px}figure{margin:0 0 0 21px;float:right;width:154px}img{width:100%;border:1px solid #d5e0eb}aside{border-left:4px solid #07877b;background:#ebf7f6;padding:14px 17px;clear:both;margin-top:20px}article{display:flex;gap:10px;margin:22px 0}article div{flex:1;background:#edf5ff;padding:13px;font-size:13px}b{color:#075897}article b{display:block;font-size:29px}table{width:100%;border-collapse:collapse;margin:9px 0 14px}td,th{padding:9px 5px;text-align:left;border-bottom:1px solid #dae4ef;font-size:14px}th{color:#075897}a{color:#125e9b}i{display:block;background:#e2ebf4;width:172px;height:10px}em{height:100%;display:block;background:#008475} section:first-of-type table{width:500px} section:first-of-type td,section:first-of-type th{font-size:13px} section{font-size:14.5px} @page{size:A4;margin:0}@media print{section{margin:0;width:210mm;height:296mm}body{background:white}*{print-color-adjust:exact}}
+</style>
+<section><header>TRAVELMATE &nbsp; / &nbsp; ANDROID 1.0.0<span>25.12.2026</span></header>
+<h1>Độ ổn định của ứng dụng</h1>
+<small>Firebase Crashlytics · 00:00 ngày 24/12 đến 08:48:29 ngày 25/12/2026 · giờ Việt Nam</small>
+<article><div><b>1</b>Người dùng theo SDK</div><div><b>4</b>Phiên ghi nhận</div><div><b>0</b>Lỗi gây thoát</div><div><b>0</b>Lần không phản hồi</div></article>
+<figure><img src="probe.png"><figcaption>Ảnh máy ảo Android sau khi nhấn nút gửi sự kiện kiểm tra.</figcaption></figure>
+<h2>Sự kiện đã tới máy chủ</h2>
+<p>Crashlytics ghi nhận đúng một sự kiện thuộc loại không gây thoát ứng dụng. Nội dung <b>MONITORING_PROBE</b> trùng với mã do nhóm chủ động gửi từ màn hình Cài đặt. Điều này xác nhận đường truyền báo cáo lỗi hoạt động trong lần thử.</p>
+<table><tr><th>Loại sự kiện</th><th>Số lần</th><th>Phiên bị ảnh hưởng</th></tr><tr><td>Gây thoát (Fatal)</td><td>0</td><td>0/4</td></tr><tr><td>Không phản hồi (ANR)</td><td>0</td><td>0/4</td></tr><tr><td>Không gây thoát (Non-fatal)</td><td>1</td><td>1/4</td></tr></table>
+<h2>Cách đọc hai tỷ lệ</h2>
+<p>Khi chỉ xét lỗi gây thoát, cả 4/4 phiên đều không gặp sự cố. Khi tính mọi loại sự kiện, 3/4 phiên không ghi nhận lỗi. Chênh lệch đến từ lần thử chủ động. Không có bằng chứng ứng dụng bị thoát ở phiên đó.</p>
+<aside><b>Giới hạn của mẫu</b><br>Chỉ một người dùng theo cách đếm của SDK. Không thể suy ra tỷ lệ ổn định của toàn bộ người dùng hoặc so sánh hai APK cùng phiên bản 1.0.0. Các phiên tắt chia sẻ có thể không xuất hiện trong tập dữ liệu.</aside>
+<h2>Đối chiếu với Analytics</h2><p>Nhật ký Android ngày 25/12 ghi nhận <b>monitoring_probe</b> lúc 05:20:30 và phản hồi tải lên HTTP 204 lúc 05:20:31. Phiên dùng DebugView. Đây là bằng chứng kỹ thuật về lần gửi, chưa xác nhận số người dùng trong báo cáo Analytics.</p>
+<small>Nguồn: Firebase CLI, báo cáo appSummary theo từng loại lỗi và topIssues. Bảng trên do nhóm tổng hợp từ dữ liệu xuất, không phải ảnh Firebase Console.</small>
+<footer>GIÁM SÁT ỨNG DỤNG<span>01 / 02</span></footer></section>
+<section><header>TRAVELMATE &nbsp; / &nbsp; PHÂN TÍCH TƯƠNG TÁC<span>25.12.2026</span></header>
+<h1>Nhóm đã dùng chức năng nào?</h1>
+<small>Dữ liệu tổng hợp từ PostgreSQL trên Neon · Cùng khoảng thời gian với trang 1</small>
+<p>Trong ba chuyến mới còn lại sau bước lọc dữ liệu thử, cả ba đều có điểm dừng và hai chuyến đã ghi chi phí. Tại cuối kỳ quan sát, cả ba chuyến đều chỉ có một thành viên đang tham gia.</p>
+<table><tr><th>Đặc điểm của chuyến đi</th><th>Tỷ lệ trong mẫu</th><th>Số chuyến</th></tr>
+<tr><td>Có ít nhất một điểm dừng</td><td><i><em style="width:100%"></em></i></td><td>3/3</td></tr>
+<tr><td>Có ít nhất một khoản chi</td><td><i><em style="width:66.67%"></em></i></td><td>2/3</td></tr>
+<tr><td>Có từ hai thành viên</td><td><i></i></td><td>0/3</td></tr></table>
+<small>Loại tên chuyến và tên chủ chuyến bắt đầu bằng QA, Test, Demo cùng email mẫu thuộc example.org, example.com, example.net. Bộ lọc có thể bỏ sót dữ liệu thử hoặc loại nhầm chuyến thật. Đơn vị tính là chuyến, không phải người. Chưa xác nhận được số người ngoài nhóm.</small>
+<h2>Ba ưu tiên cải tiến</h2>
+<figure><img src="live.png"><figcaption>Bản thử afc88a2a trên máy ảo. Điểm đầu mang số 1, GPS đang bật.</figcaption></figure>
+<p><b>1. Kiểm tra khả năng tìm nút mời.</b> Chưa thấy chuyến nào có nhiều người, nhưng mẫu quá nhỏ để kết luận người dùng gặp khó khăn. Cho người thử tự mời bạn sau khi tạo chuyến. Đo tỷ lệ tham gia thành công trong 24 giờ trước khi quyết định đưa nút mời lên màn hình chính.</p>
+<p><b>2. Đo cả thời gian ghi chi và lượt bỏ dở.</b> Hai chuyến có khoản chi chỉ cho biết thao tác đã diễn ra. Dùng sự kiện mở biểu mẫu và lưu thành công để đánh giá quá trình. Bổ sung sự kiện hủy để phân biệt bỏ dở với lỗi lưu. Tính tỷ lệ lưu trong 10 giây trên tổng số lần lưu thành công.</p>
+<p><b>3. Tách lỗi thử khỏi lỗi sử dụng.</b> Loại MONITORING_PROBE khi thống kê sự cố thực tế. Theo dõi riêng số lần tạo phiên khách hết thời gian chờ và tỷ lệ phục hồi sau khi thử lại. Phân biệt từng bản cài bằng mã phiên bản riêng.</p>
+<aside><b>Đợt đo tiếp theo</b><br>Mời ít nhất 5 người ngoài nhóm dùng APK trên điện thoại thật. Ghi nhận riêng số người đồng ý chia sẻ. Tắt DebugView, đối chiếu hai bảng điều khiển cùng khoảng ngày và không gán số người thử cho số định danh SDK.</aside>
+<footer>NGUỒN DỮ LIỆU VÀ GIỚI HẠN<span>02 / 02</span></footer></section></html>

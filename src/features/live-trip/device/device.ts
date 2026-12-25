@@ -24,7 +24,7 @@ export const watch = (
   onError: (terminal: boolean) => void,
 ) =>
   Location.watchPositionAsync(
-    { accuracy: Location.Accuracy.High, distanceInterval: 10, timeInterval: 5000 },
+    { accuracy: Location.Accuracy.High, distanceInterval: 10, timeInterval: 5000, mayShowUserSettingsDialog: false },
     (fix) => {
       if (Date.now() - fix.timestamp < 60000) onFix(fix.coords)
     },

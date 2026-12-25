@@ -1,7 +1,8 @@
 import path from 'node:path'
 
 export async function capture(page, name) {
-  if (process.argv.includes('--screenshots')) {
+  if (process.argv.includes('--screenshots') ||
+    (process.argv.includes('--auth-screenshots') && /^(auth-|login|settings$|profile$|logout$|rename$)/.test(name))) {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(350)
     const folder = process.env.TM_CAPTURE_DIR || path.join('assets', 'screenshots', 'step-9')
@@ -31,6 +32,7 @@ export async function assertTabsFit(page) {
 export async function checkMap(page) {
   const map = page.frameLocator('iframe')
   await map.locator('.trip-stop').first().waitFor()
+  if ((await map.locator('.trip-stop').first().textContent()) !== '1') throw Error('First live stop must be numbered 1')
   await map.locator('.leaflet-control-zoom-in').click()
   await map.getByText('Toàn tuyến').click()
   await capture(page, 'map')

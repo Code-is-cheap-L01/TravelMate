@@ -4,14 +4,36 @@
 
 Đã thêm React Native Firebase 27.2.0 cho Analytics và Crashlytics trên Android. `app.config.js` gắn native plugins khi có cấu hình Firebase đúng package. Preview và production yêu cầu cấu hình này. Web, Expo Go và các test Node không gửi monitoring. Cần build lại APK vì các SDK có native module, cập nhật JavaScript qua OTA là chưa đủ.
 
-Chưa truy cập được Firebase project, chưa có `google-services.json`, chưa xác minh APK hoặc dữ liệu trên Firebase Console. Code không tạo project hay dữ liệu giả. Monitoring mới hỗ trợ thu thập bằng chứng cho mục 4.3, nhóm vẫn cần chạy thử với người dùng và phân tích kết quả để hoàn thành Assignment 3.
+Đã đăng ký Android app `com.codeischeap.travelmate` trong project `travelmate-ad09d` và xác nhận Google Analytics có luồng dữ liệu cho app này. Expo đã nạp được plugin từ cấu hình thật trên máy. File `google-services.json` được Git bỏ qua. Chưa xác minh sự kiện Analytics hoặc báo cáo Crashlytics từ thiết bị. Nhóm vẫn cần chạy thử với người dùng và phân tích kết quả để hoàn thành Assignment 3.
+
+## Kiểm tra Firebase trên máy, chưa tạo APK
+
+Trong PowerShell tại thư mục gốc, đăng nhập bằng tài khoản Google của nhóm rồi liệt kê project.
+
+```powershell
+pnpm dlx firebase-tools login
+pnpm dlx firebase-tools projects:list
+pnpm dlx firebase-tools apps:list ANDROID --project YOUR_PROJECT_ID
+```
+
+Thay `YOUR_PROJECT_ID` bằng Firebase Project ID của nhóm. ID dự án Expo không dùng được ở đây. Dùng `--project` để chọn đích cho từng lệnh. Không cần chạy `firebase init` vì dự án đã có `firebase.json` cho React Native Firebase.
+
+Sau khi tải file Android từ Firebase Console vào thư mục gốc, chạy kiểm tra cấu hình mà không in nội dung JSON.
+
+```powershell
+git check-ignore google-services.json
+node -e "process.env.REQUIRE_FIREBASE_MONITORING='1'; require('./app.config.js')({config:require('./app.json').expo}); console.log('Firebase Android config OK')"
+pnpm test:monitoring
+```
+
+Kiểm tra này xác nhận cấu trúc file và package. Cần đối chiếu project trên Console và kiểm chứng sự kiện trên Android riêng.
 
 ## Kết nối Firebase và EAS
 
 1. Trong Firebase Console, chọn project của nhóm hoặc tạo project TravelMate và bật Google Analytics. Chọn tài khoản Analytics và thiết lập dữ liệu phù hợp với nhóm.
 2. Đăng ký Android app có package `com.codeischeap.travelmate`. Tải file `google-services.json`. Đây là cấu hình client, tuyệt đối không dùng service-account JSON hoặc private key thay thế.
 3. Đặt file tại gốc repo để build từ máy này, hoặc đặt biến `GOOGLE_SERVICES_JSON` thành đường dẫn file. File ở gốc đã được Git bỏ qua.
-4. Với GitHub Actions, thêm repository secret `GOOGLE_SERVICES_JSON` có giá trị là toàn bộ nội dung JSON. Workflow kiểm tra package rồi tạo file tại gốc, EAS upload cùng source theo `.easignore` hiện tại. Giữ secret `EXPO_TOKEN` đã có để build EAS. Với build từ máy cá nhân, file tại gốc là đủ. Có thể dùng EAS File variable `GOOGLE_SERVICES_JSON` cho preview/production thay thế, nhưng cần bảo đảm file cũng có sẵn khi CLI resolve config ở máy khởi chạy. File visibility Secret chỉ đọc được trên EAS server, nên vẫn cần bản local cho bước resolve này.
+4. Với GitHub Actions, thêm repository secret `GOOGLE_SERVICES_JSON` có giá trị là toàn bộ nội dung JSON. Workflow kiểm tra package rồi tạo file tại gốc, EAS upload cùng source theo `.easignore` hiện tại. Cấu hình secret `EXPO_TOKEN` để build EAS. Với build từ máy cá nhân, file tại gốc là đủ. Có thể dùng EAS File variable `GOOGLE_SERVICES_JSON` cho preview/production thay thế, nhưng cần bảo đảm file cũng có sẵn khi CLI resolve config ở máy khởi chạy. File visibility Secret chỉ đọc được trên EAS server, nên vẫn cần bản local cho bước resolve này.
 5. Bật Crashlytics trong Firebase Console. Giữ nguyên backend Render/Neon. Không cần chuyển dữ liệu nghiệp vụ sang Firebase.
 6. Chạy kiểm tra và build APK.
 
@@ -92,7 +114,7 @@ Chọn một vấn đề có bằng chứng, sửa, kiểm thử lại với cù
 
 ## Kiểm tra tự động và nguồn tham khảo
 
-Các kiểm tra đã đạt khi tích hợp gồm 53 unit test, 10 API test, 3 monitoring test, typecheck và model typecheck. Android JavaScript export và web E2E đã chạy thành công. Các kiểm tra này không thay thế việc build native APK và xác nhận SDK gửi dữ liệu vào Firebase project thực tế.
+Các kiểm tra đã đạt trên nhánh integration gồm 53 unit test, 12 API test, 3 monitoring test, typecheck và model typecheck. Android JavaScript export và web E2E đã chạy thành công. Các kiểm tra này không thay thế việc build native APK và xác nhận SDK gửi dữ liệu vào Firebase project thực tế.
 
 - [Expo và Firebase](https://docs.expo.dev/guides/using-firebase/)
 - [React Native Firebase setup](https://rnfirebase.io/)

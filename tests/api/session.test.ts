@@ -4,6 +4,39 @@ import { randomUUID } from 'node:crypto'
 import { createLiveTestServer } from '../../backend/tests/helpers/test-server.ts'
 import { createSessionManager, type SavedSession, type SessionStorage } from '../../src/features/auth/session.ts'
 import { useAuthStore } from '../../src/store/authStore.ts'
+import { ApiError } from '../../src/api/client.ts'
+
+test('guest creation retries a timeout once with the original device and idempotency key', async t => {
+  const storage = memoryStorage()
+  const manager = createSessionManager('http://localhost/v1', storage, randomUUID)
+  const attempts: RequestInit[] = []
+  t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+    attempts.push(options)
+    if (attempts.length === 1) throw new ApiError(0, 'TIMEOUT', 'slow')
+    return Response.json({ user: { id: 'guest', displayName: 'An', isGuest: true } })
+  })
+  try {
+    await manager.createGuest('An')
+    assert.equal(attempts.length, 2)
+    assert.equal(attempts[0].body, attempts[1].body)
+    const keys = attempts.map(a => new Headers(a.headers).get('Idempotency-Key'))
+    assert.ok(keys[0])
+    assert.equal(keys[0], keys[1])
+    assert.equal((await storage.read())?.session.user.id, 'guest')
+  } finally { await manager.logout() }
+})
+
+test('guest retry stops after two failures and never retries client errors', async t => {
+  for (const status of [503, 400]) {
+    const storage = memoryStorage()
+    const manager = createSessionManager('http://localhost/v1', storage, randomUUID)
+    const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status }))
+    await assert.rejects(manager.createGuest('An'), { status })
+    assert.equal(mock.mock.callCount(), status === 503 ? 2 : 1)
+    assert.equal(await storage.read(), null)
+    mock.mock.restore()
+  }
+})
 
 function memoryStorage() {
   const vault = new Map<string, SavedSession>()

@@ -1,0 +1,93 @@
+\section{Kiểm thử và phát hành}\label{sec:test}
+\subsection{Mục tiêu và chiến lược kiểm thử}
+Chia nhầm người, mất khoản khi tắt máy và cho người ngoài sửa chuyến là các lỗi ảnh hưởng trực tiếp đến cả nhóm. Kiểm thử ưu tiên tính đúng của dữ liệu và quyền truy cập, sau đó kiểm tra thao tác trên giao diện và khả năng phục hồi khi mất mạng.
+
+\subsection{Môi trường và nguồn kết quả}
+Ngày 25/12/2026, các bộ tự động chạy trên mã tích hợp trong môi trường phát triển. Biên bản Android ghi hai lần thử trên máy ảo API 37, màn hình 1080 $\times$ 2340. Bản f5bb4a90 dùng để khảo sát ban đầu. Bản afc88a2a chỉ thử lại bốn vấn đề tại mục~\ref{sec:regression}. Cả hai cùng mang phiên bản 1.0.0 \cite{qa}.
+\begin{bang}{Các bộ kiểm thử chạy lại ngày 25/12/2026}{P{.24}P{.49}P{.18}}
+\textbf{Bộ kiểm tra}&\textbf{Phạm vi}&\textbf{Kết quả}\\\midrule
+Kiểu dữ liệu & Ứng dụng, mô hình và dịch vụ & Đạt cả ba\\
+Đơn vị & Quy tắc xử lý trên ứng dụng & 53/53 đạt\\
+Giao tiếp dịch vụ & Phản hồi, xử lý lỗi và thử lại & 14/14 đạt\\
+Máy chủ & Phiên, quyền truy cập và lưu dữ liệu & 17/17 đạt\\
+Giám sát & Hành vi của lớp ghi nhận sự kiện & 3/3 đạt\\
+Trình duyệt & Hành trình tích hợp và giao tiếp với bản đồ & Đạt từng bộ\\
+\end{bang}
+
+\subsection{Dịch vụ và phân quyền}
+Máy chủ cần từ chối phiên không hợp lệ, kiểm tra vai trò trước khi sửa chuyến và tránh ghi lặp yêu cầu đã xử lý. Bộ thử dịch vụ đạt các kiểm tra tự động. Với yêu cầu tạo khách bị quá hạn, hai ca phía ứng dụng kiểm tra giới hạn gửi lại và việc giữ nguyên mã thao tác.
+
+\subsection{Tạo chuyến và lập lịch cùng nhau}
+Trong phép thử trên trình duyệt, hai phiên khách tham gia cùng chuyến qua lời mời và cập nhật lịch chung thành công. Trên Android, bản mới lưu được điểm đã chọn tại Đà Nẵng. Chưa thể kết luận hai điện thoại cùng nhận một thay đổi.
+
+\subsection{Vị trí và hành trình trực tiếp}
+Mười ca đầu thuộc đợt thử riêng logic và giao diện web trước khi tích hợp. Hai ca cuối cần kiểm tra trên Android.
+\begin{bang}{Điều kiện chuyển chặng và khả năng khôi phục}{P{.31}P{.23}P{.26}P{.09}}
+\textbf{Ca và điều kiện}&\textbf{Kỳ vọng}&\textbf{Quan sát}&\textbf{Trạng thái}\\\midrule
+TC01. Hai điểm trùng nhau & Khoảng cách bằng 0 & Trả về 0~m & Đạt\\
+TC02. Tọa độ không hợp lệ & Loại điểm sai & Không dùng để dẫn đường & Đạt\\
+TC03. Từ ngoài đến 100~m & Báo đến một lần & Có gợi ý xác nhận & Đạt\\
+TC04. Từ trong ra 149 rồi 150~m & Chỉ báo rời ở 150~m & Một lần báo rời & Đạt\\
+TC05. Đang trong vùng, cách 200~m, sai số 51~m & Bỏ qua mẫu & Không báo rời & Đạt\\
+TC06. Giả lập chặn quyền vĩnh viễn & Cho chọn thủ công & Không hỏi lại, chọn được chặng & Đạt\\
+TC07. Giả lập lỗi mở Maps & Thử HTTPS & Giữ đúng tọa độ & Đạt\\
+TC08. Kết thúc chặng cuối trên web & Hiện tổng kết và nút về trang chủ & Hết tìm GPS, hiện chi phí từng điểm & Đạt\\
+TC09. Thêm 20.000 đồng ở Crazy House rồi tải lại & Tăng từ 250.000 lên 270.000 đồng & Giữ 270.000 đồng & Đạt\\
+TC10. Tạo lượt đi mới trùng mã điểm & Tách chi phí từng lượt & Loại nháp cũ & Đạt\\
+TC11. Khóa màn hình, đi qua vùng đã cấp quyền & Nhận lời nhắc nền & Chưa thử thực địa & Chờ\\
+TC12. Mở APK trên API 33, từ chối GPS & Vẫn chuyển chặng bằng tay & Chưa thử trên API 33 & Chờ\\
+\end{bang}
+% FUT-10
+\thieu{Với TC11, ghi giờ vào vùng, giờ nhận thông báo và trạng thái pin. Với TC12, chụp thao tác từ chối và chuyển chặng trên Android 13.}
+
+\subsection{Ghi chi và quyết toán}
+Phép thử riêng ngày 25/12 dùng đúng bốn người ở mục~\ref{sec:expense}. Kết quả tính phần phải chịu của An, Bình, Chi lần lượt là 100.000 đồng, Dũng là 0 đồng. Danh sách quyết toán có hai khoản 100.000 đồng từ Bình và Chi đến An, đúng kỳ vọng. Phép thử này gọi trực tiếp hàm tính tiền.
+
+\subsection{Kiểm thử tích hợp}
+Kịch bản web đi từ tạo khách đến mời thành viên, sửa lịch, mở hành trình khi mất mạng, cập nhật chi phí giữa các phiên và đăng xuất. Kịch bản hoàn tất. Đợt thử Android trước đã buộc dừng sau khi ghi ngoại tuyến rồi mở lại. Số khoản chờ vẫn là một.
+
+\subsection{Kịch bản đầu cuối}\label{sec:e2e}
+Mức một phần cho biết chỉ có bằng chứng cho một bước, môi trường khác hoặc bản trước.
+\begin{bang}{Tình trạng kiểm thử đầu cuối trên Android đối với afc88a2a}{P{.16}P{.26}P{.34}P{.12}}
+\textbf{Ca}&\textbf{Thao tác và kỳ vọng}&\textbf{Quan sát và nguồn}&\textbf{Kết quả}\\\midrule
+E2E01 & Đăng ký, đăng nhập trên máy thứ hai, giữ đúng hồ sơ. & Chưa có lần đăng nhập tài khoản mới trên máy thứ hai. & Chờ\\
+E2E02 & Nhập mã mời, hai máy thấy cùng chuyến. & Hai phiên web cùng tham gia thành công. & Một phần\\
+E2E03 & Đổi điểm, mở hành trình và dẫn đường đúng tọa độ. & Lịch và bản đồ afc88a2a khớp số 1. Chưa thử đổi đích rồi mở chỉ đường. & Một phần\\
+E2E04 & Chia bữa ăn cho ba người, Dũng chịu 0 đồng. & Hàm tính trả đúng ba phần 100.000 đồng. Chưa nhập và mở lại trên APK. & Một phần\\
+E2E05 & Kết nối lại, mỗi máy thấy đúng một khoản. & f5bb4a90 giữ một khoản Taxi 50.000 đồng trên một máy sau đăng nhập lại. & Một phần\\
+E2E06 & Quét VietQR, kiểm tra người nhận và số tiền. & Chưa có kết quả quét đối chiếu trong ứng dụng ngân hàng. & Chờ\\
+E2E07 & Nâng cấp khách, giữ chuyến, quyền và chi phí. & f5bb4a90 giữ chuyến, chặng và chi phí. Chưa đối chiếu đầy đủ quyền. & Một phần\\
+E2E08 & Hai máy sửa cùng điểm, bản cũ phải được cảnh báo. & Chưa có lần thử đồng thời trên hai máy. & Chờ\\
+\end{bang}
+% FUT-09
+\thieu{Biên bản hai thiết bị với bản dựng, điều kiện mạng, ảnh trước và sau, dữ liệu đối chiếu và kết quả thử lại từng ca.}
+
+\subsection{Kiểm thử trên thiết bị thực}
+Chưa có biên bản điện thoại thật cho bản mới. Tọa độ mô phỏng giúp lặp lại phép thử khoảng cách nhưng không phản ánh sai số giữa các tòa nhà hoặc khi thiết bị tiết kiệm pin.
+
+\subsection{Quản lý lỗi và kiểm thử hồi quy}\label{sec:regression}
+\begin{bang}{Bốn vấn đề từ f5bb4a90 đã thử lại trên afc88a2a}{P{.24}P{.32}P{.36}}
+\textbf{Ban đầu}&\textbf{Điều kiện thử lại}&\textbf{Quan sát trên API 37}\\\midrule
+Tạo khách quá hạn & Đặt độ trễ 20 giây, bấm một lần, khôi phục mạng sau hơn 15 giây. & Đạt. Ứng dụng tự vào trang chủ. Chưa đếm yêu cầu tại máy chủ.\\
+Tìm kiếm thất bại & Tìm lại Hanoi và Danang, chọn Đà Nẵng. & Đạt. Mỗi từ khóa trả 5 kết quả và ghim hiện sau khi chọn.\\
+Hộp thoại vị trí chưa hoàn tất & Chờ hơn 15 giây rồi cho phép vị trí chính xác khi dùng ứng dụng. & Đạt ở tiền cảnh. Ghim đến Cầu Rồng, khoảng cách giảm từ 925 xuống 463~m khi đổi vị trí.\\
+Ghim đầu mang số 0 & So lịch, bản đồ, thẻ kế tiếp và danh sách. & Đạt. Cả bốn vị trí đều hiện số 1.\\
+\end{bang}
+\begin{figure}[H]\centering
+\includegraphics[height=6.6cm,width=.31\linewidth,keepaspectratio]{pictures/app/slow.png}\hfill
+\includegraphics[height=6.6cm,width=.31\linewidth,keepaspectratio]{pictures/app/guestResult.png}\hfill
+\includegraphics[height=6.6cm,width=.31\linewidth,keepaspectratio]{pictures/app/timeline.png}
+\caption{Bản afc88a2a. Tạo khách khi mạng chậm, trang chủ sau khi kết nối phục hồi và chặng số 1 cách 463 m.}
+\end{figure}
+Truy vấn Photon tách riêng từng trả mã 403 với tên máy khách mặc định và 200 khi khai báo TravelMate. Thiếu phản hồi gốc trong ứng dụng nên chưa thể kết luận đó là nguyên nhân duy nhất.
+
+\subsection{Tích hợp liên tục và triển khai dịch vụ}
+Quy trình tự động trên GitHub kiểm tra dịch vụ và ứng dụng tích hợp. Quy trình đóng gói Android tách riêng. Máy chủ chạy trên Render và lưu PostgreSQL tại Neon. Lần kiểm tra trước đóng gói từng nhận lỗi 502, sau đó trả 200 và xác nhận kết nối dữ liệu. Việc thử lại ở máy khách chưa giải quyết được độ trễ khởi động máy chủ.
+
+\subsection{Đóng gói và cài đặt bản thử Android}
+Expo Application Services (EAS) tạo APK theo cấu hình preview. Máy ảo cài mới bản đầu rồi cài cập nhật bản sau với cùng chữ ký. Ứng dụng mở độc lập, không cần máy chủ phát triển Metro. Tệp tải lại không cần đăng nhập ngày 25/12 có cùng mã kiểm tra SHA-256 với tệp đã thử. Phụ lục~\ref{app:run} hướng dẫn cài đặt.
+
+\subsection{Tổng hợp nghiệm thu}
+Bốn ca hồi quy đều đạt trong điều kiện nêu trên. Chưa đủ bằng chứng nghiệm thu toàn bộ ứng dụng trên Android 13. Liên kết đầu báo cáo cho phép cài thử trực tiếp. Chưa có hồ sơ xác nhận ngày gửi cho người ngoài nhóm, bản họ thực sự cài hoặc kênh họ dùng để phản hồi.
+% FUT-07, FUT-15
+\thieu{Biên bản cài mới afc88a2a trên API 33, bằng chứng phân phối và kết quả các ca còn mở trước khi xác nhận phát hành.}

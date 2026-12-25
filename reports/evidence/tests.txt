@@ -1,0 +1,14 @@
+typecheck exit 0
+typecheck:models exit 0
+test exit 0
+# pass 53
+test:monitoring exit 0
+# pass 3
+test:api exit 0
+# pass 14
+backend:test exit 0
+      Tests  17 passed (17)
+test:web exit 0
+Guest sessions, invite, collaborative itinerary, offline Live Trip, realtime expenses and sign-out passed
+test:map exit 0
+backend types 0

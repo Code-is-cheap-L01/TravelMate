@@ -1,0 +1,54 @@
+\section{Hướng dẫn tái hiện và nghiệm thu}\label{app:run}
+\subsection{Yêu cầu môi trường}
+Để dùng thử, cần thiết bị Android có mạng và vị trí mô phỏng hoặc điểm hẹn công cộng. Dùng hai thiết bị với hai phiên riêng khi kiểm tra lời mời. Chỉ cần môi trường phát triển nếu muốn tự chạy mã nguồn.
+
+\subsection{Cài đặt TravelMate 1.0.0}
+Mở liên kết \hyperref[sec:links]{Tải APK 1.0.0} ở đầu báo cáo trên điện thoại. Tải tệp, mở bằng trình cài đặt Android, cho phép nguồn vừa dùng nếu hệ thống yêu cầu rồi thu hồi quyền này sau khi cài. Mở TravelMate và tạo khách bằng tên thử. Không cần Expo Go hoặc Metro. Nếu liên kết hết hạn, cần bản lưu cùng mã kiểm tra ở mục~\ref{app:apk}.
+
+\subsection{Cấu hình dịch vụ cục bộ}
+Dùng Node.js 24 và pnpm 10.30.3. Trong thư mục gốc của bản tích hợp, chạy hai lệnh đầu. Đặt cấu hình ở dòng cuối trong tệp \texttt{backend/.env} để dùng cơ sở dữ liệu thử riêng.
+\begin{verbatim}
+pnpm install --frozen-lockfile
+npm ci --prefix backend
+\end{verbatim}
+\verb|DATABASE_URL=pglite://.local/travelmate|
+
+\subsection{Khởi tạo dữ liệu}
+Chạy \texttt{pnpm start:backend}. Dịch vụ khởi tạo lược đồ khi khởi động. Kiểm tra \url{http://localhost:3000/v1/health} trên máy chủ rồi tạo chuyến từ giao diện. Không cần dữ liệu cá nhân hoặc tài khoản ngân hàng thật.
+
+\subsection{Chạy ứng dụng từ mã nguồn}
+Trong tệp \texttt{.env} ở thư mục gốc, đặt địa chỉ dịch vụ. Ví dụ dưới đây dùng máy ảo Android tiêu chuẩn kết nối đến máy chủ trên máy tính.
+\begin{verbatim}
+EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:3000/v1
+\end{verbatim}
+Với điện thoại, thay địa chỉ bằng địa chỉ mạng nội bộ của máy tính. Chạy \texttt{pnpm start} trong cửa sổ khác và mở bản phát triển tương thích. APK đã đóng gói dùng địa chỉ thiết lập lúc tạo bản dựng.
+
+\subsection{Kiểm thử từng thành phần}
+Chạy riêng từng lệnh từ thư mục gốc và giữ kết quả theo từng bộ.
+\begin{verbatim}
+pnpm typecheck
+pnpm typecheck:models
+npm --prefix backend run typecheck
+pnpm test
+pnpm test:monitoring
+pnpm test:api
+pnpm backend:test
+\end{verbatim}
+
+\subsection{Kiểm thử tích hợp}
+Trên máy có Google Chrome, chạy \texttt{pnpm test:web} và \texttt{pnpm test:map}. Ghi lại kết quả riêng rồi thực hiện các ca tại mục~\ref{sec:e2e} trên Android. Dùng cùng dữ liệu thử để so kết quả giữa hai thiết bị.
+
+\subsection{Xác định bản APK Preview}\label{app:apk}
+Bản thử được tạo qua EAS với lệnh \texttt{eas build -p android --profile preview}. Đối chiếu tệp đã tải bằng \texttt{Get-FileHash} trong PowerShell. Mã SHA-256 dưới đây được ngắt dòng để dễ đọc.
+\begin{verbatim}
+com.codeischeap.travelmate  1.0.0 (1)
+afc88a2a-f5a7-4805-8697-aee19fcab104
+C11B8D03DAFA80C4F6B8DD6D136F2D13
+45E4809FB3EAF6735C87B68E2298F415
+\end{verbatim}
+
+\subsection{Kiểm tra Firebase}
+Dùng bản Android có Firebase. Ghi thời điểm, bản dựng và trạng thái chia sẻ trước khi thử. Với sự đồng ý của người thử, bật chia sẻ, gửi sự kiện kiểm tra, mở lại ứng dụng và đối chiếu báo cáo theo giờ Việt Nam. Đánh dấu sự kiện thử và khôi phục lựa chọn ban đầu.
+
+\subsection{Kịch bản trình diễn}
+Tạo chuyến, mời thành viên, tìm Đà Nẵng và đặt điểm dừng đầu tiên. Mở bản đồ, kiểm tra số 1 và cấp quyền khi dùng ứng dụng. Sau khi đủ bốn thành viên, ngắt mạng, nhập bữa ăn 300.000 đồng cho ba người rồi mở lại. Kết nối lại và kiểm tra cả hai máy chỉ có một khoản. Đối chiếu hai gợi ý chuyển 100.000 đồng. Dừng trước bước xác nhận chuyển tiền.

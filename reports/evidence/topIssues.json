@@ -1,0 +1,32 @@
+{
+  "status": "success",
+  "result": {
+    "groups": [
+      {
+        "metrics": [
+          {
+            "startTime": "2026-12-23T17:00:00Z",
+            "endTime": "2026-12-25T01:48:29Z",
+            "eventsCount": "1",
+            "impactedUsersCount": "1",
+            "sessionsCount": "1",
+            "impactedSessionsCount": "1",
+            "totalUsersCount": "1",
+            "totalSessionsCount": "4",
+            "crashFreeSessionsPercentage": 75
+          }
+        ],
+        "issue": {
+          "title": "address at index.android.bundle:1:1355750 - .error",
+          "subtitle": "io0 - MONITORING_PROBE",
+          "errorType": "NON_FATAL",
+          "firstSeenVersion": "1.0.0",
+          "lastSeenVersion": "1.0.0",
+          "state": "OPEN"
+        }
+      }
+    ],
+    "displayName": "Top Issues",
+    "usage": "Returns aggregate metrics, grouped by issue. Issue groups are sorted by event count, in descending order. For mobile apps, only OPEN issues are returned by default unless filter.issue.states is specified (pass OPEN, CLOSED, and MUTED to include all states); eventsCount reflects all processed events (including events without retained payloads), while distinct user and session counts are approximate. totalUsersCount and totalSessionsCount represent the total distinct active users and sessions across the entire app for the filtered interval, rather than per issue. These totals are computed only from Crashlytics SDKs that support crash-free metrics (excluding Google Analytics), and are only populated for issues with events that occurred in sessions starting within the interval. For web apps, all issue states are included by default, and crashFreeUsersPercentage and crashFreeSessionsPercentage are not populated."
+  }
+}

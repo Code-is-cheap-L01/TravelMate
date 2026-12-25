@@ -1,0 +1,35 @@
+\section{Tổng quan sản phẩm}
+\subsection{Bối cảnh và vấn đề}
+An, Bình và Chi đổi quán ăn vào phút cuối. Dũng chỉ nhập đoàn vào buổi chiều. An gửi địa chỉ mới vào nhóm trò chuyện, nhưng Bình vẫn đi theo ghim cũ. Đến tối, khi cả nhóm cộng tiền, Dũng lại có tên trong phần chia bữa trưa. Cả hai nhầm lẫn đều bắt nguồn từ việc nhóm phải tự đối chiếu tin nhắn, bản đồ và sổ chi.
+
+\subsection{Người dùng mục tiêu}
+TravelMate hướng tới nhóm bạn, sinh viên hoặc đồng nghiệp tự tổ chức chuyến đi từ hai đến bốn ngày, thường gồm ba đến tám người \cite{overview}. Người lên lịch muốn thông báo thay đổi một lần cho cả đoàn. Người đi cùng cần tìm đúng điểm hẹn. Người ứng tiền muốn ghi nhanh khi vừa thanh toán và giải thích được số dư cuối chuyến.
+
+\subsection{Giá trị của việc dùng chung lịch trình}
+Trong ví dụ minh họa xuyên suốt báo cáo, An cập nhật quán ăn ngay trên lịch chung. Bình mở địa điểm mới từ hành trình. An ứng 300.000 đồng, chọn đúng ba người ăn và bỏ Dũng khỏi danh sách chia. Mỗi người ăn chịu 100.000 đồng. Bình và Chi mỗi người trả An 100.000 đồng. Dũng không phải trả khoản nào.
+
+\subsection{Các chức năng cốt lõi}
+\subsubsection{Lịch trình cộng tác}
+Chủ chuyến tạo lịch, chọn ngày và mời thành viên. Nhóm có thể đổi điểm hẹn, sắp xếp lại thứ tự ghé thăm và đối chiếu giờ dự kiến khi kế hoạch thay đổi.
+\subsubsection{Hành trình trực tiếp}
+Màn hình Live Trip cho biết chặng đang đi và điểm dừng tiếp theo. Người dùng có thể xem bản đồ, mở chỉ đường hoặc xác nhận tiến độ thủ công.
+\subsubsection{Chi phí và quyết toán}
+Sổ chi gắn từng khoản với người ứng tiền và những người cùng chia. Cuối chuyến, nhóm xem số dư ròng trước khi tạo mã chuyển khoản VietQR.
+
+\subsection{Phạm vi và mức độ hoàn thành}
+Bản sản phẩm khả dụng tối thiểu (MVP) tập trung vào các tác vụ diễn ra trong cùng một chuyến đi \cite{mvp}. Bảng dưới phân biệt phạm vi đã triển khai với mức kiểm chứng trên thiết bị.
+
+\begin{bang}{Phạm vi sử dụng và giới hạn kiểm chứng}{P{.23}P{.32}P{.37}}
+\textbf{Mức độ}&\textbf{Chức năng}&\textbf{Bằng chứng và giới hạn}\\\midrule
+Đã triển khai & Tài khoản khách, đăng nhập email, nâng cấp và giữ dữ liệu & Đã mở lại phiên và đăng nhập lại trên máy ảo. Chưa thử chuyển giữa hai điện thoại.\\
+Đã triển khai & Lịch chung, mời thành viên và sửa điểm dừng & Hai phiên trình duyệt cùng dùng một chuyến. Bản Android đã tìm và ghim địa điểm.\\
+Đã triển khai & Ghi chi, đồng bộ ngoại tuyến và tính số dư ròng & Máy ảo giữ khoản chi khi đóng ứng dụng. Đã kiểm tra riêng phép chia và gợi ý chuyển tiền.\\
+Một phần & Theo dõi ngoài thực địa và quyết toán qua VietQR & Đã dùng vị trí mô phỏng. Chưa xác nhận nhắc lịch khi khóa máy hoặc quét mã bằng ứng dụng ngân hàng trên bản mới.\\
+Dự kiến & Xác minh email, khôi phục mật khẩu & Chưa có trong bản thử. Người dùng cần giữ thông tin đăng nhập.\\
+\end{bang}
+
+\subsection{Thay đổi so với đề xuất ban đầu}
+Nhóm cho phép lưu tên trước khi có tọa độ, vì địa điểm có thể mới là một gợi ý. Một điểm chưa ghim vẫn xuất hiện trong lịch. Người đi cùng có thể cập nhật tiến độ ngay cả khi không cấp quyền cho hệ thống định vị toàn cầu (GPS). Với quyết toán, TravelMate chuẩn bị thông tin chuyển tiền. Người dùng kiểm tra và xác nhận trong ứng dụng ngân hàng.
+
+\subsection{Giới hạn của phạm vi đánh giá}
+Mục tiêu ghi chi trong 10 giây cần được đo với người dùng thực tế. Các số tiền trong ví dụ dùng để kiểm tra logic. Kết quả thiết bị tại Chương~\ref{sec:test} và số liệu giám sát tại Chương~\ref{sec:eval} có phạm vi riêng.

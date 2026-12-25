@@ -1,0 +1,25 @@
+{
+  "status": "success",
+  "result": {
+    "groups": [
+      {
+        "metrics": [
+          {
+            "startTime": "2026-12-23T17:00:00Z",
+            "endTime": "2026-12-25T01:48:29Z",
+            "eventsCount": "0",
+            "impactedUsersCount": "0",
+            "sessionsCount": "0",
+            "impactedSessionsCount": "0",
+            "totalUsersCount": "1",
+            "totalSessionsCount": "4",
+            "crashFreeUsersPercentage": 100,
+            "crashFreeSessionsPercentage": 100
+          }
+        ]
+      }
+    ],
+    "displayName": "App Summary",
+    "usage": "Returns aggregate app-level metrics across the app, aggregating across all error types (FATAL, NON_FATAL, and ANR) unless an error type filter is specified. totalUsersCount and totalSessionsCount represent the total distinct active users and sessions across the entire app for the filtered interval. When filtered exclusively to FATAL events for intervals over 24 hours, totalUsersCount combines data from Crashlytics SDKs that support crash-free metrics and Google Analytics to include older app versions, matching the top-level Crash-free users card in the Firebase Console. For all other error type filters (or when no error type filter is set), these totals are computed only from Crashlytics SDKs that support crash-free metrics."
+  }
+}

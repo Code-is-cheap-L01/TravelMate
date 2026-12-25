@@ -1,0 +1,72 @@
+\section{Trải nghiệm người dùng}
+\subsection{Hành trình sử dụng TravelMate}
+Trước chuyến đi, An lập lịch và mời ba người bạn. Trên đường, cả nhóm cần biết điểm hẹn tiếp theo. Sau bữa ăn, An cần ghi đúng ba người đã ăn, dù danh sách chuyến đi có bốn người. Ba quyết định này lần lượt diễn ra ở lịch trình, bản đồ và sổ chi.
+
+\subsection{Làm quen với ứng dụng và khảo sát ban đầu}
+Khi mới mở TravelMate, người dùng có thể làm quen với ứng dụng trước khi lập lịch. Phần khảo sát sở thích trong thiết kế ban đầu chưa có bằng chứng về tác động đến gợi ý chuyến đi. Với người muốn thử ngay, tên hiển thị là thông tin cần nhập để tạo phiên khách.
+
+\subsection{Tài khoản và hồ sơ}
+Khách có thể vào \emph{Hồ sơ}, chọn \emph{Nâng cấp tài khoản} và gắn thông tin đăng nhập với phiên đang dùng. Nếu đã có tài khoản, người dùng đăng nhập bằng email và mật khẩu. Đăng ký mới tạo một tài khoản riêng. Sự khác biệt này quan trọng khi khách đã ghi chi và muốn giữ lịch sử.
+\begin{figure}[H]\centering
+\includegraphics[height=6.7cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-status.png}\hfill
+\includegraphics[height=6.7cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-account.png}\hfill
+\includegraphics[height=6.7cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-loginok.png}
+\caption{Bản trước f5bb4a90. Từ trái sang phải là lần tạo khách quá hạn, hồ sơ sau nâng cấp và trang chủ khi đăng nhập lại. Dữ liệu dùng để thử nghiệm.}
+\end{figure}
+% FUT-01, FUT-02
+\thieu{Ảnh đăng ký, đăng nhập và đối chiếu cùng chuyến trước và sau nâng cấp trên afc88a2a. Che email và mã mời.}
+
+\subsection{Tạo chuyến đi và mời thành viên}
+Từ \emph{Quản lý chuyến đi}, An tạo chuyến và mở \emph{Thành viên và mã mời}. Người bạn nhập mã bằng phiên riêng. Cả hai cần nhìn thấy cùng tên chuyến và danh sách thành viên trước khi chia tiền. Ảnh lịch trình dưới đây chỉ xác nhận nơi mở chức năng mời.
+
+\subsection{Quản lý lịch trình}
+An tìm địa danh, kiểm tra địa chỉ trong các kết quả trùng tên rồi chọn vị trí trên bản đồ. Sau khi lưu, An kiểm tra thứ tự điểm dừng trong ngày. Khi dịch vụ tìm kiếm không phản hồi, người dùng có thể đặt ghim thủ công và cần kiểm tra lại tọa độ.
+\begin{figure}[H]\centering
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/hanoi.png}\hfill
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/danang.png}\hfill
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/itinerary.png}
+\caption{Bản afc88a2a. Hai lần tìm Hanoi và Danang đều có kết quả. Ảnh phải là lịch đã lưu với điểm dừng đầu tiên tại Đà Nẵng.}
+\end{figure}
+
+\subsection{Hành trình trực tiếp (Live Trip)}
+Từ \emph{Mở hành trình trực tiếp}, người đi đường đối chiếu số trên ghim với số trong lịch. Khi cho phép dùng vị trí chính xác, khoảng cách giúp họ nhận biết mình đang đến gần điểm hẹn. Nếu từ chối, họ cần chọn chặng bằng tay. Mở ứng dụng chỉ đường là thao tác riêng cần kiểm tra tại điểm đến.
+\begin{figure}[H]\centering
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/permWait.png}\hfill
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/gps.png}\hfill
+\includegraphics[height=7.2cm,width=.31\linewidth,keepaspectratio]{pictures/app/live.png}
+\caption{Bản afc88a2a. Hộp thoại Android, vị trí mô phỏng gần Cầu Rồng và ghim số 1 trên bản đồ hành trình.}
+\end{figure}
+% FUT-03, FUT-10
+\thieu{Ảnh hai tài khoản cùng tham gia chuyến, thao tác từ chối quyền và đích nhận được khi mở ứng dụng chỉ đường.}
+
+\subsection{Ghi nhận chi phí}
+An nhập 300.000 đồng, chọn mình là người ứng tiền và đánh dấu An, Bình, Chi. Dũng vắng mặt nên An bỏ chọn Dũng. Trước khi lưu, An cần kiểm tra cả tổng tiền lẫn danh sách người chịu chi. Chia đều cho cả đoàn sẽ khiến Dũng phải chịu nhầm 75.000 đồng.
+
+\subsection{Quyết toán và VietQR}
+Trong ví dụ ở mục~\ref{sec:expense}, Bình và Chi mỗi người chuyển cho An 100.000 đồng. Khi có thông tin nhận tiền, người trả có thể mở VietQR và đối chiếu người nhận, số tiền trong ứng dụng ngân hàng trước khi xác nhận. Việc hiển thị mã chưa chứng minh tiền đã đến tài khoản.
+% FUT-04, FUT-08
+\thieu{Ảnh nhập khoản chi, số dư sau khi mở lại và VietQR dùng dữ liệu thử trên afc88a2a. Che mã trước khi chia sẻ.}
+
+\subsection{Trải nghiệm khi mất kết nối}
+Một phép thử riêng dùng khoản Taxi 50.000 đồng. Sau khi mất mạng, người ghi chi có thể kiểm tra số thay đổi đang chờ trước khi quyết định nhập lại. Việc mở lại ứng dụng sau khi buộc dừng giúp phân biệt khoản đã lưu trên máy với dữ liệu chỉ đang hiện trên màn hình.
+\begin{figure}[H]\centering
+\includegraphics[height=6.8cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-offline.png}\hfill
+\includegraphics[height=6.8cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-offlineRestart.png}\hfill
+\includegraphics[height=6.8cm,width=.31\linewidth,keepaspectratio]{pictures/app/old-syncedhome.png}
+\caption{Bản trước f5bb4a90. Sổ chi khi mất mạng, trang chủ sau khi mở lại và trạng thái hết thay đổi chờ gửi sau khi kết nối lại.}
+\end{figure}
+
+\subsection{Đối chiếu với thiết kế Bài tập lớn 2}
+\begin{figure}[H]\centering
+\includegraphics[height=8.2cm,width=.46\linewidth,keepaspectratio]{pictures/design/home.png}\hfill
+\includegraphics[height=8.2cm,width=.46\linewidth,keepaspectratio]{pictures/app/guestResult.png}
+\caption{Cùng tác vụ tìm nơi quản lý chuyến. Bên trái là thiết kế Figma có chuyến mẫu. Bên phải là tài khoản khách mới trên afc88a2a.}
+\end{figure}
+Thiết kế ban đầu \cite{design} và bản chạy cùng giữ màu xanh cho thao tác chính, lời chào và thanh điều hướng dưới. Thiết kế dành phần lớn diện tích cho ảnh chuyến đi. Với tài khoản chưa có chuyến, bản chạy hiển thị trạng thái trống và nút quản lý chuyến. Người dùng còn thấy trạng thái kết nối và số thay đổi chờ gửi. Hai ảnh khác dữ liệu nên chưa thể kết luận thẻ chuyến có ảnh đã bị loại bỏ.
+
+\subsection{Giao diện bản cài Android}
+Ở lần tạo khách gặp mạng chậm, ứng dụng hiển thị trạng thái đang xử lý. Khi kết nối phục hồi, người dùng vào thẳng trang chủ. Nếu yêu cầu cuối cùng vẫn thất bại, người dùng cần biết thao tác nào có thể thử lại. Ảnh lỗi ở phần tài khoản thuộc bản trước, còn chuỗi ảnh tại mục~\ref{sec:regression} minh họa lần phục hồi thành công.
+
+Trang chủ bản trước đã được xem ở chiều rộng khoảng 320 và 393 đơn vị điểm ảnh độc lập mật độ (dp). Cần thử thêm bàn phím khi nhập tiền, chữ lớn và thao tác quay lại trên bản mới. Theo dõi vị trí khi khóa máy có thể tiêu hao pin. Thử nghiệm tiền cảnh chưa đo được mức tiêu hao hay độ trễ của thông báo nền.
+% FUT-08
+\thieu{Ảnh afc88a2a khi mất mạng, mở lại, đồng bộ xong và khi biểu mẫu gặp lỗi trên màn hình nhỏ.}

@@ -1,0 +1,92 @@
+\section{Kiến trúc hệ thống và triển khai}
+\subsection{Các thành phần và ranh giới triển khai}
+Điện thoại cần hiển thị ngay điểm hẹn dù đang mất sóng. Để biết cả nhóm đã thống nhất số tiền nào, thiết bị lại cần đối chiếu với dịch vụ chung. TravelMate lưu một bản dữ liệu theo tài khoản trên điện thoại và dùng máy chủ để xác nhận thay đổi.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[box/.style={draw=blue!55!black,fill=blue!4,rounded corners,align=center,font=\small,text width=3.65cm,minimum height=1.3cm},font=\footnotesize,>=stealth]
+\node[box](a) at (0,0){Tài khoản\\và chuyến đã chọn};
+\node[box](b) at (5,0){Lịch trình\\và Live Trip};
+\node[box](c) at (10,0){Ghi chi phí\\và quyết toán};
+\node[box](d) at (0,-2.8){SQLite\\Dữ liệu chờ gửi};
+\node[box](e) at (5,-2.8){Dịch vụ TravelMate\\Node.js trên Render};
+\node[box](f) at (10,-2.8){PostgreSQL\\trên Neon};
+\draw[->] (a)--(b);\draw[->] (b)--(c);
+\draw[<->] (a)--(d);\draw[<->] (b)--(e);
+\draw[<->] (c.south west)--(e.north east);
+\draw[<->] (d)--(e);\draw[<->] (e)--(f);
+\end{tikzpicture}
+\caption{Từ tài khoản tới sổ chi chung. Dịch vụ kiểm tra quyền trước khi ghi dữ liệu.}
+\end{figure}
+
+\subsection{Điều hướng và trạng thái trên thiết bị}
+React Native và Expo cung cấp giao diện di động. React Navigation quản lý bốn thẻ Trang chủ, Chuyến đi, Chi phí và Hồ sơ. Khi mở ứng dụng, TravelMate đọc phiên đã lưu trước khi chọn màn hình. Nếu không đọc được, người dùng có thể thử lại. Nếu có phiên, họ xem được lịch đã tải trong khi ứng dụng xác minh phiên với dịch vụ.
+
+Zustand chia sẻ trạng thái chuyến đang chọn giữa các màn hình. Khi đổi người dùng, ứng dụng khởi tạo lại điều hướng và nạp dữ liệu theo tài khoản. Trên Android, Secure Store giữ thông tin phiên. SQLite lưu dữ liệu chuyến đi và các thay đổi chờ gửi theo tài khoản và địa chỉ dịch vụ.
+
+\subsection{Dịch vụ web và cập nhật thời gian thực}
+\subsubsection{Từ yêu cầu của thành viên đến phản hồi của máy chủ}
+Nhóm xây dựng giao diện lập trình ứng dụng (API) bằng TypeScript và Express. Khi An sửa quán ăn, điện thoại gửi mã điểm dừng, phiên bản đã đọc và nội dung mới qua HTTPS. Dịch vụ kiểm tra phiên, tư cách thành viên và phiên bản, rồi ghi trong giao dịch PostgreSQL. Nếu thành công, An nhận dữ liệu đã cập nhật. Các thiết bị đang kết nối nhận tín hiệu qua WebSocket để làm mới lịch.
+
+Render vận hành tiến trình dịch vụ, Neon quản lý cơ sở dữ liệu. Nhóm tự xây dựng quy tắc phân quyền, kiểm tra phần chia, chống ghi trùng và xử lý xung đột. Điện thoại không cần thông tin kết nối trực tiếp tới cơ sở dữ liệu.
+
+\subsection{Cơ sở dữ liệu và thay đổi lược đồ}
+Một tài khoản có thể là chủ chuyến này và là thành viên chuyến khác. Bảng thành viên nối người dùng với từng chuyến. Điểm dừng thuộc một ngày cụ thể. Khoản chi có thể gắn với điểm dừng hoặc ghi riêng. Mỗi dòng phân bổ xác định phần phải chịu của một thành viên.
+
+Ba đợt cập nhật lược đồ lần lượt tạo dữ liệu nghiệp vụ, bổ sung quản lý phiên và đồng bộ, sau đó thêm thông tin đăng nhập email. Tách thông tin xác thực khỏi hồ sơ giúp nâng cấp khách mà không cần sao chép sổ chi.
+
+\subsection{Xác thực và phân quyền}
+\subsubsection{Phiên khách và lời mời}
+Khách nhập tên hiển thị để tạo phiên. Mã mời hoặc mã phản hồi nhanh (QR) giúp tham gia chuyến. Chủ chuyến có thể thu hồi lời mời. Biết mã định danh chuyến không đủ để đọc dữ liệu nếu tài khoản không thuộc nhóm.
+\subsubsection{Đăng ký và đăng nhập bằng email}
+Dịch vụ chuẩn hóa email, kiểm tra trùng và lưu kết quả băm mật khẩu bằng scrypt với giá trị ngẫu nhiên riêng. Mã truy cập có thời hạn. Khi gia hạn, máy chủ xoay vòng mã làm mới. Đăng xuất trực tuyến thu hồi phiên tương ứng để người dùng vẫn có thể làm việc trên thiết bị khác.
+\subsubsection{Nâng cấp tài khoản khách}
+Khi khách cung cấp email chưa dùng, dịch vụ liên kết thông tin mới với đúng người dùng hiện tại. Nếu email trùng, thao tác thất bại và phiên khách vẫn còn. Chuyến đi và khoản chi tiếp tục tham chiếu đến cùng một thành viên.
+
+\subsection{Lịch trình cộng tác}
+\subsubsection{Thứ tự và thời gian}
+Nhóm có thể kéo thả để đổi thứ tự điểm dừng hoặc xem theo giờ. Thứ tự ghé thăm được lưu riêng với giờ dự kiến, vì một địa điểm chưa có giờ cụ thể vẫn cần xuất hiện trong lịch. Người dùng có thể tìm theo tên qua Photon, ghim trên bản đồ hoặc lấy vị trí hiện tại.
+\subsubsection{Cập nhật khi nhiều người thao tác}
+Một thay đổi mang phiên bản dữ liệu mà người sửa đã xem. Khi hai người sửa cùng điểm dừng, dịch vụ có thể phát hiện bản cũ. Thiết bị mất kết nối sẽ tải lại dữ liệu chung khi có mạng để nhận những thay đổi đã bỏ lỡ.
+
+\subsection{Hành trình trực tiếp và vị trí}
+\subsubsection{Chọn chặng và mở bản đồ}
+Live Trip ưu tiên chặng đang đi, kế đến là điểm đầu tiên còn trong kế hoạch. WebView hiển thị bản đồ Leaflet. Nhãn ghim lấy theo thứ tự trong toàn bộ hành trình, bắt đầu bằng 1. Điểm chưa có tọa độ vẫn chiếm một vị trí trong danh sách để số trên bản đồ không lệch với lịch.
+\subsubsection{Nhận biết đến và rời điểm dừng}
+Ứng dụng tính khoảng cách đường chim bay từ hai cặp tọa độ theo công thức Haversine. Với mẫu có sai số không quá 50~m, thiết bị báo vào vùng ở khoảng cách tối đa 100~m. Sau khi vào vùng, khoảng cách phải tăng tới ít nhất 150~m mới báo rời. Hai ngưỡng khác nhau giảm số lần báo lặp khi vị trí dao động ở ranh giới.
+\subsubsection{Từ cảm biến đến giao diện}
+Mỗi lần nhận vị trí hợp lệ, ứng dụng cập nhật khoảng cách và so với trạng thái vùng trước đó. Khoảng cách đường chim bay có thể ngắn hơn quãng đường phải đi. Nút Chỉ đường chuyển tọa độ đích sang ứng dụng bản đồ.
+\subsubsection{Quyền truy cập và vòng đời}
+Người dùng có thể từ chối GPS và chọn chặng thủ công. Bộ đếm tìm vị trí khi thêm điểm chỉ bắt đầu sau khi có quyền. Live Trip dừng theo dõi tiền cảnh khi ứng dụng không còn hoạt động. Theo dõi vùng ở nền cần quyền riêng. Mức hao pin và khả năng nhận lời nhắc khi khóa máy còn cần đo.
+
+\subsection{Ghi chi phí và quyết toán}\label{sec:expense}
+\subsubsection{Từ điểm dừng đến khoản chi}
+An chọn Ghi chi phí tại đây để gắn bữa ăn với quán vừa ghé. Ứng dụng lưu người ứng tiền và danh sách người cùng chia riêng biệt. Dũng vắng mặt nên không có phần phân bổ trong khoản này.
+\subsubsection{Lưu trên thiết bị}
+Sổ chi và trang chủ đọc cùng một tập khoản chi, kể cả thay đổi chờ gửi. Khi có thay đổi chưa xác nhận, số dư hiển thị là tạm tính.
+\subsubsection{Chia đều theo đơn vị đồng}
+Với số tiền nguyên $S$ và $n$ người, mỗi người chịu trước $\lfloor S/n\rfloor$ đồng. Ứng dụng sắp theo mã thành viên rồi cộng một đồng cho từng người trong số $S\bmod n$ người đầu tiên. Tổng phần chia luôn bằng số tiền đã ứng.
+\begin{bang}{Đối chiếu bữa ăn minh họa, đơn vị đồng}{lrrr}
+\textbf{Thành viên}&\textbf{Đã ứng}&\textbf{Phần phải chịu}&\textbf{Số dư ròng}\\\midrule
+An&300.000&100.000&$+200.000$\\
+Bình&0&100.000&$-100.000$\\
+Chi&0&100.000&$-100.000$\\
+Dũng&0&0&0\\\midrule
+Tổng&300.000&300.000&0\\
+\end{bang}
+\subsubsection{Số dư ròng và gợi ý chuyển tiền}
+Số dư ròng bằng tiền đã ứng trừ phần phải chịu. Thuật toán tham lam ghép người còn nợ nhiều nhất với người được nhận nhiều nhất. Mỗi lần chuyển số nhỏ hơn giữa hai khoản, ít nhất một số dư về 0. Trong ví dụ, Bình và Chi mỗi người chuyển An 100.000 đồng. Cách ghép này không bảo đảm ít giao dịch nhất trong mọi trường hợp.
+\subsubsection{Tạo VietQR}
+Ứng dụng chỉ cho tạo mã khi số dư trên thiết bị khớp với kết quả máy chủ. Thiết bị tạo mã từ thông tin người nhận, số tiền và nội dung chuyển. Người trả cần đối chiếu thông tin trước khi xác nhận trong ứng dụng ngân hàng. TravelMate không tự xác nhận tiền đã tới tài khoản.
+
+\subsection{Đồng bộ ngoại tuyến và xử lý xung đột}
+\subsubsection{Hàng đợi thay đổi}
+SQLite lưu dữ liệu và hàng đợi trong cùng lần ghi. Mỗi lượt gửi tối đa 50 thay đổi. Nếu phản hồi bị mất, mã thao tác cũ giúp dịch vụ nhận ra yêu cầu đã xử lý. Khi dịch vụ tạm thời không đáp ứng, ứng dụng giữ thay đổi và tăng dần khoảng chờ. Với xung đột phiên bản, người dùng xem lại hai giá trị rồi chọn giữ bản chung hoặc áp dụng lại bản trên máy.
+
+\subsection{Liên kết lịch trình, hành trình và sổ chi}
+Mã chuyến giới hạn phạm vi thành viên. Mã điểm dừng nối bữa ăn với lịch trình. Khi An sửa số tiền, sổ chi tính lại phần chia và tạm ngừng tạo VietQR cho đến khi hai phía thống nhất. Nhờ vậy người dùng không vô tình chuyển theo gợi ý đã cũ.
+
+\subsection{Giám sát bằng Firebase}
+Ứng dụng mặc định tắt chia sẻ. Khi người dùng đồng ý, Firebase Analytics ghi nhận các sự kiện như mở biểu mẫu và lưu chi phí. Crashlytics tiếp nhận lỗi. Các trường nghiệp vụ cho phép gửi thời lượng và trạng thái, loại trừ tên, tọa độ, số tiền và tài khoản ngân hàng. Bộ công cụ Firebase vẫn có thể xử lý định danh cài đặt. Tắt chia sẻ không xóa dữ liệu đã gửi trước đó.
+
+\subsection{Lựa chọn triển khai}
+Dùng một dịch vụ chung giúp áp dụng thống nhất quy tắc thành viên và quyết toán. Đổi lại, khi dịch vụ khởi động chậm, người mới chưa thể tạo phiên ngay. SQLite giúp người đã tải chuyến tiếp tục làm việc. Việc tải lại toàn bộ dữ liệu sau đồng bộ đơn giản hóa khôi phục nhưng cần theo dõi lưu lượng khi lịch sử chuyến dài hơn.

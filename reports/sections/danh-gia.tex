@@ -1,0 +1,69 @@
+\section{Đánh giá sản phẩm và cải tiến}\label{sec:eval}
+\subsection{Mục tiêu đánh giá}
+TravelMate cần giúp người đi cùng tìm đúng điểm hẹn và hiểu khoản mình phải trả. Để đánh giá hai mục tiêu này, cần quan sát người dùng tự thực hiện tác vụ, đối chiếu dữ liệu họ lưu và kiểm tra ứng dụng có gián đoạn trong lúc thao tác hay không.
+
+\subsection{Phương pháp thử nghiệm với người dùng ngoài nhóm}\label{sec:people}
+Kế hoạch là mời ít nhất năm người ngoài nhóm từng tự tổ chức chuyến đi. Mỗi người dùng một mã ẩn danh. Người quan sát ghi thiết bị, bản cài, thời gian, bước cần trợ giúp và lỗi gặp phải. Chỉ chụp hoặc ghi hình khi có sự đồng ý. Dùng dữ liệu giả cho thành viên và thông tin nhận tiền.
+
+\subsection{Kịch bản thử nghiệm}
+Người thử tham gia chuyến, tìm điểm hẹn rồi mở bản đồ. Tiếp theo, họ nhập bữa ăn cho ba trong bốn người, mở lại sổ chi và giải thích ai trả cho ai. Người quan sát chỉ đưa yêu cầu, không chỉ vị trí nút. Cuối buổi, người thử nhận xét bước khó nhất, mức hài lòng và việc họ có muốn dùng TravelMate trong chuyến tiếp theo hay không.
+
+\subsection{Kết quả thử nghiệm người dùng}
+Chưa có biên bản đủ điều kiện để xác định số người ngoài nhóm đã dùng ứng dụng. Với mỗi tác vụ, tỷ lệ tự hoàn thành bằng số người làm đúng mà không cần gợi ý chia cho số người bắt đầu. Thời gian ghi chi tính từ khi mở biểu mẫu tới khi lưu thành công. Cần báo cáo trung vị các lần hoàn thành, số lần bỏ dở và số người gặp cùng một lỗi.
+% FUT-11
+\thieu{Biên bản ẩn danh, phản hồi về độ dễ dùng, hữu ích và hài lòng, kết quả theo tác vụ và đối chiếu với mục tiêu 10 giây.}
+
+\subsection{Firebase Analytics và mức sử dụng tính năng}\label{sec:metrics}
+Trong lần thử nội bộ bản f5bb4a90 ngày 25/12/2026, sau khi bật chia sẻ, thiết bị ghi sự kiện \texttt{monitoring\_probe} và nhận phản hồi HTTP 204 khi tải lên. Phản hồi xác nhận bước truyền dữ liệu. Chưa có báo cáo Analytics xác định bao nhiêu người đã lưu chi phí.
+
+Để tìm bước cần quan sát kỹ hơn, nhóm có thể đối chiếu dữ liệu đã lưu trên máy chủ. Truy vấn Neon chọn chuyến tạo từ 00:00 ngày 24/12 tới trước 08:48:29 ngày 25/12/2026, giờ Việt Nam. Truy vấn loại tên chuyến hoặc chủ chuyến bắt đầu bằng QA, test, demo và email thuộc các miền ví dụ. Mỗi chuyến chỉ được đếm một lần ở mỗi hàng dù có nhiều lượt gửi.
+\begin{bang}{Hoạt động trong ba chuyến còn lại sau khi lọc}{P{.33}P{.15}P{.44}}
+\textbf{Điều kiện}&\textbf{Số chuyến}&\textbf{Ý nghĩa đối với lần thử tiếp theo}\\\midrule
+Có điểm dừng chưa xóa & 3/3 & Có thể dùng bước lưu điểm làm mốc bắt đầu quan sát.\\
+Có khoản chi chưa xóa & 2/3 & Kiểm tra người dùng có tìm thấy nơi ghi chi từ lịch hay không.\\
+Có ít nhất hai thành viên tại cuối kỳ & 0/3 & Ưu tiên quan sát cách tìm mã mời và tham gia từ máy khác.\\
+\end{bang}
+Ba chuyến có thể thuộc cùng một người hoặc vẫn chứa dữ liệu thử. Dữ liệu không tách bản cài và không cho biết người dùng có ý định mời bạn hay không. Vì vậy, chưa thể quy việc thiếu thành viên cho lỗi giao diện.
+% FUT-05
+\thieu{Ảnh hoặc bản xuất Analytics đã ẩn danh theo phiên bản và thời gian. Tách phiên thử, đếm lượt mở biểu mẫu hợp lệ và lượt có lưu thành công, mỗi lần mở tính tối đa một lần.}
+
+\subsection{Firebase Crashlytics}
+Trong cùng khoảng thời gian, báo cáo tổng hợp của ứng dụng Android ghi nhận một người dùng theo định danh của bộ công cụ Firebase và bốn phiên \cite{metrics}. Hai bản thử đều mang số 1.0.0. Dữ liệu tổng hợp không tách được từng bản dựng.
+\begin{bang}{Mức ổn định theo bộ lọc của Crashlytics}{P{.32}P{.21}P{.39}}
+\textbf{Loại sự cố}&\textbf{Kết quả}&\textbf{Diễn giải}\\\midrule
+Lỗi làm ứng dụng dừng & 0 lỗi, 4/4 phiên an toàn & 100\% phiên không gặp lỗi gây dừng trong mẫu này.\\
+Ứng dụng không phản hồi (ANR) & 0 sự kiện & Chưa ghi nhận treo ứng dụng theo tiêu chí ANR.\\
+Lỗi không gây dừng & 1 lỗi, 1/4 phiên & Sự kiện \texttt{MONITORING\_PROBE} do phép thử chủ động tạo.\\
+Mọi loại sự cố & 3/4 phiên & 75\% phiên không có sự kiện lỗi khi tính cả lỗi thử.\\
+\end{bang}
+Cần theo dõi riêng lỗi gây dừng vì người dùng có thể mất thao tác đang nhập. Tỷ lệ 75\% bao gồm lỗi thử nên không thể diễn giải thành một phần tư số phiên bị văng. Mẫu bốn phiên chưa cho phép ước lượng độ ổn định khi phát hành rộng.
+% FUT-06
+\thieu{Ảnh bảng điều khiển Crashlytics cùng bộ lọc, số liệu sau phân phối và cách tách lượt thử nội bộ.}
+
+\subsection{Cải tiến và kết quả kiểm tra lại}
+Khi tạo khách lần đầu, người thử từng phải bấm lại vì chờ quá lâu. Ứng dụng đã bổ sung một lần thử lại với cùng mã thao tác. Khi giả lập mạng chậm rồi khôi phục kết nối, một lần bấm đã đủ để vào trang chủ. Với lỗi đánh số, ghim đầu từng hiện 0 dù lịch ghi 1. Sau khi thống nhất cách hiển thị, cả bốn vị trí đều hiện 1. Mục~\ref{sec:regression} ghi điều kiện lặp lại.
+% FUT-12
+\thieu{Đối chiếu khó khăn của người ngoài nhóm với số liệu, chọn một thay đổi và thử lại cùng tác vụ. Hiện chỉ có cải tiến từ kiểm thử nội bộ.}
+
+\subsection{Mức độ hoàn thành MVP}
+Bản mới đã cho thấy người dùng có thể tạo phiên khách, tìm và lưu điểm, mở hành trình và xem khoảng cách. Bằng chứng mở lại khoản chi có ở bản trước. Việc chia đúng bữa ăn đã được kiểm tra bằng phép tính. Các bước cùng tham gia, quyết toán và xác minh trên hai điện thoại còn phụ thuộc kết quả mục~\ref{sec:e2e}.
+
+\subsection{Hạn chế}
+Máy ảo không tái hiện đầy đủ mất sóng khi di chuyển. Không có căn cứ ghép ba chuyến trên máy chủ với bốn phiên Firebase. Việc người dùng từ chối chia sẻ cũng có thể làm thiếu dữ liệu tương tác.
+
+\subsection{Hướng phát triển và bảo trì}
+Việc cần làm trước khi mở rộng thử nghiệm là kiểm tra những tình huống có thể khiến hai thành viên nhìn thấy hai kết quả khác nhau. Mỗi lần thử cần lưu trạng thái ban đầu, thao tác trên từng máy, thứ tự kết nối lại và kết quả sau khi cả hai máy đã đồng bộ. Với lỗi vị trí, cần ghi thêm quyền đã cấp và tình trạng màn hình.
+
+\begin{bang}{Ưu tiên xử lý theo lĩnh vực đang theo dõi}{P{.16}P{.3}P{.46}}
+\textbf{Ưu tiên}&\textbf{Phạm vi}&\textbf{Bước xác minh tiếp theo}\\\midrule
+Cao & \href{\repo/issues/19}{Phiên và đồng bộ} & Đo độ trễ khởi động, đếm yêu cầu lặp, thử lại đăng nhập và xung đột hai máy.\\
+Cao & \href{\repo/issues/20}{Mời và lập lịch} & Quan sát người ngoài nhóm dùng mã mời, đối chiếu thành viên hai bên.\\
+Cao & \href{\repo/issues/22}{Chi phí} & Thử mất mạng, mở lại, đối chiếu số dư và quét mã thử.\\
+Cao & \href{\repo/issues/21}{Vị trí} & Thử Android 13, từ chối quyền, khóa máy và kiểm tra lời nhắc.\\
+Vừa & Giám sát và giao diện & Tách dữ liệu thử, kiểm tra màn hình nhỏ và đo pin.\\
+\end{bang}
+% FUT-14, FUT-15
+\thieu{Tạo mục theo dõi riêng cho các vấn đề còn mở, phân phối và phản hồi. Các liên kết hiện dẫn đến công việc chung, chưa xác nhận từng lỗi đã đóng.}
+
+\subsection{Kết luận}
+Kết quả hiện có ủng hộ việc tiếp tục thử có kiểm soát. Nhóm đã tái hiện và kiểm tra lại bốn vấn đề trên máy ảo. Để kết luận TravelMate hữu ích cho cả đoàn, cần chứng minh các thành viên tự tham gia được, nhìn thấy cùng khoản chi sau khi có mạng và hiểu đúng số tiền cần chuyển.

@@ -1,0 +1,30 @@
+% Danh sách dùng chung cho bìa và trang vai trò.
+\newcommand{\thanhvien}[3]{#1 & #2 & #3\\}
+\newcommand{\danhsach}{%
+\thanhvien{Nguyễn Đức Thịnh}{2313284}{Nhóm trưởng, QA/QC}
+\thanhvien{Lê Khánh Duy}{2310467}{Backend Web Service, Đồng bộ Real-time \& CI/CD}
+\thanhvien{Bùi Tuấn Cường}{2310380}{Mobile Developer -- Module 2 (Live Trip Mode và cảm biến di động)}
+\thanhvien{Huỳnh Võ Quốc Thắng}{2313180}{Mobile Developer -- Module 1 (Lịch trình cộng tác)}
+\thanhvien{Nguyễn Chí Thanh}{2313079}{Mobile Developer - Module 3 (Quyết toán chi tiêu)}
+
+}
+\newcommand{\trangvaitro}{%
+\phantomsection
+\addcontentsline{toc}{section}{Vai trò thành viên}
+\section*{Vai trò thành viên}
+
+\begin{center}
+{\large\bfseries Nhóm: Code is cheap\par}
+\bigskip
+\renewcommand{\arraystretch}{1.65}
+\begin{tabular}{|P{.26}|P{.15}|P{.4}|}
+\hline
+\textbf{Họ và tên} & \textbf{MSSV} & \textbf{Vai trò}\\
+\hline
+\danhsach
+\hline
+\end{tabular}
+
+\par\bigskip
+\end{center}
+}

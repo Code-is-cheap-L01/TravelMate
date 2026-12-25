@@ -154,7 +154,7 @@
 \setlength{\headheight}{34pt}
 \addtolength{\topmargin}{-22pt}
 \newcommand{\thieu}[1]{\textcolor{red!65!black}{[Bổ sung #1]}}
-\newcommand{\mon}{\thieu{tên và mã môn học}}
+\newcommand{\mon}{Phát triển ứng dụng cho thiết bị di động}
 \newcommand{\repo}{https://github.com/Code-is-cheap-L01/TravelMate}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1\linewidth}}
 \newenvironment{bang}[2]{\begin{table}[H]\centering\small\singlespacing
@@ -200,12 +200,11 @@
     \vspace{10pt}
     \textbf{\textcolor{black}{\large \textbf{BÁO CÁO BÀI TẬP LỚN}}}\\
     \vspace{10pt}
-    {\large\bfseries MÔN HỌC: \mon}\\[8pt]
+    {\large\bfseries MÔN HỌC: PHÁT TRIỂN ỨNG DỤNG \\ CHO THIẾT BỊ DI ĐỘNG}\\[8pt]
     {\textcolor{blue}{\hrulefill}}\\[8pt]
     {\Large\bfseries\textcolor{blue}{Đề tài: TravelMate\\Hệ thống điều hành du lịch nhóm liền mạch}}\\
     {\textcolor{blue}{\hrulefill}}\\[13pt]
-    \singlespacing
-    \textbf{Giảng viên hướng dẫn:} \thieu{họ tên}\\[5pt]
+    \textbf{Giảng viên hướng dẫn:} Hoàng Lê Hải Thanh\\[10pt]
     \renewcommand{\thanhvien}[3]{#1 & #2\\}
     \begin{tabular}{l@{\hspace{2cm}}l}
     \textbf{Sinh viên thực hiện} & \textbf{MSSV}\\
@@ -214,7 +213,7 @@
 \end{center}
 \vfill
 \begin{center}
-    \textit{Thành phố Hồ Chí Minh, \thieu{tháng và năm nộp}}
+    \textit{Thành phố Hồ Chí Minh, tháng 12/2026}
 \end{center}
 \end{titlepage}
 \newpage
@@ -222,6 +221,8 @@
 \hypersetup{pageanchor=true}
 \setcounter{tocdepth}{3}
 \trangvaitro
+\clearpage
+\input{sections/lien-ket}
 \clearpage
 \tableofcontents
 \newpage
@@ -231,7 +232,6 @@
 \newpage
 \pagenumbering{arabic}
 \setcounter{page}{1}
-\input{sections/lien-ket}
 \clearpage
 \input{sections/tong-quan}
 \clearpage

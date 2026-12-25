@@ -1,0 +1,44 @@
+\section{Quy trình phát triển và đóng góp nhóm}
+\subsection{Tổ chức nhóm và quản lý công việc}
+Nhóm dùng bảng công việc GitHub để chia sản phẩm thành dịch vụ dùng chung, lịch trình, hành trình trực tiếp và chi phí. Một thay đổi về thành viên ảnh hưởng cả quyền xem lịch lẫn danh sách chia tiền. Vì vậy, lúc kiểm tra cần dùng cùng một chuyến cho cả hai thao tác.
+
+\subsection{Phân công trách nhiệm}
+Nhóm trưởng phụ trách yêu cầu và điều phối kiểm thử. Người phụ trách dịch vụ bảo đảm quyền truy cập và tính nhất quán dữ liệu. Ba người phát triển ứng dụng lần lượt phụ trách lập lịch, theo dõi chặng và quyết toán. Mục~\ref{sec:contrib} tách nhiệm vụ được giao khỏi phần có thể đối chiếu.
+
+\subsection{Phối hợp và rà soát}
+Các đề xuất thay đổi tập hợp nội dung cần xem xét trước khi ghép vào ứng dụng chung. Có thể xem \href{\repo/pull/23}{đề xuất 23} và \href{\repo/pull/24}{đề xuất 24} để đối chiếu phạm vi. Việc tiếp nhận một thay đổi chưa xác nhận rằng người dùng hoàn thành được tác vụ trên điện thoại.
+
+\subsection{Đóng góp và minh chứng}\label{sec:contrib}
+\begin{bang}{Phân công và sản phẩm công việc có thể truy xuất}{P{.31}P{.24}P{.37}}
+\textbf{Thành viên}&\textbf{Trách nhiệm}&\textbf{Phần có minh chứng}\\\midrule
+TV1 Nguyễn Đức Thịnh & Điều phối và chất lượng & \href{\repo/commit/beee080}{Đặc tả yêu cầu}. Chưa có xác nhận cá nhân cho lần nghiệm thu cuối.\\
+TV2 Lê Khánh Duy & \href{\repo/issues/19}{Dịch vụ và đồng bộ} & \href{\repo/commit/11d7a60}{Xử lý dữ liệu và phiên truy cập ở máy chủ}.\\
+TV3 Bùi Tuấn Cường & \href{\repo/issues/21}{Hành trình trực tiếp} & \href{\repo/commit/9ad1d96}{Bản đồ, theo dõi vị trí và chuyển chặng}.\\
+TV4 Huỳnh Võ Quốc Thắng & \href{\repo/issues/20}{Lịch trình cộng tác} & \href{\repo/commit/dc771b8}{Quản lý chuyến và sắp xếp điểm dừng}.\\
+TV5 Nguyễn Chí Thanh & \href{\repo/issues/22}{Chi phí và quyết toán} & \href{\repo/commit/e9aa44b}{Ghi chi ngoại tuyến, tính số dư và VietQR}.\\
+\end{bang}
+
+\subsection{Quy trình tích hợp}
+Khi ghép các chức năng, ứng dụng cần chuyển đúng mã chuyến và mã điểm dừng từ lịch sang bản đồ. Sổ chi phải lấy đúng thành viên của chuyến đó. Nhóm có thể phát hiện lỗi nối dữ liệu bằng cách đổi thứ tự điểm rồi mở lại hành trình và đối chiếu khoản chi theo điểm.
+
+\subsection{Khó khăn kỹ thuật và cách xử lý}
+Nếu dịch vụ phát hiện một mã làm mới phiên đã dùng và trả lỗi ngay trong giao dịch thu hồi phiên, cơ sở dữ liệu có thể hoàn tác cả bước thu hồi. Dịch vụ hoàn tất giao dịch trước khi trả lỗi 401. Ở phía người dùng, một vấn đề khác xuất hiện khi tạo khách trên mạng chậm. Ứng dụng thử lại với cùng mã thao tác để hạn chế tạo trùng. Mục~\ref{sec:regression} trình bày kết quả thử lại.
+
+\subsection{Quy trình đảm bảo chất lượng}
+Kiểm thử tự động kiểm tra quy tắc tính tiền, phân quyền và xử lý yêu cầu lặp. Thử nghiệm trên trình duyệt nối các chức năng thành một hành trình. Bản cài Android giúp kiểm tra những bước phụ thuộc hệ điều hành như hộp thoại cấp quyền, mở lại sau khi dừng ứng dụng và định vị.
+
+\subsection{Khai báo sử dụng AI}\label{sec:ai}
+Nhóm dùng AI khi phát triển, kiểm thử và biên soạn báo cáo. Mức L0 là tự thực hiện, L1 là nhận gợi ý, L2 là sinh viên phát triển và chỉnh sửa đáng kể từ phần AI tạo, L3 là AI thực hiện phần lớn. Dấu * chỉ mức tạm đánh giá theo hồ sơ hiện có. Các mã thành viên ở mục~\ref{sec:contrib} chỉ người phụ trách chức năng.
+
+\begin{bang}{Phạm vi hỗ trợ và trách nhiệm kiểm chứng}{P{.15}P{.15}P{.2}P{.24}P{.11}}
+\textbf{Hoạt động}&\textbf{Công cụ, mức}&\textbf{AI thực hiện}&\textbf{Sinh viên và kiểm chứng}&\textbf{Phụ trách}\\\midrule
+Lập lịch & Antigravity, Gemini L2* & Tạo giao diện, mời và đổi thứ tự điểm. & Nhật ký ghi nhận thử trên iPhone, điều chỉnh chọn giờ và kéo thả. & TV4\\
+Phiên và lưu trữ & Antigravity L2* & Hỗ trợ thiết kế dịch vụ, đồng bộ và kiểm thử. & Nhật ký mô tả sửa cách thu hồi phiên. Cần xác nhận lần tự chạy lại. & TV2\\
+Hành trình & Codex, Figma MCP L3* & Sinh giao diện, tính khoảng cách, xử lý quyền, thử bản đồ. & Cần xác nhận phần tự sửa và thử khi di chuyển. & TV3\\
+Quyết toán & Gemini L3* & Hỗ trợ tính tiền, lưu cục bộ và tạo mã. & Chưa đủ xác nhận cá nhân cho các bước thử trên Expo. & TV5\\
+Giám sát & Codex L3 & Tích hợp Firebase và kiểm tra sự kiện. & Chưa ghi nhận người tự rà soát quyền chia sẻ. & Chờ xác nhận\\
+Hồi quy & Codex L3* & Hỗ trợ sửa lỗi, chạy kiểm thử, đối chiếu APK. & Cần kiểm tra độc lập các ca ở Chương~\ref{sec:test}. & Chờ xác nhận\\
+Phân tích và báo cáo & Codex L3 & Phân tích số liệu, biên tập LaTeX, chọn ảnh và kiểm tra PDF. & Chưa có xác nhận sinh viên đối chiếu số liệu và duyệt nội dung. & Chờ xác nhận\\
+\end{bang}
+% FUT-13
+\thieu{Xác nhận người phụ trách các phần chung, mức AI và minh chứng từng người tự giải thích, sửa và thử lại. Đối chiếu chú thích trong mã với nhật ký AI trước khi nộp.}

@@ -24,6 +24,9 @@ firebase-debug*.log
 /tests/
 /docs/
 /assets/screenshots/
+/reports/
+*.zip
+/HUONG_DAN_HOAN_THIEN_BAO_CAO.md
 *.p12
 *.pem
 *.key

@@ -82,6 +82,13 @@ Số dư ròng bằng tiền đã ứng trừ phần phải chịu. Thuật toá
 \subsubsection{Hàng đợi thay đổi}
 SQLite lưu dữ liệu và hàng đợi trong cùng lần ghi. Mỗi lượt gửi tối đa 50 thay đổi. Nếu phản hồi bị mất, mã thao tác cũ giúp dịch vụ nhận ra yêu cầu đã xử lý. Khi dịch vụ tạm thời không đáp ứng, ứng dụng giữ thay đổi và tăng dần khoảng chờ. Với xung đột phiên bản, người dùng xem lại hai giá trị rồi chọn giữ bản chung hoặc áp dụng lại bản trên máy.
 
+\begin{figure}[H]\centering
+\includegraphics[height=8.4cm,width=.31\linewidth,keepaspectratio]{pictures/app/step-9/pending.png}\hfill
+\includegraphics[height=8.4cm,width=.31\linewidth,keepaspectratio]{pictures/app/step-9/offline-balances.png}\hfill
+\includegraphics[height=8.4cm,width=.31\linewidth,keepaspectratio]{pictures/app/step-9/conflict.png}
+\caption[Khoản chờ gửi, số dư tạm tính và xung đột lịch trình (web)]{Khoản chờ gửi, số dư tạm tính và xung đột lịch trình trên bản web. Hai ảnh đầu cho thấy khoản chi 81.000 đồng khi ngoại tuyến. Ảnh phải minh họa một tình huống khác khi hai thiết bị đặt tên điểm dừng khác nhau.}
+\end{figure}
+
 \subsection{Liên kết lịch trình, hành trình và sổ chi}
 Mã chuyến giới hạn phạm vi thành viên. Mã điểm dừng nối bữa ăn với lịch trình. Khi An sửa số tiền, sổ chi tính lại phần chia và tạm ngừng tạo VietQR cho đến khi hai phía thống nhất. Nhờ vậy người dùng không vô tình chuyển theo gợi ý đã cũ.
 

@@ -9,3 +9,16 @@
 *.out
 *.synctex.gz
 *.toc
+
+# Keep the named submission PDF, skip local exports
+/main.pdf
+/Code_is_cheap_report_*.pdf
+
+# Superseded copies of assets and test output
+/pictures/Home.png
+/pictures/Profile.png
+/pictures/Settings.png
+/pictures/task3/
+/pictures/task5/
+/pictures/app/old-probe.png
+/module3-tests.txt

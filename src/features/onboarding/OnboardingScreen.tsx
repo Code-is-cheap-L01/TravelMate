@@ -1,8 +1,9 @@
 import { TravelBanner } from '../../shared/TravelBanner';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../store/authStore';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../../shared/theme';
-import { Button, Page } from '../../shared/Primitives';
+import { Button, Page } from '../../shared/pilot';
 
 export function OnboardingScreen({
   onContinue,
@@ -14,32 +15,33 @@ export function OnboardingScreen({
   const signedIn = useAuthStore(state => !!state.session);
   const expired = useAuthStore(state => state.expired);
   return (
+    <SafeAreaView edges={signedIn ? [] : ['top', 'left', 'right', 'bottom']} style={styles.safe}>
     <Page>
       <View style={styles.hero}>
         <TravelBanner />
-        <Text style={styles.eyebrow}>ĐI CÙNG NHAU, VUI HƠN</Text>
-        <Text style={styles.title}>Một hành trình cho cả nhóm</Text>
+        <Text style={styles.title}>Một hành trình cho cả nhóm</Text>
         <Text style={styles.description}>Cùng lên lịch, theo dõi từng chặng và chia chi phí chuyến đi.</Text>
       </View>
       <View style={styles.actions}>
-        {expired && <Text style={styles.caption}>Phiên đã hết hạn. Vui lòng đăng nhập lại.</Text>}
+        {expired && <Text accessibilityRole="alert" style={styles.caption}>Phiên đã hết hạn. Vui lòng đăng nhập lại.</Text>}
         {!signedIn && <>
           <Button label="Đăng nhập" onPress={() => onSignIn('login')} />
           <Button label="Đăng ký" onPress={() => onSignIn('register')} variant="secondary" />
         </>}
-        <Button label="Bắt đầu khám phá" onPress={onContinue} variant={signedIn ? 'primary' : 'quiet'} />
+        <Button icon="trips" label="Bắt đầu khám phá" onPress={onContinue} variant={signedIn ? 'primary' : 'quiet'} />
         <Button label={signedIn ? "Đổi tên hiển thị" : "Tạo tài khoản khách"} onPress={() => onSignIn('guest')} variant="quiet" />
       </View>
       <Text style={styles.caption}>Bạn có thể thay đổi sở thích trong Cài đặt.</Text>
     </Page>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
   hero: { flexGrow: 1, gap: spacing.lg, justifyContent: 'center' },
-  eyebrow: { ...typography.badge, color: colors.primaryDark, letterSpacing: 1.5, marginTop: spacing.sm },
-  title: { ...typography.display, color: colors.ink },
-  description: { ...typography.lead, color: colors.muted },
+  title: { ...typography.headline, textAlign: 'center', color: colors.ink },
+  description: { ...typography.lead, textAlign: 'center', color: colors.muted },
   actions: { gap: spacing.sm },
   caption: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

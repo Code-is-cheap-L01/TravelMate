@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelMate · Giao diện 4B</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 24px 16px; max-width: 1240px; background: #f2f5f9; color: #1f2024; font: 16px/1.5 system-ui, sans-serif }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between }
+  h1 { font-size: 24px; margin: 0 }
+  p { color: #515258; max-width: 74ch }
+  a { color: #0054be }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; background: white; text-decoration: none; border-radius: 12px; font-weight: 600 }
+  nav a[aria-current] { background: #0063df; color: white }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr)); gap: 24px 16px; align-items: start }
+  main a { display: grid; justify-items: center; gap: 10px; font-weight: 600; text-decoration: none; text-align: center }
+  img { display: block; max-width: 100%; height: auto; border-radius: 16px; box-shadow: 0 2px 12px #1f202415 }
+  a:hover { text-decoration: underline }
+  a:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px }
+</style>
+<header>
+  <h1>TravelMate · Giao diện 4B</h1>
+  <a href="../pilot/index.html">So sánh trước và sau 4A</a>
+</header>
+<p>Ảnh chụp trên Chrome với dữ liệu thử nghiệm. Chọn ảnh để xem kích thước gốc. GPS được mô phỏng và bản đồ không tải nền trực tuyến.</p>
+<nav aria-label="Nhóm màn hình"></nav>
+<main aria-live="polite"></main>
+<script>
+  const groups = {
+    trips: ['Chuyến đi', {
+      'trips-empty': 'Chưa có chuyến', 'trip-create': 'Tạo chuyến', calendar: 'Chọn ngày',
+      'trip-empty': 'Chưa có điểm dừng', 'trip-edit': 'Sửa chuyến', archive: 'Lưu trữ chuyến',
+      itinerary: 'Lịch trình theo ngày', hourly: 'Lịch trình theo giờ', 'day-two': 'Chuyển ngày',
+      'stop-create': 'Thêm điểm dừng', 'time-picker': 'Chọn giờ', pin: 'Chọn vị trí',
+      'stop-edit': 'Sửa điểm dừng', reorder: 'Sắp xếp lại', 'delete-stop': 'Xóa điểm dừng',
+      multiple: 'Chuyển chuyến ở 320 px'
+    }],
+    live: ['Hành trình trực tiếp', {
+      'live-entry': 'Mở hành trình', permission: 'Quyền vị trí', map: 'Bản đồ',
+      'stop-info': 'Thông tin điểm dừng', arrival: 'Đến gần điểm', exit: 'Rời điểm',
+      timeline: 'Lịch trình', overview: 'Tổng quan ngoại tuyến', active: 'Đang đi',
+      expense: 'Ghi chi khi kết thúc chặng', summary: 'Tổng kết', finished: 'Hoàn thành lịch trình'
+    }],
+    expenses: ['Chi phí và quyết toán', {
+      'expenses-empty': 'Sổ chi trống', 'add-expense': 'Ghi chi phí', ledger: 'Sổ chi',
+      'amount-error': 'Lỗi số tiền', 'edit-expense': 'Sửa số tiền', 'delete-expense': 'Xóa khoản chi',
+      balances: 'Quyết toán', transfer: 'Gợi ý chuyển tiền', bank: 'Tài khoản nhận',
+      qr: 'VietQR thử nghiệm', pending: 'Khoản chi chờ gửi', 'offline-balances': 'Quyết toán ngoại tuyến'
+    }],
+    members: ['Thành viên', {
+      members: 'Danh sách thành viên', invite: 'Chia sẻ mã mời', join: 'Nhập đường dẫn mời',
+      'owner-controls': 'Quyền trưởng đoàn', 'member-controls': 'Quyền thành viên', 'member-home': 'Trang chủ thành viên'
+    }],
+    account: ['Tài khoản', {
+      onboarding: 'Giới thiệu', survey: 'Chọn sở thích', login: 'Tham gia với tên hiển thị',
+      'login-error': 'Lỗi kết nối', 'auth-register-error': 'Lỗi đăng ký', 'auth-login-error': 'Lỗi đăng nhập',
+      'auth-home': 'Trang chủ sau đăng nhập', 'auth-upgrade': 'Nâng cấp tài khoản', profile: 'Hồ sơ',
+      rename: 'Đổi tên', settings: 'Cài đặt', preferences: 'Cập nhật sở thích', logout: 'Đăng xuất'
+    }],
+    sync: ['Trang chủ và đồng bộ', {
+      home: 'Trang chủ', 'home-empty': 'Chưa có chuyến đi', 'no-cache': 'Chưa tải dữ liệu lần đầu',
+      'home-offline': 'Ngoại tuyến', sync: 'Chi tiết đồng bộ', conflict: 'Xung đột khi đồng bộ'
+    }]
+  }
+  const nav = document.querySelector('nav')
+  const main = document.querySelector('main')
+  for (const [key, [title]] of Object.entries(groups)) {
+    const link = document.createElement('a')
+    link.href = '#' + key
+    link.textContent = title
+    nav.append(link)
+  }
+  function render() {
+    const id = location.hash.slice(1)
+    const active = Object.hasOwn(groups, id) ? id : 'trips'
+    for (const link of nav.children) {
+      if (link.hash === '#' + active) link.setAttribute('aria-current', 'page')
+      else link.removeAttribute('aria-current')
+    }
+    main.replaceChildren()
+    for (const [filename, title] of Object.entries(groups[active][1])) {
+      const link = document.createElement('a')
+      link.href = 'screens/' + filename + '.png'
+      const img = new Image(filename === 'multiple' ? 320 : 375, 812)
+      img.alt = ''
+      img.src = link.href
+      link.append(title, img)
+      main.append(link)
+    }
+  }
+  window.addEventListener('hashchange', render)
+  render()
+</script>
+</html>

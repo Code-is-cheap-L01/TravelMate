@@ -4,7 +4,7 @@ import { useAccount } from '../../store/AccountProvider';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, radius, typography } from '../../shared/theme';
-import { Button, Card, Page } from '../../shared/Primitives';
+import { Button, Card, Icon, Page } from '../../shared/pilot';
 
 function PendingWarning({ account }: { account: NonNullable<ReturnType<typeof useAccount>> }) {
   const count = useStore(account.engine.store, state => state.data?.outbox.length);
@@ -39,7 +39,7 @@ export function LogoutScreen({
     <Page>
       <View style={styles.container}>
         <Card style={styles.card}>
-          <View style={styles.icon}><Text style={styles.iconText}>↪</Text></View>
+          <View style={styles.icon}><Icon name="logout" size="navigation" color={colors.danger} /></View>
           <Text style={styles.title}>Đăng xuất khỏi TravelMate?</Text>
           <Text style={styles.body}>
             {guest ? 'Bạn sẽ mất quyền truy cập phiên khách này. Hãy nâng cấp tài khoản trong Hồ sơ để giữ chuyến đi.' : 'Bạn có thể đăng nhập lại bằng email và mật khẩu.'}
@@ -47,7 +47,7 @@ export function LogoutScreen({
           </Text>
           {account && <PendingWarning account={account} />}
           {failed && <Text accessibilityRole="alert" style={styles.warning}>Không xóa được phiên trên thiết bị. Vui lòng thử lại.</Text>}
-          <Button style={{ alignSelf: 'stretch' }} disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="secondary" />
+          <Button style={{ alignSelf: 'stretch' }} disabled={busy} label="Ở lại ứng dụng" onPress={onCancel} variant="primary" />
           <Button style={{ alignSelf: 'stretch' }} label="Đăng xuất" loading={busy} onPress={logout} variant="danger" />
         </Card>
       </View>
@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.lg, padding: spacing.xxl },
   icon: { alignItems: 'center', backgroundColor: colors.dangerSoft, borderRadius: radius.pill, height: 56, justifyContent: 'center', width: 56 },
   warning: { ...typography.body, color: colors.danger, textAlign: 'center' },
-  iconText: { color: colors.danger, fontSize: 26 },
   title: { color: colors.ink, ...typography.title, textAlign: 'center' },
-  body: { color: colors.muted, ...typography.body, textAlign: 'center' },
+  body: { color: colors.muted, ...typography.lead, textAlign: 'center' },
 });

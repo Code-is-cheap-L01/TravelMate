@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
-import { Button, TextField } from '../../../shared/Primitives'
+import { Button, ChoiceChip, TextField } from '../../../shared/pilot'
 import { colors, spacing, typography } from '../../../shared/theme'
 import { VIETNAM_BANKS, findBankByBin } from './vietqr'
 
@@ -17,9 +17,9 @@ export function BankForm({ initial, submitLabel, submit }: {
   const valid = /^[0-9A-Za-z]{4,19}$/.test(number)
   return <>
     <Text style={s.label}>{findBankByBin(bin)?.name ?? 'Chọn ngân hàng nhận'}</Text>
-    <ScrollView horizontal contentContainerStyle={s.banks}>
-      {VIETNAM_BANKS.map(bank => <Button key={bank.bin} label={bank.shortName} onPress={() => setBin(bank.bin)}
-        variant={bank.bin === bin ? 'primary' : 'secondary'} />)}
+    <ScrollView style={{ flexGrow: 0 }} horizontal contentContainerStyle={s.banks}>
+      {VIETNAM_BANKS.map(bank => <ChoiceChip key={bank.bin} label={bank.shortName} onPress={() => setBin(bank.bin)}
+        selected={bank.bin === bin} />)}
     </ScrollView>
     <TextField label="Số tài khoản" autoCapitalize="none" autoCorrect={false} value={number} onChangeText={setNumber}
       error={number && !valid ? 'Nhập 4–19 chữ hoặc số, không có khoảng trắng.' : undefined} />
@@ -37,5 +37,5 @@ export function BankForm({ initial, submitLabel, submit }: {
 const s = StyleSheet.create({
   label: { ...typography.label, color: colors.ink },
   error: { ...typography.body, color: colors.danger },
-  banks: { gap: spacing.sm, paddingBottom: spacing.xs },
+  banks: { gap: spacing.sm, padding: spacing.xs },
 })

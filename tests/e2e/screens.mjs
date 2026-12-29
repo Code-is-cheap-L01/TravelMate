@@ -1,6 +1,28 @@
 import path from 'node:path'
 
 export async function capture(page, name) {
+  if (process.env.TM_PILOT_DIR && ['home-empty', 'trip-empty', 'home', 'itinerary', 'day-two',
+    'member-home', 'conflict', 'multiple', 'finished', 'home-offline', 'no-cache'].includes(name)) {
+    const viewport = page.viewportSize()
+    const widths = ['home', 'itinerary'].includes(name) ? [320, 375, 430] : [viewport.width]
+    try {
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 812 })
+        await page.evaluate(() => document.fonts.ready)
+        await page.waitForTimeout(350)
+        // Start at the top even if a previous interaction scrolled the current tab.
+        await page.evaluate(() => {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+          for (const element of document.querySelectorAll('div')) {
+            if (element.scrollTop && element.getBoundingClientRect().width) element.scrollTop = 0
+          }
+        })
+        await page.screenshot({ path: path.join(process.env.TM_PILOT_DIR, name + '-' + width + '.png'), animations: 'disabled' })
+      }
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+  }
   if (process.argv.includes('--screenshots') ||
     (process.argv.includes('--auth-screenshots') && /^(auth-|login|settings$|profile$|logout$|rename$)/.test(name))) {
     await page.evaluate(() => document.fonts.ready)

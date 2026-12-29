@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Page, Button, Card } from '../../../shared/Primitives'
+import { AppModal, Button, Page, Card, FormHeader, StatusMessage } from '../../../shared/pilot'
 import { colors, spacing, typography } from '../../../shared/theme'
 import type { Settlement } from '../../../api/expenses'
 import { formatVnd, sanitizeTransferNote } from '../utils/format'
@@ -25,10 +25,10 @@ export function VietQRModal({ transfer, from, to, recipientUserId, close }: {
       .catch(() => undefined).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [recipientUserId])
-  return <Modal visible animationType="slide" onRequestClose={close}>
+  return <AppModal visible animationType="slide" onRequestClose={close}>
     <SafeAreaView style={{ flex: 1 }}>
+      <FormHeader title="VietQR" close={close} backLabel="Quay lại quyết toán" />
       <Page>
-        <Text style={s.heading}>VietQR</Text>
         <Card style={s.stack}>
           <Text style={s.label}>{from} chuyển cho {to}</Text>
           <Text style={s.heading}>{formatVnd(transfer.amountVnd)}</Text>
@@ -36,6 +36,7 @@ export function VietQRModal({ transfer, from, to, recipientUserId, close }: {
         </Card>
         {!payload ? <Card style={s.stack}>
           <Text style={s.note}>Dùng thông tin do {to} cung cấp. Tên nhập ở đây chỉ để đối chiếu, ứng dụng chưa xác minh chủ tài khoản.</Text>
+          {loading && <StatusMessage busy message="Đang tải thông tin ngân hàng…" />}
           {!loading && <BankForm initial={bank} submitLabel="Hiện mã QR" submit={async value => {
             const code = buildVietQRPayload({ ...value, amountVnd: transfer.amountVnd, description })
             setBank(value)
@@ -51,7 +52,7 @@ export function VietQRModal({ transfer, from, to, recipientUserId, close }: {
         <Button label="Đóng VietQR" variant="quiet" onPress={close} />
       </Page>
     </SafeAreaView>
-  </Modal>
+  </AppModal>
 }
 
 const s = StyleSheet.create({

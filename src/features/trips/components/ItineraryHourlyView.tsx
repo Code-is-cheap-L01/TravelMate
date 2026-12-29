@@ -1,3 +1,4 @@
+import { statusLabel } from "../TripSummary";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, spacing, radius, typography } from "../../../shared/theme";
 import type { ItineraryStop } from "../types";
@@ -32,13 +33,13 @@ export function ItineraryHourlyView({
         return (
           <View key={stop.id} style={styles.slotRow}>
             <Text style={styles.timeCol}>{time}</Text>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => onEdit(stop)}
               style={styles.eventCard}
             >
               <Text style={styles.eventTitle}>{stop.name}</Text>
               <Text style={styles.eventSub}>
-                {time}
+                {statusLabel[stop.status]}
                 {stop.note ? ` · ${stop.note}` : ""}
               </Text>
             </Pressable>
@@ -54,7 +55,7 @@ export function ItineraryHourlyView({
           {unscheduled.map((stop) => (
             <View key={stop.id} style={styles.slotRow}>
               <Text style={styles.timeCol}>--:--</Text>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => onEdit(stop)}
                 style={[styles.eventCard, styles.freeCard]}
               >
@@ -82,27 +83,28 @@ const styles = StyleSheet.create({
     color: colors.muted,
     ...typography.label,
     paddingTop: spacing.md,
-    width: 48,
+    minWidth: 48, fontVariant: ["tabular-nums"],
   },
   eventCard: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
+    borderLeftWidth: 4, borderLeftColor: colors.secondary, minHeight: 48,
     borderRadius: radius.md,
     flex: 1,
     paddingHorizontal: 14,
     paddingVertical: spacing.md,
   },
   freeCard: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
   },
   eventTitle: {
-    color: colors.primaryDark,
-    ...typography.label,
+    color: colors.ink,
+    ...typography.subtitle,
   },
   eventSub: {
     color: colors.muted,
-    ...typography.caption,
+    ...typography.body,
     marginTop: 3,
   },
   unscheduledWrap: { gap: 10, marginTop: spacing.xs },

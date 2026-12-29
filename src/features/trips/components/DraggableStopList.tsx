@@ -1,3 +1,4 @@
+import { Icon, IconButton, useReducedMotion } from "../../../shared/pilot";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -60,6 +61,7 @@ interface StopRowProps {
   onDragStart: (index: number) => void;
   onDragMove: (dy: number) => void;
   onDragEnd: () => void;
+  onMove: (from: number, to: number) => void;
   onEdit: (stop: ItineraryStop) => void;
   onCharge: (stop: ItineraryStop) => void;
   onRequestDelete: (stop: ItineraryStop) => void;
@@ -80,6 +82,7 @@ function TimelineStopRow({
   onDragStart,
   onDragMove,
   onDragEnd,
+  onMove,
   onEdit,
   onCharge,
   onRequestDelete,
@@ -88,15 +91,22 @@ function TimelineStopRow({
   const indexRef = useRef(index);
   indexRef.current = index;
 
+  const reducedMotion = useReducedMotion();
   const shiftAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(shiftAnim, {
+    if (reducedMotion) {
+      shiftAnim.setValue(shiftOffset);
+      return;
+    }
+    const transition = Animated.timing(shiftAnim, {
       toValue: shiftOffset,
       duration: 150,
       useNativeDriver: true,
-    }).start();
-  }, [shiftAnim, shiftOffset]);
+    });
+    transition.start();
+    return () => transition.stop();
+  }, [shiftAnim, shiftOffset, reducedMotion]);
 
   const callbacksRef = useRef({
     onDragStart,
@@ -147,88 +157,70 @@ function TimelineStopRow({
 
   return (
     <Animated.View
-      {...(reorderMode ? panResponder.panHandlers : {})}
       onLayout={(e) => onMeasureHeight(index, e.nativeEvent.layout.height)}
       style={[
         styles.rowContainer,
+        !reorderMode && styles.stopCard,
         reorderMode && styles.rowReorderCard,
         isDragging
           ? [
               styles.rowDragging,
-              { transform: [{ translateY: dragTranslateY }, { scale: 1.03 }] },
+              { transform: [{ translateY: dragTranslateY }, { scale: reducedMotion ? 1 : 1.03 }] },
             ]
           : { transform: [{ translateY: shiftAnim }] },
       ]}
     >
       {reorderMode ? (
-        <View style={styles.dragHandle}>
-          <Text style={styles.gripIcon}>⋮⋮</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.circle}>
-        <Text style={styles.circleText}>{index + 1}</Text>
-      </View>
-
-      {reorderMode ? (
-        <View style={styles.rowBody}>
-          <Text style={styles.timeText}>
-            {timeLabel || `Điểm dừng ${index + 1}`}
-          </Text>
-          <Text style={styles.stopName}>{stop.name}</Text>
-          {stop.note ? (
-            <Text style={styles.stopSub} numberOfLines={1}>
-              {stop.note}
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        <Pressable
-          onPress={() => onEdit(stop)}
-          accessibilityRole="button"
-          disabled={disabled}
-          style={styles.rowBody}
-        >
-          <View style={styles.topLine}>
-            <Text style={styles.timeText}>
-              {timeLabel || `Điểm dừng ${index + 1}`}
-            </Text>
-            <Pressable
-              onPress={event => { event.stopPropagation(); onCycleStatus(stop) }}
-              disabled={disabled}
-              style={[styles.statusChip, { backgroundColor: meta.bg }]}
-            >
-              <Text style={[styles.statusChipText, { color: meta.fg }]}>
-                {meta.label}
+        <>
+          <View style={styles.dragArea} {...panResponder.panHandlers}>
+            <Text accessible={false} aria-hidden style={styles.gripIcon}>⋮⋮</Text>
+            <View style={styles.rowBody}>
+              <Text style={styles.timeText}>
+                {index + 1}/{total}{timeLabel ? " · " + timeLabel : ""}
               </Text>
-            </Pressable>
+              <Text style={styles.stopName}>{stop.name}</Text>
+              {!!stop.note && <Text style={styles.stopSub} numberOfLines={1}>{stop.note}</Text>}
+            </View>
           </View>
-
-          <Text style={styles.stopName}>{stop.name}</Text>
-
-          {stop.note ? (
-            <Text style={styles.stopSub} numberOfLines={2}>
-              {stop.note}
-            </Text>
-          ) : null}
-          <Pressable accessibilityRole="button" style={{ paddingVertical: spacing.sm }}
-            onPress={e => { e.stopPropagation(); onCharge(stop) }}>
-            <Text style={{ ...typography.badge, color: colors.primaryDark }}>Ghi chi phí tại đây</Text>
-          </Pressable>
-        </Pressable>
+          <View>
+            <IconButton icon="up" label={"Đưa " + stop.name + " lên"}
+              disabled={disabled || index === 0} onPress={() => onMove(index, index - 1)} />
+            <IconButton icon="down" label={"Đưa " + stop.name + " xuống"}
+              disabled={disabled || index === total - 1} onPress={() => onMove(index, index + 1)} />
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.circle}>
+            <Text style={styles.circleText}>{index + 1}</Text>
+          </View>
+          <View style={styles.rowBody}>
+            <View style={styles.topLine}>
+              <Pressable onPress={() => onEdit(stop)} accessibilityRole="button" disabled={disabled}
+                accessibilityHint="Sửa điểm dừng" style={({ pressed }) => [styles.editStop, pressed && styles.pressed]}>
+                <Text style={styles.timeText}>{timeLabel || `Điểm dừng ${index + 1}`}</Text>
+                <Text style={styles.stopName}>{stop.name}</Text>
+                {stop.note ? <Text style={styles.stopSub} numberOfLines={2}>{stop.note}</Text> : null}
+              </Pressable>
+              <IconButton label={"Xóa điểm dừng " + stop.name} icon="remove"
+                disabled={disabled} onPress={() => onRequestDelete(stop)} />
+            </View>
+            <View style={styles.actions}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Đổi trạng thái, " + stop.name + ", " + meta.label}
+                disabled={disabled} onPress={() => onCycleStatus(stop)} style={({ pressed }) => [styles.touch, pressed && styles.pressed]}>
+                <View style={[styles.statusChip, { backgroundColor: meta.bg }]}>
+                  <Text style={[styles.statusChipText, { color: meta.fg }]}>{meta.label}</Text>
+                </View>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Ghi chi phí tại " + stop.name}
+                style={({ pressed }) => [styles.charge, pressed && styles.pressed]} onPress={() => onCharge(stop)}>
+                <Icon name="expenses" size="inline" color={colors.primaryDark} />
+                <Text style={styles.chargeLabel}>Ghi chi phí tại đây</Text>
+              </Pressable>
+            </View>
+          </View>
+        </>
       )}
-
-      {!reorderMode ? (
-        <Pressable
-          onPress={() => onRequestDelete(stop)}
-          disabled={disabled}
-          style={styles.deleteIconBtn}
-          accessibilityRole="button"
-          accessibilityLabel={"Xóa điểm dừng " + stop.name}
-        >
-          <Text style={styles.deleteIconText}>✕</Text>
-        </Pressable>
-      ) : null}
     </Animated.View>
   );
 }
@@ -284,6 +276,11 @@ export function DraggableStopList({
     }
   }
 
+  function move(from: number, to: number) {
+    if (disabled || draggingIndexRef.current !== null || from === to || to < 0 || to >= stops.length) return;
+    void onReorder(moveStopInList(stops, from, to));
+  }
+
   function handleDragEnd() {
     const from = draggingIndexRef.current;
     const to = hoverIndexRef.current;
@@ -295,10 +292,7 @@ export function DraggableStopList({
     dragTranslateY.setValue(0);
     onDragActiveChange(false);
 
-    if (from !== null && to !== null && from !== to) {
-      const reordered = moveStopInList(stops, from, to);
-      void onReorder(reordered);
-    }
+    if (from !== null && to !== null) move(from, to);
   }
 
   function handleCycleStatus(stop: ItineraryStop) {
@@ -314,9 +308,9 @@ export function DraggableStopList({
 
   return (
     <View style={styles.list}>
-      {reorderMode ? (
+      {reorderMode && !disabled ? (
         <Text style={styles.reorderHint}>
-          Chạm giữ và kéo thả thẻ lên hoặc xuống để sắp xếp lại lịch trình.
+          Kéo thẻ hoặc dùng nút lên, xuống để đổi thứ tự.
         </Text>
       ) : null}
 
@@ -350,6 +344,7 @@ export function DraggableStopList({
             onDragStart={handleDragStart}
             onDragMove={handleDragMove}
             onDragEnd={handleDragEnd}
+            onMove={move}
             onEdit={onEdit}
             onCharge={onCharge}
             onRequestDelete={onRequestDelete}
@@ -375,13 +370,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     zIndex: 1,
   },
+  stopCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, paddingBottom: spacing.xs },
+  editStop: { flex: 1, minHeight: 48, justifyContent: "center" },
+  actions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, justifyContent: "space-between" },
+  charge: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs, maxWidth: "100%" },
+  chargeLabel: { ...typography.badge, color: colors.primaryDark, flexShrink: 1 },
+  pressed: { backgroundColor: colors.primarySoft, borderRadius: radius.sm },
+  touch: { maxWidth: "100%", minHeight: 44, justifyContent: "center" },
   rowReorderCard: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.xs,
   },
   rowDragging: {
     backgroundColor: colors.surface,
@@ -395,11 +397,9 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     zIndex: 99,
   },
-  dragHandle: {
-    alignItems: "center",
-    height: 36,
-    justifyContent: "center",
-    width: 22,
+  dragArea: {
+    flexDirection: "row", flex: 1, alignSelf: "stretch",
+    gap: spacing.sm, alignItems: "center", minHeight: 44,
   },
   gripIcon: { color: colors.primary, ...typography.section },
   circle: {
@@ -420,14 +420,14 @@ const styles = StyleSheet.create({
   },
   timeText: { color: colors.primary, ...typography.label },
   statusChip: {
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
   },
   statusChipText: { ...typography.badge },
   stopName: {
     color: colors.ink,
-    ...typography.button,
+    ...typography.subtitle,
     marginTop: 2,
   },
   stopSub: {
@@ -435,11 +435,4 @@ const styles = StyleSheet.create({
     ...typography.caption,
     marginTop: 2,
   },
-  deleteIconBtn: {
-    alignItems: "center",
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  deleteIconText: { color: colors.muted, ...typography.label },
 });

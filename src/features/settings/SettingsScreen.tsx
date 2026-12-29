@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { monitoringState, subscribeMonitoring, setMonitoringConsent } from '../../monitoring/firebase';
 import { track, reportFailure } from '../../monitoring/metrics';
 import { colors, spacing, typography } from '../../shared/theme';
-import { Button, Card, Page } from '../../shared/Primitives';
+import { Button, Card, Icon, Page } from '../../shared/pilot';
 
 type SettingsAction = 'onboarding' | 'survey' | 'auth' | 'logout';
 
@@ -23,10 +23,10 @@ export function SettingsScreen({
 
   return (
     <Page>
-      <Text style={styles.groupTitle}>ỨNG DỤNG</Text>
+      <Text style={styles.groupTitle} accessibilityRole="header">Thông báo và quyền riêng tư</Text>
       <Card style={styles.settingsCard}>
         <SettingRow label="Thông báo chuyến đi" detail={Platform.OS === 'web' ? 'Dùng bản cài trên điện thoại để nhận nhắc lịch' : 'Nhắc trước 10 phút cho chuyến đang chọn'}>
-          <Switch
+          <Switch accessibilityLabel="Thông báo chuyến đi"
             disabled={Platform.OS === 'web'}
             onValueChange={async () => {
               setError('')
@@ -41,7 +41,7 @@ export function SettingsScreen({
         <SettingRow label="Chia sẻ số liệu sử dụng và lỗi" detail={monitoring.available
           ? 'Tự nguyện gửi thời gian thao tác, kết quả đồng bộ và lỗi tới Google Firebase để cải thiện ứng dụng. Không gửi tên, số tiền, ngân hàng hoặc vị trí. Có thể tắt bất cứ lúc nào.'
           : 'Chưa khả dụng trên bản ứng dụng này'}>
-          <Switch value={monitoring.enabled} disabled={!monitoring.available || monitoringBusy}
+          <Switch accessibilityLabel="Chia sẻ số liệu sử dụng và lỗi" value={monitoring.enabled} disabled={!monitoring.available || monitoringBusy}
             onValueChange={async value => {
               setMonitoringBusy(true)
               setError('')
@@ -50,12 +50,15 @@ export function SettingsScreen({
               finally { setMonitoringBusy(false) }
             }} />
         </SettingRow>
+      </Card>
+      <Text style={styles.groupTitle} accessibilityRole="header">Tùy chọn ứng dụng</Text>
+      <Card style={styles.settingsCard}>
         <SettingRow label="Ngôn ngữ" detail="Tiếng Việt" />
         <SettingRow label="Khảo sát sở thích" detail="Thay đổi sở thích đã lưu trên máy" onPress={() => onNavigate('survey')}>
-          <Text style={styles.chevron}>›</Text>
+          <Icon name="forward" color={colors.primaryDark} />
         </SettingRow>
         <SettingRow label="Xem giới thiệu" detail="Tìm hiểu các tính năng TravelMate" onPress={() => onNavigate('onboarding')}>
-          <Text style={styles.chevron}>›</Text>
+          <Icon name="forward" color={colors.primaryDark} />
         </SettingRow>
       </Card>
 
@@ -66,15 +69,15 @@ export function SettingsScreen({
       }} />}
 
       {!!(error || warning) && <Text accessibilityRole="alert">{error || warning}</Text>}
-      <Text style={styles.groupTitle}>TÀI KHOẢN</Text>
+      <Text style={styles.groupTitle} accessibilityRole="header">Tài khoản</Text>
       <Card style={styles.settingsCard}>
         <SettingRow label={user ? 'Đổi tên hiển thị' : 'Tạo tài khoản khách'}
           detail={user?.displayName ?? 'Chỉ cần một tên hiển thị'} onPress={() => onNavigate('auth')}>
-          <Text style={styles.chevron}>›</Text>
+          <Icon name="forward" color={colors.primaryDark} />
         </SettingRow>
       </Card>
 
-      {user && <Button label="Đăng xuất" onPress={() => onNavigate('logout')} variant="danger" />}
+      {user && <Button label="Đăng xuất" icon="logout" onPress={() => onNavigate('logout')} variant="danger" />}
       <Text style={styles.version}>TravelMate · Bản thử nghiệm</Text>
     </Page>
   );
@@ -103,7 +106,7 @@ function SettingRow({
 
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.primarySoft }]}>
         {content}
       </Pressable>
     );
@@ -113,12 +116,11 @@ function SettingRow({
 }
 
 const styles = StyleSheet.create({
-  settingsCard: { paddingBottom: spacing.xxs, paddingTop: spacing.xxs },
-  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 68, paddingVertical: spacing.md },
+  settingsCard: { gap: 0, paddingBottom: spacing.xxs, paddingTop: spacing.xxs },
+  row: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between', minHeight: 68, paddingVertical: spacing.md },
   rowCopy: { flex: 1, gap: spacing.xs },
   rowTitle: { color: colors.ink, ...typography.label },
   rowDetail: { color: colors.muted, ...typography.caption },
-  chevron: { color: colors.primaryDark, fontSize: 25, paddingHorizontal: spacing.xs },
-  groupTitle: { color: colors.muted, ...typography.badge, letterSpacing: 1.5, marginBottom: -spacing.md },
+  groupTitle: { color: colors.ink, ...typography.section, marginBottom: -spacing.md },
   version: { color: colors.muted, ...typography.caption, textAlign: 'center' },
 });

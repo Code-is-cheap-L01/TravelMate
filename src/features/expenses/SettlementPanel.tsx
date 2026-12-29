@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { api } from '../../api'
 import type { Settlement } from '../../api/expenses'
-import { Button, Card, SectionTitle } from '../../shared/Primitives'
+import { Button, Card, SectionTitle, StatusMessage, StatusTag } from '../../shared/pilot'
 import { colors, spacing, typography } from '../../shared/theme'
 import { useAccount } from '../../store/AccountProvider'
 import type { AccountView } from '../trips/accountView'
@@ -45,27 +45,32 @@ export function SettlementPanel({ view }: { view: AccountView }) {
   const transfers = confirmed ? result.transfers : local.transfers
   const selectedTransfer = confirmed && selected?.revision === revision && result.transfers.find(t => t.id === selected.id)
   return <>
-    <SectionTitle title="Số dư từng người" />
-    {!confirmed && <Card style={s.stack}>
-      <Text style={s.note}>{!online ? 'Ngoại tuyến · Công nợ tạm tính trên máy.' : unsettled
+    {!confirmed && <StatusMessage tone={!online || unsettled ? 'warning' : error || result ? 'error' : 'info'}
+      busy={online && !unsettled && !error && !result}
+      message={!online ? 'Ngoại tuyến · Công nợ tạm tính trên máy.' : unsettled
         ? 'Còn thay đổi chưa đồng bộ. Số dư dưới đây là tạm tính.' : error ||
-          (result ? 'Công nợ đã thay đổi. Hãy tải lại.' : 'Đang đối chiếu với máy chủ…')}</Text>
+          (result ? 'Công nợ đã thay đổi. Hãy tải lại.' : 'Đang đối chiếu với máy chủ…')}>
       {online && <Button label="Đồng bộ lại" variant="secondary" onPress={() => void engine.refreshSnapshot()} />}
-    </Card>}
-    {local.balances.map(b => <Card key={b.memberId} style={s.stack}>
-      <Text style={s.label}>{b.name}{b.memberId === owner?.id ? ' (bạn)' : ''}{!b.isActive ? ' · Đã rời nhóm' : ''}</Text>
-      <Text style={s.note}>Đã trả {formatVnd(b.totalPaidVnd)} · Phần chia {formatVnd(b.totalOwedVnd)}</Text>
-      <Text style={[s.label, { color: b.netBalanceVnd < 0 ? colors.danger : colors.success }]}>
-        {b.netBalanceVnd === 0 ? 'Đã cân bằng' : (b.netBalanceVnd > 0 ? 'Được nhận ' : 'Cần trả ') + formatVnd(Math.abs(b.netBalanceVnd))}
-      </Text>
-    </Card>)}
-    <SectionTitle title="Gợi ý chuyển tiền" />
-    {!transfers.length && <Text style={s.note}>Không có khoản cần chuyển.</Text>}
-    {transfers.map(t => <Card key={t.id} style={s.stack}>
-      <Text style={s.label}>{memberName(t.fromMemberId)} → {memberName(t.toMemberId)}</Text>
-      <Text style={s.amount}>{formatVnd(t.amountVnd)}</Text>
-      {confirmed && <Button label="Tạo VietQR" onPress={() => select({ id: t.id, revision })} />}
-    </Card>)}
+    </StatusMessage>}
+    <View style={s.stack}>
+      <SectionTitle title="Gợi ý chuyển tiền" />
+      {!transfers.length && <Text style={s.note}>Không có khoản cần chuyển.</Text>}
+      {transfers.map(t => <Card key={t.id} style={s.stack}>
+        <Text style={s.amount}>{formatVnd(t.amountVnd)}</Text>
+        <Text style={s.note}>Người trả · <Text style={s.label}>{memberName(t.fromMemberId)}</Text></Text>
+        <Text style={s.note}>Người nhận · <Text style={s.label}>{memberName(t.toMemberId)}</Text></Text>
+        {confirmed && <Button icon="bank" label="Tạo VietQR" onPress={() => select({ id: t.id, revision })} />}
+      </Card>)}
+    </View>
+    <View style={s.stack}>
+      <SectionTitle title="Số dư từng người" />
+      {local.balances.map(b => <Card key={b.memberId} style={s.stack}>
+        <Text style={s.label}>{b.name}{b.memberId === owner?.id ? ' (bạn)' : ''}{!b.isActive ? ' · Đã rời nhóm' : ''}</Text>
+        <StatusTag tone={b.netBalanceVnd < 0 ? 'error' : b.netBalanceVnd > 0 ? 'success' : 'info'}
+          label={b.netBalanceVnd === 0 ? 'Đã cân bằng' : (b.netBalanceVnd > 0 ? 'Được nhận ' : 'Cần trả ') + formatVnd(Math.abs(b.netBalanceVnd))} />
+        <Text style={s.note}>Đã trả {formatVnd(b.totalPaidVnd)} · Phần chia {formatVnd(b.totalOwedVnd)}</Text>
+      </Card>)}
+    </View>
     {selectedTransfer && <VietQRModal transfer={selectedTransfer} from={memberName(selectedTransfer.fromMemberId)}
       to={memberName(selectedTransfer.toMemberId)} recipientUserId={selectedTransfer.toMemberId === owner?.id ? userId : undefined}
       close={() => select(undefined)} />}

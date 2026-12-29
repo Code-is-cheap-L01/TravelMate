@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelMate · Duyệt giao diện 4A</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; padding:24px 12px; color:#1f2024; background:#f2f5fa; font:16px/1.5 system-ui,sans-serif}
+  main {max-width:960px; margin:auto}
+  header,nav,section {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px}
+  header {justify-content:space-between; margin:0 auto 18px}
+  h1 {font-size:22px; margin:0}
+  small,footer {color:#515258}
+  button,select {color:#1f2024; background:white; border:1px solid #c5c6cc; border-radius:10px; min-height:44px; padding:8px 14px; font:inherit}
+  button {cursor:pointer}
+  button[aria-pressed=true] {background:#0063df; color:white; border-color:#0063df}
+  section {align-items:flex-start; gap:24px; margin:20px 0}
+  figure {margin:0; max-width:100%}
+  figcaption {font-weight:600; text-align:center; margin-bottom:10px}
+  img {display:block; max-width:100%; height:auto; box-shadow:0 3px 18px #13264016; border-radius:12px}
+  footer {text-align:center; font-size:14px}
+  [hidden] {display:none}
+</style>
+<main>
+  <header><h1>TravelMate · Duyệt giao diện 4A</h1><small>Chrome · 28/12/2026 · Dữ liệu kiểm thử</small></header>
+  <nav aria-label="Chọn ảnh">
+    <button type="button" data-screen="home">Trang chủ</button>
+    <button type="button" data-screen="itinerary">Chi tiết chuyến đi</button>
+    <select aria-label="Chiều rộng" id="width">
+      <option>320</option><option selected>375</option><option>430</option>
+    </select>
+    <select aria-label="Trạng thái khác" id="state">
+      <option value="">So sánh trước và sau</option>
+      <option value="home-empty-375">Chưa có chuyến</option>
+      <option value="trip-empty-375">Chưa có chặng</option>
+      <option value="day-two-375">Ngày thứ hai</option>
+      <option value="member-home-375">Góc nhìn thành viên</option>
+      <option value="multiple-320">Nhiều chuyến, tên dài</option>
+      <option value="home-offline-375">Chi phí ngoại tuyến</option>
+      <option value="no-cache-375">Chưa có dữ liệu trên máy</option>
+      <option value="conflict-375">Xung đột đồng bộ</option>
+      <option value="finished-375">Đã đi hết lịch trình</option>
+    </select>
+  </nav>
+  <section aria-live="polite">
+    <figure><figcaption>Trước</figcaption><a><img alt="Giao diện trước khi thay đổi"></a></figure>
+    <figure><figcaption>Bản thử nghiệm</figcaption><a><img alt="Giao diện thử nghiệm"></a></figure>
+  </section>
+  <footer>Chọn ảnh để xem kích thước gốc. Ảnh bìa minh họa dùng chung cho các chuyến đi.</footer>
+</main>
+<script>
+  const width = document.querySelector('#width')
+  const state = document.querySelector('#state')
+  const buttons = document.querySelectorAll('button')
+  let screenName = 'home'
+  function render() {
+    const file = state.value || screenName + '-' + width.value
+    width.hidden = !!state.value
+    buttons.forEach(button => button.setAttribute('aria-pressed', !state.value && button.dataset.screen === screenName))
+    document.querySelectorAll('figure').forEach((figure, index) => {
+      figure.hidden = !index && !!state.value
+      if (figure.hidden) return
+      const link = figure.querySelector('a')
+      link.href = (index ? 'after/' : 'before/') + file + '.png'
+      link.querySelector('img').src = link.href
+    })
+  }
+  buttons.forEach(button => button.onclick = () => {
+    screenName = button.dataset.screen
+    state.value = ''
+    render()
+  })
+  width.onchange = state.onchange = render
+  render()
+</script>
+</html>

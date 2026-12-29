@@ -12,19 +12,19 @@ import { AccountProvider } from './store/AccountProvider'
 import { AccountScreen } from './features/trips/AccountScreen'
 import { useEffect, useState } from 'react'
 import { sessions } from './api'
-import { Button, Page } from './shared/Primitives'
-import { Linking, StatusBar, Text } from 'react-native'
+import { Button, Card, MotionProvider, Page, StatusMessage, useReducedMotion } from './shared/pilot'
+import { ActivityIndicator, Linking, StatusBar, Text, useWindowDimensions } from 'react-native'
 import { NavigationContainer, useNavigationContainerRef, type NavigatorScreenParams } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AuthScreen } from './features/auth/AuthScreens'
 import { LogoutScreen } from './features/auth/LogoutScreen'
 import { ProfileScreen } from './features/profile/ProfileScreen'
 import { SettingsScreen } from './features/settings/SettingsScreen'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { SurveyScreen } from './features/onboarding/SurveyScreen'
-import { colors, typography, fonts } from './shared/theme'
+import { colors, typography, fonts, spacing } from './shared/theme'
 
 type MainTabs = { home: undefined; trips: undefined; expenses: undefined; profile: undefined }
 type Routes = {
@@ -39,9 +39,20 @@ type Routes = {
 
 const Stack = createNativeStackNavigator<Routes>()
 const Tabs = createBottomTabNavigator<MainTabs>()
-const icons = { home: 'home-outline', trips: 'map-outline', expenses: 'wallet-outline', profile: 'person-outline' } as const
+const icons = {
+  home: ['home-outline', 'home'], trips: ['map-outline', 'map'],
+  expenses: ['wallet-outline', 'wallet'], profile: ['person-outline', 'person'],
+} as const
 
 export default function App() {
+  return <MotionProvider><AppNavigation /></MotionProvider>
+}
+
+function AppNavigation() {
+  const reducedMotion = useReducedMotion()
+  const { fontScale } = useWindowDimensions()
+  const { bottom } = useSafeAreaInsets()
+  const largeTabs = fontScale > 1.1
   useEffect(() => { void initializeMonitoring() }, [])
   const [fontsLoaded, fontError] = useFonts({ ...Ionicons.font, Inter_400Regular, Inter_600SemiBold, Inter_700Bold })
   const navigationRef = useNavigationContainerRef<Routes>()
@@ -78,12 +89,19 @@ export default function App() {
     return () => { active = false }
   }, [boot])
 
-  if (boot === 'loading' || (!fontsLoaded && !fontError)) return <SafeAreaView><Text>Đang mở TravelMate…</Text></SafeAreaView>
+  if (boot === 'loading' || (!fontsLoaded && !fontError)) return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
+      <ActivityIndicator size="large" color={colors.primary} />
+      <Text accessibilityLiveRegion="polite" style={{ color: colors.ink }}>Đang mở TravelMate…</Text>
+    </SafeAreaView>
+  )
   if (boot === 'failed') return (
     <SafeAreaView style={{ flex: 1 }}>
       <Page>
-        <Text>Không đọc được phiên đã lưu trên thiết bị.</Text>
-        <Button label="Thử lại" onPress={() => setBoot('loading')} />
+        <Card>
+          <StatusMessage tone="error" message="Không đọc được phiên đã lưu trên thiết bị." />
+          <Button label="Thử lại" onPress={() => setBoot('loading')} />
+        </Card>
       </Page>
     </SafeAreaView>
   )
@@ -92,7 +110,10 @@ export default function App() {
     <NavigationContainer key={accountId ?? "welcome"} ref={navigationRef} onReady={() => setReady(true)}>
       <StatusBar barStyle="dark-content" />
       <Stack.Navigator initialRouteName={accountId ? "main" : "onboarding"} screenOptions={{
+        animation: reducedMotion ? 'none' : 'default',
         headerTintColor: colors.primary,
+        headerShadowVisible: false,
+        headerTitleAlign: 'center',
         headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
         contentStyle: { backgroundColor: colors.background },
         headerBackTitle: 'Quay lại',
@@ -104,12 +125,24 @@ export default function App() {
               <Tabs.Navigator screenOptions={({ route }) => ({
                 headerShown: false,
                 sceneStyle: { backgroundColor: colors.background },
-                tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.surface },
+                tabBarHideOnKeyboard: true,
+                tabBarVisibilityAnimationConfig: reducedMotion ? {
+                  show: { animation: 'timing', config: { duration: 0 } },
+                  hide: { animation: 'timing', config: { duration: 0 } },
+                } : undefined,
+                tabBarStyle: {
+                  borderTopColor: colors.border, backgroundColor: colors.surface,
+                  ...(largeTabs && { height: bottom + 32 + Math.ceil(2 * typography.badge.lineHeight * fontScale) }),
+                },
+                tabBarLabelPosition: 'below-icon',
+                tabBarLabel: largeTabs ? ({ children, color }) => (
+                  <Text style={{ ...typography.badge, color, textAlign: 'center' }}>{children}</Text>
+                ) : undefined,
                 tabBarIconStyle: { height: 20 },
                 tabBarLabelStyle: typography.badge,
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.muted,
-                tabBarIcon: ({ color }) => <Ionicons name={icons[route.name]} color={color} size={20} />,
+                tabBarIcon: ({ color, focused }) => <Ionicons name={icons[route.name][focused ? 1 : 0]} color={color} size={20} />,
               })}>
                 <Tabs.Screen name="home" options={{ title: 'Trang chủ' }}>
                   {({ navigation: tabs }) => <AccountScreen key={accountId} section="home" openProfile={() => tabs.navigate('profile')} openTrips={() => tabs.navigate('trips')} openExpenses={() => tabs.navigate('expenses')} />}
@@ -144,7 +177,7 @@ export default function App() {
           {({ navigation }) => <SettingsScreen onNavigate={next => navigation.navigate(next)} />}
         </Stack.Screen>
         </>}
-        <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu' }}>
+        <Stack.Screen name="onboarding" options={{ title: 'Giới thiệu', headerShown: !!accountId }}>
           {({ navigation }) => <OnboardingScreen onContinue={() => navigation.navigate('survey')} onSignIn={mode => navigation.navigate('auth', { mode })} />}
         </Stack.Screen>
         <Stack.Screen name="survey" options={{ title: 'Sở thích' }}>

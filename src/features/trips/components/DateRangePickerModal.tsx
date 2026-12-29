@@ -1,9 +1,10 @@
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AppModal, Button, FormHeader, IconButton } from "../../../shared/pilot";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Modal,
+  Platform,
   ScrollView,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
@@ -16,6 +17,8 @@ import {
   isValidDateOnly,
 } from "../itineraryValidation";
 
+// Seven 44px cells leave 6px on each edge at the smallest supported width.
+const gridMargin = 6 - spacing.lg;
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 interface DateRangePickerModalProps {
@@ -108,43 +111,27 @@ export function DateRangePickerModal({
   const nights = Math.max(0, totalDays - 1);
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       animationType="slide"
       onRequestClose={onClose}
     >
       <SafeAreaView style={styles.safe}>
-        <View style={styles.header}>
-          <Pressable onPress={onClose} style={styles.backBtn}>
-            <Text style={styles.backIcon}>‹</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Chọn ngày</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <FormHeader close={onClose} title="Chọn ngày" />
 
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.heading}>Ngày đi – Ngày về</Text>
-          <Text style={styles.rangeText}>
+          <Text accessibilityLiveRegion="polite" style={styles.rangeText}>
             {startDate ? formatFullDate(startDate) : "Chọn ngày đi"} →{" "}
             {effectiveEnd ? formatFullDate(effectiveEnd) : "Chọn ngày về"}
           </Text>
 
           <View style={styles.monthBar}>
-            <Pressable
-              onPress={() => shiftMonth(-1)}
-              style={styles.monthNavBtn}
-            >
-              <Text style={styles.monthNavText}>‹</Text>
-            </Pressable>
+            <IconButton icon="back" label="Tháng trước" onPress={() => shiftMonth(-1)} />
             <Text style={styles.monthLabel}>
               Tháng {viewMonth + 1}, {viewYear}
             </Text>
-            <Pressable
-              onPress={() => shiftMonth(1)}
-              style={styles.monthNavBtn}
-            >
-              <Text style={styles.monthNavText}>›</Text>
-            </Pressable>
+            <IconButton icon="forward" label="Tháng sau" onPress={() => shiftMonth(1)} />
           </View>
 
           <View style={styles.weekRow}>
@@ -170,11 +157,15 @@ export function DateRangePickerModal({
               return (
                 <Pressable
                   key={cell.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={formatFullDate(cell.dateOnly)}
+                  {...(Platform.OS === "web" ? { "aria-pressed": inRange } : { "aria-selected": inRange })}
                   onPress={() => handleSelectDay(cell.dateOnly!)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.dayCell,
                     inRange && styles.dayCellInRange,
                     (isStart || isEnd) && styles.dayCellEdge,
+                    pressed && styles.pressed,
                   ]}
                 >
                   <Text
@@ -197,44 +188,23 @@ export function DateRangePickerModal({
             </Text>
           ) : null}
 
-          <Pressable
+          <Button label="Xác nhận ngày"
             onPress={() => {
               if (startDate && effectiveEnd) {
                 onConfirm(startDate, effectiveEnd);
                 onClose();
               }
             }}
-            style={styles.confirmBtn}
-          >
-            <Text style={styles.confirmText}>Xác nhận ngày</Text>
-          </Pressable>
+            style={{ marginTop: spacing.lg }} />
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface, flex: 1 },
-  header: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    alignItems: "center",
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  backIcon: { color: colors.primary, ...typography.headline, marginTop: -2 },
-  headerTitle: { color: colors.ink, ...typography.section },
-  headerSpacer: { width: 36 },
-  content: { flexGrow: 1, padding: spacing.xl },
+  content: { flexGrow: 1, padding: spacing.lg, maxWidth: 520, width: "100%", alignSelf: "center" },
   heading: { color: colors.ink, ...typography.title },
   rangeText: {
     color: colors.primary,
@@ -248,15 +218,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     marginTop: 22,
   },
-  monthNavBtn: {
-    alignItems: "center",
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  monthNavText: { color: colors.primary, ...typography.title },
-  monthLabel: { color: colors.ink, ...typography.subtitle },
+  monthLabel: { flexShrink: 1, textAlign: "center", color: colors.ink, ...typography.subtitle },
   weekRow: {
+    marginHorizontal: gridMargin,
     flexDirection: "row",
     marginBottom: spacing.sm,
   },
@@ -267,13 +231,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   grid: {
+    marginHorizontal: gridMargin,
     flexDirection: "row",
     flexWrap: "wrap",
   },
   dayCell: {
     alignItems: "center",
     borderRadius: radius.md,
-    height: 44,
+    minHeight: 44,
     justifyContent: "center",
     marginVertical: 2,
     width: "14.2857%",
@@ -281,6 +246,7 @@ const styles = StyleSheet.create({
   dayCellInRange: {
     backgroundColor: colors.primarySoft,
   },
+  pressed: { borderWidth: 2, borderColor: colors.primaryDark },
   dayCellEdge: {
     backgroundColor: colors.primary,
   },
@@ -293,6 +259,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.badge.fontFamily,
   },
   dayTextEdge: {
+    textDecorationLine: "underline",
     color: colors.onPrimary,
     fontFamily: typography.badge.fontFamily,
   },
@@ -301,13 +268,4 @@ const styles = StyleSheet.create({
     ...typography.label,
     marginTop: 18,
   },
-  confirmBtn: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    justifyContent: "center",
-    marginTop: 18,
-    minHeight: 52,
-  },
-  confirmText: { color: colors.onPrimary, ...typography.button },
 });

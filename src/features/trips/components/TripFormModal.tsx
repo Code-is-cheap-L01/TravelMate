@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AppModal, Button, FormHeader, TextField, Icon } from "../../../shared/pilot";
+import { type ComponentRef, useRef, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInput,
   View,
 } from "react-native";
 import { colors, spacing, radius, typography } from "../../../shared/theme";
@@ -38,6 +37,7 @@ export function TripFormModal({
   onClose,
   onSubmit,
 }: TripFormModalProps) {
+  const nameInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState(getTodayDateOnly());
   const [endDate, setEndDate] = useState(addDaysToDateOnly(getTodayDateOnly(), 2));
@@ -74,6 +74,7 @@ export function TripFormModal({
     });
     if (!check.valid || !check.normalized) {
       setFieldErrors(check.errors);
+      if (check.errors.name) nameInput.current?.focus();
       setFormError("Vui lòng kiểm tra lại thông tin chuyến đi.");
       return;
     }
@@ -104,91 +105,65 @@ export function TripFormModal({
       : `${startDate} – ${endDate}`;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <Pressable accessibilityLabel="Đóng biểu mẫu chuyến đi" accessibilityRole="button" hitSlop={8} onPress={onClose} style={styles.backBtn}>
-              <Text style={styles.backIcon}>‹</Text>
-            </Pressable>
-            <Text style={styles.headerTitle}>
-              {editingTrip ? "Sửa chuyến đi" : "Tạo chuyến đi"}
-            </Text>
-            <View style={styles.headerSpacer} />
-          </View>
+          <FormHeader close={onClose} backLabel="Đóng biểu mẫu chuyến đi" title={editingTrip ? "Sửa chuyến đi" : "Tạo chuyến đi"} />
 
           <ScrollView
             contentContainerStyle={styles.content}
+            keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.pageHeading}>
-              {editingTrip
-                ? "Cập nhật hành trình"
-                : "Bắt đầu một hành trình mới"}
-            </Text>
-
-            <Text style={styles.label}>Tên chuyến đi</Text>
-            <TextInput
-              style={[styles.input, fieldErrors.name && styles.inputError]}
+            <TextField label="Tên chuyến đi" ref={nameInput} error={fieldErrors.name}
               value={name}
               onChangeText={(text) => {
                 setName(text);
+                setFormError(null);
                 setFieldErrors((p) => ({ ...p, name: undefined }));
               }}
               placeholder="Đà Lạt mùa hoa"
               placeholderTextColor={colors.muted}
               maxLength={80}
             />
-            {fieldErrors.name ? (
-              <Text style={styles.fieldError}>{fieldErrors.name}</Text>
-            ) : null}
 
             <Text style={styles.label}>Ngày đi – Ngày về</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Chọn ngày"
+              accessibilityLabel="Chọn ngày" accessibilityHint={formattedDateRange}
               onPress={() => setShowDatePicker(true)}
-              style={[
+              style={({ pressed }) => [
                 styles.dateSelectBox,
+                pressed && { borderColor: colors.primary },
                 (fieldErrors.startDate || fieldErrors.endDate) &&
                   styles.inputError,
               ]}
             >
+              <Icon name="date" color={colors.primary} />
               <Text style={styles.dateSelectText}>{formattedDateRange}</Text>
               <Text style={styles.dateSelectHint}>
                 {totalDays ? `${totalDays} ngày` : "Chọn ngày"} ›
               </Text>
             </Pressable>
             {fieldErrors.startDate ? (
-              <Text style={styles.fieldError}>{fieldErrors.startDate}</Text>
+              <Text accessibilityRole="alert" style={styles.fieldError}>{fieldErrors.startDate}</Text>
             ) : null}
             {fieldErrors.endDate ? (
-              <Text style={styles.fieldError}>{fieldErrors.endDate}</Text>
+              <Text accessibilityRole="alert" style={styles.fieldError}>{fieldErrors.endDate}</Text>
             ) : null}
 
             {formError ? (
               <View style={styles.errorBox}>
-                <Text style={styles.errorBoxText}>{formError}</Text>
+                <Text accessibilityRole="alert" style={styles.errorBoxText}>{formError}</Text>
               </View>
             ) : null}
 
-            <Pressable
-              onPress={() => void handleSave()}
-              disabled={submitting}
-              style={[styles.submitBtn, submitting && styles.btnDisabled]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.submitText}>
-                  {editingTrip ? "Lưu thay đổi" : "Lưu chuyến đi"}
-                </Text>
-              )}
-            </Pressable>
+            <Button onPress={() => void handleSave()} loading={submitting} style={{ marginTop: spacing.xl }}
+              label={editingTrip ? "Lưu thay đổi" : "Lưu chuyến đi"} />
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -208,61 +183,24 @@ export function TripFormModal({
           }));
         }}
       />
-    </Modal>
+    </AppModal>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface, flex: 1 },
-  header: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    alignItems: "center",
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  backIcon: {
-    color: colors.primary,
-    ...typography.headline,
-    marginTop: -2,
-  },
-  headerTitle: { color: colors.ink, ...typography.section },
-  headerSpacer: { width: 36 },
-  content: { padding: 22, paddingBottom: 36 },
-  pageHeading: {
-    color: colors.ink,
-    ...typography.title,
-    marginBottom: spacing.sm,
-  },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl, maxWidth: 640, width: "100%", alignSelf: "center" },
   label: {
     color: colors.ink,
     ...typography.label,
     marginBottom: spacing.sm,
     marginTop: 18,
   },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    color: colors.ink,
-    ...typography.body,
-    minHeight: 50,
-    paddingHorizontal: 14,
-  },
   inputError: { borderColor: colors.danger },
   dateSelectBox: {
     alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
@@ -270,8 +208,8 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 14,
   },
-  dateSelectText: { color: colors.ink, ...typography.button },
-  dateSelectHint: { color: colors.primary, ...typography.label },
+  dateSelectText: { flex: 1, paddingHorizontal: spacing.sm, color: colors.ink, ...typography.button },
+  dateSelectHint: { maxWidth: "40%", color: colors.primary, ...typography.label },
   fieldError: {
     color: colors.danger,
     ...typography.badge,
@@ -284,14 +222,4 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   errorBoxText: { color: colors.danger, ...typography.label },
-  submitBtn: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    justifyContent: "center",
-    marginTop: 28,
-    minHeight: 52,
-  },
-  btnDisabled: { opacity: 0.6 },
-  submitText: { color: colors.onPrimary, ...typography.button },
 });

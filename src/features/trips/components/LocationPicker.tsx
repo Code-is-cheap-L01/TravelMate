@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { access, settings } from '../../live-trip/device/device'
 import * as Location from 'expo-location'
-import { Button } from '../../../shared/Primitives'
+import { Button } from '../../../shared/pilot'
 import { colors, radius, spacing, typography } from '../../../shared/theme'
 import TripMap from '../../live-trip/map/TripMap'
 import { valid, type Point } from '../../live-trip/model'
@@ -112,7 +112,7 @@ export function LocationPicker({ name, point, onChange }: {
   return <View style={s.stack}>
     <Text style={s.label}>{point ? 'Đã ghim vị trí' : 'Vị trí trên bản đồ · Không bắt buộc'}</Text>
     <Text style={s.note}>Khi bấm tìm, tên địa điểm được gửi đến Photon. Bạn cũng có thể tự chọn vị trí trên bản đồ.</Text>
-    <Button label="Tìm theo tên" variant="secondary" disabled={!!busy || !name.trim()} loading={busy === 'search'} onPress={() => find('search')} />
+    <Button label="Tìm theo tên" icon="search" variant="secondary" disabled={!!busy || !name.trim()} loading={busy === 'search'} onPress={() => find('search')} />
     {!!results.length && <Text style={s.note}>Chọn kết quả phù hợp · Photon / © OpenStreetMap</Text>}
     {results.map((place, i) => <Pressable key={i} accessibilityRole="button" style={s.result} onPress={() => choose(place.point)}>
       <Text style={s.label}>{place.name}</Text>
@@ -122,12 +122,12 @@ export function LocationPicker({ name, point, onChange }: {
     {settingsTarget && Platform.OS !== 'web' && <Button variant="secondary"
       label={settingsTarget === 'blocked' ? 'Mở cài đặt quyền' : 'Mở cài đặt định vị'}
       onPress={() => void settings(settingsTarget === 'disabled').catch(() => setError('Hãy mở Cài đặt trên thiết bị để bật quyền vị trí.'))} />}
-    <Button label={open ? 'Thu gọn bản đồ' : point ? 'Xem và chỉnh ghim' : 'Chọn trên bản đồ'} variant="quiet"
+    <Button icon="trips" label={open ? 'Thu gọn bản đồ' : point ? 'Xem và chỉnh ghim' : 'Chọn trên bản đồ'} variant="quiet"
       onPress={() => { Keyboard.dismiss(); setOpen(!open) }} />
     {open && <>
       <Text style={s.note}>Chạm để đặt hoặc di chuyển ghim. Phóng to để chọn chính xác.</Text>
       <View style={s.map}><TripMap stops={[]} position={null} pin={point} onPick={choose} /></View>
-      <Button label="Dùng vị trí hiện tại" disabled={!!busy} loading={busy === 'gps'} variant="secondary" onPress={() => find('gps')} />
+      <Button icon="stop" label="Dùng vị trí hiện tại" disabled={!!busy} loading={busy === 'gps'} variant="secondary" onPress={() => find('gps')} />
     </>}
     {point && <Button label="Bỏ ghim" variant="quiet" onPress={() => choose(null)} />}
   </View>
@@ -137,6 +137,6 @@ const s = StyleSheet.create({
   label: { ...typography.label, color: colors.ink },
   note: { ...typography.caption, color: colors.muted },
   error: { ...typography.body, color: colors.danger },
-  result: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primarySoft },
+  result: { minHeight: 48, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primarySoft },
   map: { height: 330, borderRadius: radius.md, overflow: 'hidden' },
 })

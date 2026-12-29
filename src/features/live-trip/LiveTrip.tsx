@@ -2,16 +2,15 @@ import { track } from '../../monitoring/metrics'
 import { extractTimeHHmm } from '../trips/itineraryValidation'
 import type { Trip } from '../../models'
 import type { LiveSource } from './useTrip'
-import { SegmentTabs } from '../../shared/Navigation'
-import React, { useState } from 'react'
+import { Button as SharedButton, Card as Panel, FormHeader, Icon, ModalSurface, ProgressBar, SegmentTabs, StatusMessage } from '../../shared/pilot'
+import { pilotTheme as theme } from '../../shared/pilotTheme'
+import { type ReactNode, useState } from 'react'
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   Pressable,
-  Modal,
-
   Switch,
   Platform,
   Linking,
@@ -25,8 +24,7 @@ import { meters, valid, tripCosts, type Draft, type Stop, type Point } from './m
 import { nativeBuild } from './device/device'
 import ExpenseBottomSheet from '../expenses/ExpenseBottomSheet'
 import type { ExpenseInput } from '../expenses/localModels'
-import { Button as SharedButton } from '../../shared/Primitives'
-import { colors, spacing, radius, typography, fonts } from '../../shared/theme'
+import { colors, spacing, radius, typography } from '../../shared/theme'
 
 const { primary: blue, primarySoft: pale, ink, muted: gray } = colors
 const tabs = ['Tổng quan', 'Lịch trình', 'Bản đồ']
@@ -44,13 +42,14 @@ function Button({
   )
 }
 function distance(p: Point | null, stop: Stop) {
-  if (!valid(stop.location)) return 'Chưa có tọa độ'
-  if (!p) return 'Chưa có vị trí'
+  if (!valid(stop.location)) return 'Điểm dừng chưa có tọa độ'
+  if (!p) return 'Chưa xác định được vị trí của bạn'
   const d = meters(p, stop.location)
   return (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') + ' đường thẳng'
 }
 function Card({
   ordinal,
+  featured,
   timeZone,
   stop,
   position,
@@ -58,6 +57,7 @@ function Card({
   select,
 }: {
   timeZone?: string
+  featured?: boolean
   ordinal: number
   stop: Stop
   position: Point | null
@@ -65,7 +65,8 @@ function Card({
   select: () => void
 }) {
   return (
-    <Pressable onPress={select} accessibilityRole="button" style={s.row}>
+    <Pressable onPress={select} accessibilityRole="button"
+      style={({ pressed }) => [s.row, s.stop, featured && s.featured, pressed && s.pressed]}>
       <View style={s.circle}>
         <Text style={s.action}>{ordinal}</Text>
       </View>
@@ -73,16 +74,19 @@ function Card({
         <Text style={s.action}>
           Ngày {stop.day} • {extractTimeHHmm(stop.scheduledAt, timeZone) || 'Chưa đặt giờ'} • {label}
         </Text>
-        <Text style={s.name}>{stop.name}</Text>
+        <Text style={featured ? s.current : s.title}>{stop.name}</Text>
         <Text style={s.body}>
-          {stop.note} • {distance(position, stop)}
+          {stop.note ? stop.note + ' • ' : ''}{distance(position, stop)}
         </Text>
       </View>
+      <Icon name="forward" color={blue} />
     </Pressable>
   )
 }
 const money = (n: number) => n.toLocaleString('vi-VN') + ' ₫'
 function TripEnd({
+  syncNotice,
+  onBack,
   entries,
   total,
   stops,
@@ -90,6 +94,8 @@ function TripEnd({
   home,
   trip,
 }: {
+  syncNotice: ReactNode
+  onBack: () => void
   entries: Draft[]
   total: number
   stops: Stop[]
@@ -102,10 +108,9 @@ function TripEnd({
   const date = trip.startDate.split('-').reverse().join('/')
   return (
     <>
-      <View style={s.header}>
-        <Text style={s.title}>Tổng kết chuyến đi</Text>
-      </View>
+      <FormHeader title="Tổng kết chuyến đi" backLabel="Về chuyến đi" close={onBack} />
       <ScrollView contentContainerStyle={s.page}>
+        {syncNotice}
         <View style={s.summary}>
           <Text style={[s.action, { color: colors.onPrimary }]}>
             Tổng chi phí chuyến đi
@@ -122,7 +127,7 @@ function TripEnd({
             <View style={s.circle}>
               <Text style={s.action}>{stops.indexOf(stop) + 1}</Text>
             </View>
-            <View style={{ flex: 1, gap: spacing.xs }}>
+            <View style={{ flexGrow: 1, flexBasis: 112, gap: spacing.xs }}>
               <Text style={s.name}>{stop.name}</Text>
               <Text style={s.body}>
                 {extractTimeHHmm(stop.scheduledAt, trip.timeZone) || 'Chưa đặt giờ'} •{' '}
@@ -133,13 +138,13 @@ function TripEnd({
                     : 'Chưa ghi chi phí'}
               </Text>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
+            <View style={{ alignItems: 'flex-end', marginLeft: 'auto', maxWidth: '100%' }}>
               <Text style={s.name}>{money(amount)}</Text>
               {stop.status !== 'skipped' && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={'Thêm chi phí tại ' + stop.name}
-                  hitSlop={8}
+                  style={s.touch}
                   onPress={() => add(stop)}
                 >
                   <Text style={s.action}>+ Thêm chi</Text>
@@ -158,6 +163,7 @@ function TripEnd({
 }
 type Props = { onBack: () => void; onHome: () => void }
 type ContentProps = Props & {
+  sync: { online: boolean; pending: number; syncing: boolean; issue: boolean }
   source: LiveSource
   trip: Trip
   payerId?: string
@@ -165,7 +171,7 @@ type ContentProps = Props & {
   save: (stop: Stop, payload: ExpenseInput) => Promise<void>
 }
 
-export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, save }: ContentProps) {
+export function LiveContent({ sync, onHome, onBack, source, trip, payerId, ledger, save }: ContentProps) {
   const t = useTrip(source)
   const [tab, setTab] = useState(() => t.stops.some(s => valid(s.location)) ? 2 : 0)
   const [selected, select] = useState<Stop>()
@@ -173,44 +179,46 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
   const plan = stop ? itinerary(t.stops) : null
   const { route, error: routeError, retry } = useRoadRoute(plan?.key)
   const gps = t.permission === 'ready'
+  const zoneAlert = gps && (t.zone === 'inside' || t.zone === 'left')
   const done = t.stops.filter((p) => p.status === 'completed').length
   function close() {
     t.showNotice(false)
     select(undefined)
     t.setExpense(undefined)
   }
+  const syncNotice = (!sync.online || sync.pending > 0 || sync.issue || sync.syncing) && (
+    <StatusMessage tone={sync.issue ? 'error' : !sync.online || sync.pending ? 'warning' : 'info'}
+      icon={!sync.online ? 'offline' : sync.issue ? 'error' : 'syncing'}
+      message={[
+        !sync.online && 'Ngoại tuyến',
+        sync.issue && 'Kiểm tra đồng bộ trong mục Chuyến đi',
+        sync.online && sync.syncing && 'Đang đồng bộ…',
+        sync.pending > 0 && sync.pending + ' thay đổi chưa đồng bộ',
+      ].filter(Boolean).join(' · ')} />
+  )
   const settings = (
-    <Pressable accessibilityRole="button" onPress={() => (gps ? setTab(0) : t.showNotice(true))}>
+    <Pressable accessibilityRole="button" style={s.touch} onPress={() => (gps ? setTab(0) : t.showNotice(true))}>
       <Text style={[s.action, { textAlign: 'center', paddingVertical: spacing.sm }]}>
         {gps ? (t.position ? 'GPS đang bật' : 'Đang tìm vị trí…') : 'Chọn thủ công  ·  Bật định vị'}
       </Text>
     </Pressable>
   )
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
 
       {!stop ? (
-        <TripEnd total={ledger.total} entries={ledger.entries} stops={t.stops} add={t.setExpense} home={onHome} trip={trip} />
+        <TripEnd onBack={onBack} syncNotice={syncNotice} total={ledger.total} entries={ledger.entries} stops={t.stops} add={t.setExpense} home={onHome} trip={trip} />
       ) : (
         <>
-          <View style={s.header}>
-            <Pressable
-              onPress={onBack}
-              accessibilityRole="button"
-              hitSlop={10}
-              accessibilityLabel="Về chuyến đi"
-              style={{ position: 'absolute', left: 22 }}
-            >
-              <Text style={{ fontSize: 26, color: blue }}>‹</Text>
-            </Pressable>
-            <Text style={[s.title, { fontFamily: fonts.medium }]}>
-              {['Hành trình trực tiếp', 'Lịch trình', 'Bản đồ lịch trình'][tab]}
-            </Text>
+          <FormHeader close={onBack} backLabel="Về chuyến đi"
+            title={['Hành trình trực tiếp', 'Lịch trình', 'Bản đồ lịch trình'][tab]} />
+          <View style={s.tabs}>
+            <SegmentTabs labels={tabs} selected={tab} onSelect={setTab} />
           </View>
-          <SegmentTabs labels={tabs} selected={tab} onSelect={setTab} />
           <ScrollView key={tab} contentContainerStyle={s.page}>
+            {tab === 1 && syncNotice}
             {t.message && (
-              <Pressable onPress={() => t.notify('')} style={s.banner}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.message + ". Đóng thông báo"} accessibilityLiveRegion="polite" onPress={() => t.notify('')} style={s.banner}>
                 <Text style={s.body}>{t.message} ×</Text>
               </Pressable>
             )}
@@ -233,15 +241,15 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                     {Math.round(route.duration / 60)} phút
                   </Text>
                 ) : routeError ? (
-                  <Pressable accessibilityRole="button" onPress={retry}>
+                  <Pressable accessibilityRole="button" style={s.touch} onPress={retry}>
                     <Text style={s.action}>Chưa tải được tuyến đường · Thử lại</Text>
                   </Pressable>
                 ) : (
-                  <Text style={s.body}>Đang tính tuyến ô tô…</Text>
+                  <StatusMessage busy message="Đang tính tuyến ô tô…" />
                 )}
                 <Pressable
                   accessibilityRole="link"
-                  hitSlop={6}
+                  style={s.touch}
                   onPress={() =>
                     Linking.openURL(plan.url).then(() => track('maps_opened')).catch(() => t.notify('Không mở được Google Maps.'))
                   }
@@ -250,10 +258,10 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                 </Pressable>
               </View>
             )}
-            <Text style={s.name}>
-              Ngày {stop.day} • {trip.name} • {done}
-              /{t.stops.length} điểm đã đến
-            </Text>
+            <View style={{ gap: spacing.sm }}>
+              <Text style={s.name}>{trip.name} · Ngày {stop.day} · {done}/{t.stops.length} điểm đã đến</Text>
+              <ProgressBar label="Điểm đã đến" value={done} total={t.stops.length} />
+            </View>
             {tab === 1 ? (
               t.stops.map((p, index) => (
                 <Card timeZone={trip.timeZone}
@@ -274,7 +282,7 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
               ))
             ) : (
               <>
-                {gps && (t.zone === 'inside' || t.zone === 'left') && (
+                {zoneAlert && (
                   <View style={s.banner}>
                     <Text style={s.name}>
                       {t.zone === 'inside'
@@ -296,7 +304,7 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                     />
                   </View>
                 )}
-                <Card timeZone={trip.timeZone}
+                <Card featured timeZone={trip.timeZone}
                   stop={stop}
                   ordinal={t.stops.indexOf(stop) + 1}
                   position={t.position}
@@ -304,7 +312,8 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                   select={() => select(stop)}
                 />
                 {valid(stop.location) && (
-                  <Button label="Chỉ đường" action={() => t.directions(stop)} />
+                  <SharedButton label="Chỉ đường" icon="live"
+                    variant={zoneAlert ? 'secondary' : 'primary'} onPress={() => t.directions(stop)} />
                 )}
                 {t.current && t.next && (
                   <Card timeZone={trip.timeZone}
@@ -316,15 +325,18 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                   />
                 )}
                 <Button
-                  light
+                  light={zoneAlert || valid(stop.location)}
                   label={t.current ? 'Hoàn thành chặng' : 'Bắt đầu chặng'}
                   action={() => t.change(stop, t.current ? 'completed' : 'in_progress')}
                 />
               </>
             )}
             {settings}
+            {/* Background sync must not shift the directions and stop controls under a tap. */}
+            {tab !== 1 && syncNotice}
             {tab === 0 && (
               <>
+                <Panel>
                 <Text style={s.title}>Cài đặt chuyến đi</Text>
                 {(['alerts', 'background'] as const).map((k) => (
                   <View style={s.row} key={k}>
@@ -351,7 +363,8 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                     Cài bản Android riêng để thử đầy đủ thông báo và định vị nền.
                   </Text>
                 )}
-                <Text style={s.name}>Chi phí hành trình</Text>
+                </Panel>
+                <Text style={s.title}>Tổng chi chuyến đi · {money(ledger.total)}</Text>
                 {ledger.entries.map(
                   (d, i) => (
                     <Text key={i} style={s.body}>
@@ -378,17 +391,12 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
           }}
         />
       )}
-      <Modal
-        visible={t.notice || !!selected}
-        transparent
-        onRequestClose={close}
-      >
-        <View style={s.overlay}>
-          <View style={s.dialog}>
+      <ModalSurface visible={t.notice || !!selected} onRequestClose={close}
+        variant={t.notice ? 'dialog' : 'sheet'}
+        title={t.notice ? 'Bật định vị để chỉ đường' : selected?.name ?? ''}>
             {t.notice ? (
               <>
                 <View style={{ gap: 3, marginBottom: spacing.xs }}>
-                  <Text style={s.title}>Bật định vị để chỉ đường</Text>
                   <Text style={s.body}>
                     Cho phép TravelMate truy cập vị trí để tìm đường và gợi ý địa điểm gần bạn. Bạn
                     vẫn có thể xem các điểm dừng đã lên kế hoạch.
@@ -399,7 +407,6 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
               </>
             ) : selected ? (
               <>
-                <Text style={s.title}>{selected.name}</Text>
                 <Text style={s.body}>
                   {extractTimeHHmm(selected.scheduledAt, trip.timeZone) || 'Chưa đặt giờ'} • {distance(t.position, selected)}
                 </Text>
@@ -436,29 +443,31 @@ export function LiveContent({ onHome, onBack, source, trip, payerId, ledger, sav
                 <Button light label="Đóng" action={close} />
               </>
             ) : null}
-          </View>
-        </View>
-      </Modal>
+      </ModalSurface>
     </SafeAreaView>
   )
 }
 const s = StyleSheet.create({
-  summary: { backgroundColor: blue, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm },
+  tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  touch: { minHeight: theme.layout.minTouchSize, justifyContent: 'center' },
+  stop: { backgroundColor: colors.surface, padding: spacing.md, borderRadius: radius.lg },
+  featured: { borderLeftWidth: 4, borderLeftColor: theme.color.accent, paddingVertical: spacing.lg },
+  current: { ...theme.text.screenTitle, color: ink },
+  pressed: { backgroundColor: pale },
+  summary: { backgroundColor: theme.color.accentDark, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.sm },
   total: { ...typography.headline, color: colors.onPrimary },
   costRow: {
     flexDirection: 'row',
     gap: spacing.sm,
     alignItems: 'center',
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    paddingBottom: spacing.lg,
+    flexWrap: 'wrap', backgroundColor: colors.surface, borderRadius: radius.lg,
+    padding: spacing.md,
     minHeight: 62,
   },
-  body: { color: gray, ...typography.caption },
-  action: { ...typography.badge, color: blue },
-  title: { ...typography.subtitle, flexShrink: 1, color: ink },
+  body: { color: gray, ...typography.body },
+  action: { ...typography.label, color: colors.primaryDark },
+  title: { ...typography.section, flexShrink: 1, color: ink },
   name: { ...typography.label, color: ink },
-  header: { minHeight: 56, paddingHorizontal: 48, paddingVertical: spacing.sm, alignItems: 'center', justifyContent: 'center' },
   page: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
@@ -484,20 +493,5 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.background,
   },
-  banner: { backgroundColor: pale, borderRadius: radius.md, padding: spacing.md, gap: spacing.md },
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.scrim,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxl,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 327,
-    backgroundColor: colors.surface,
-    padding: spacing.xxl,
-    borderRadius: radius.md,
-    gap: spacing.md,
-  },
+  banner: { minHeight: theme.layout.minTouchSize, backgroundColor: theme.color.accentTint, borderRadius: radius.md, padding: spacing.md, gap: spacing.md },
 })

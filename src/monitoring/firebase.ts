@@ -1,4 +1,5 @@
 import { Platform } from 'react-native'
+import { isRunningInExpoGo } from 'expo'
 import Constants, { ExecutionEnvironment } from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { setMonitoringSink } from './metrics'
@@ -14,7 +15,7 @@ function notify() { listeners.forEach(fn => fn()) }
 
 async function configure(value: boolean) {
   // Require only on configured native Android builds. Web and Expo Go keep working.
-  if (Platform.OS !== 'android' || Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  if (Platform.OS !== 'android' || isRunningInExpoGo() || Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
     !Constants.expoConfig?.extra?.firebaseMonitoring) return
   const analytics = require('@react-native-firebase/analytics') as typeof import('@react-native-firebase/analytics')
   const crashes = require('@react-native-firebase/crashlytics') as typeof import('@react-native-firebase/crashlytics')

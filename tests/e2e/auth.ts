@@ -65,7 +65,13 @@ async function smoke() {
     await click('Tạo phiên khách')
     await page.getByRole('alert').first().waitFor()
     await capture(page, 'login-error')
+    await page.route('**/v1/sync/snapshot', route => route.abort(), { times: 1 })
     await click('Tạo phiên khách')
+    await page.getByText('Chưa tải được chuyến đi', { exact: true }).waitFor()
+    await page.context().setOffline(true)
+    await page.getByText('Chưa có dữ liệu trên máy', { exact: true }).waitFor()
+    await capture(page, 'no-cache')
+    await page.context().setOffline(false)
     await page.getByText('Bắt đầu chuyến đi đầu tiên').first().waitFor()
     await capture(page, 'home-empty')
     await click('Hồ sơ')
@@ -86,7 +92,7 @@ async function smoke() {
     await capture(page, 'calendar')
     await click('Xác nhận ngày')
     await click('Lưu chuyến đi')
-    await page.getByText('✓ Đà Nẵng', { exact: true }).waitFor()
+    await page.getByRole('heading', { name: 'Đà Nẵng', exact: true }).waitFor()
     await capture(page, 'trip-empty')
     await click('Chỉnh sửa')
     await capture(page, 'trip-edit')
@@ -102,6 +108,18 @@ async function smoke() {
     await page.getByPlaceholder('Tiệm cà phê Túi Mơ To').fill('Cầu Rồng')
     await capture(page, 'stop-create')
     await click('Chọn giờ ▼')
+    await page.waitForFunction(() => {
+      const selected = document.querySelector('[aria-label="09 giờ"][aria-pressed="true"]')
+      if (!selected) return false
+      const bounds = selected.getBoundingClientRect()
+      for (let parent = selected.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollHeight > parent.clientHeight && getComputedStyle(parent).overflowY === 'auto') {
+          const list = parent.getBoundingClientRect()
+          return bounds.top >= list.top && bounds.bottom <= list.bottom
+        }
+      }
+      return false
+    })
     await capture(page, 'time-picker')
     await click('Thu gọn ▲')
     if (await page.getByLabel('Vĩ độ').count()) throw Error('Unexpected manual coordinate field')
@@ -135,6 +153,16 @@ async function smoke() {
     await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
     await page.getByText('Chợ Cồn', { exact: true }).last().waitFor()
     await click('Sắp xếp')
+    // Keyboard users can reorder the same stops without a drag gesture.
+    const up = page.getByRole('button', { name: 'Đưa Cầu Rồng lên', exact: true })
+    const down = page.getByRole('button', { name: 'Đưa Cầu Rồng xuống', exact: true })
+    for (const [move, boundary] of [[down, up], [up, down]]) {
+      await move.waitFor()
+      if (!await boundary.isDisabled()) throw Error('Move past the edge of the itinerary was available')
+      await move.press('Enter')
+      await page.getByText('Ghi chi phí tại đây', { exact: true }).last().waitFor()
+      await click('Sắp xếp')
+    }
     const first = page.getByText('Cầu Rồng', { exact: true }).last()
     await capture(page, 'reorder')
     await first.scrollIntoViewIfNeeded()
@@ -170,7 +198,7 @@ async function smoke() {
     await peer.getByPlaceholder(/Dán mã mời/).fill(link)
     await capture(peer, 'join')
     await peerClick('Tham gia ngay')
-    await peer.getByText('✓ Đà Nẵng', { exact: true }).waitFor()
+    await peer.getByRole('heading', { name: 'Đà Nẵng', exact: true }).waitFor()
     await peerClick('Trang chủ')
     await peer.getByText('Cầu Rồng', { exact: true }).first().waitFor()
     await page.getByText(/2 thành viên/).first().waitFor()
@@ -182,7 +210,13 @@ async function smoke() {
     await page.context().setOffline(true)
     await page.getByText(/Ngoại tuyến ·/).filter({ visible: true }).first().waitFor()
     await click('Ghi chi phí tại đây')
-    await page.getByPlaceholder('Số tiền (VND)').fill('81000')
+    const cost = page.getByPlaceholder('Số tiền (VND)')
+    await click('Lưu chi phí')
+    await page.getByText('Vui lòng nhập số tiền lớn hơn 0đ.').waitFor()
+    if (!await cost.evaluate(node => node === document.activeElement && node.getAttribute('aria-invalid') === 'true')) {
+      throw Error('Invalid amount must receive focus and be identified as invalid')
+    }
+    await cost.fill('81000')
     await capture(page, 'add-expense')
     await click('Lưu chi phí')
     await page.getByPlaceholder('Số tiền (VND)').waitFor({ state: 'hidden' })
@@ -191,6 +225,11 @@ async function smoke() {
     const visible = (text: string) => page.getByText(text, { exact: true }).filter({ visible: true }).first()
     await visible('Đã lưu trên máy · Chờ đồng bộ').waitFor()
     await capture(page, 'pending')
+    const offlineStatus = page.getByRole('button', { name: /Ngoại tuyến · 1 thay đổi/ })
+    await offlineStatus.click()
+    await visible('Bạn đang xem dữ liệu đã lưu trên máy.').waitFor()
+    await page.getByText(/Ứng dụng sẽ thử gửi các thay đổi/).waitFor()
+    await offlineStatus.click()
     await click('Quyết toán')
     await visible('Được nhận 40.500đ').waitFor()
     if (await visible('Tạo VietQR').count()) throw Error('Offline QR should be disabled')
@@ -199,6 +238,7 @@ async function smoke() {
     await click('Trang chủ')
     await visible('Cầu Rồng').waitFor()
     await visible('81.000đ').waitFor()
+    await capture(page, 'home-offline')
     await page.getByRole('button', { name: 'Xem sổ chi phí', exact: true }).click()
     await visible('Các khoản chi').waitFor()
     await page.context().setOffline(false)
@@ -227,7 +267,7 @@ async function smoke() {
     await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).click()
     await visible('Đồng bộ ngay').waitFor()
     await capture(page, 'sync')
-    await click('Chuyến đi')
+    await page.getByRole('button', { name: /^Quản lý chuyến đi Đà Nẵng/ }).click()
     await click('Ngày 2')
     await capture(page, 'day-two')
     await click('Ngày 1')
@@ -255,6 +295,7 @@ async function smoke() {
     await page.getByRole('button', { name: /Đã kết nối · 0 thay đổi/ }).waitFor()
     await peer.getByText('100.000đ', { exact: true }).first().waitFor()
     await peer.getByText('Đã đi hết lịch trình.', { exact: true }).first().waitFor()
+    await capture(peer, 'finished')
     await click('Chi phí')
     await click('Quyết toán')
     await visible('Được nhận 50.000đ').waitFor()
@@ -328,6 +369,10 @@ async function smoke() {
     const password = 'test-only-passphrase'
     await click('Đăng ký')
     await input.fill('Hà')
+    await input.press('Enter')
+    if (!await page.getByLabel('Email', { exact: true }).evaluate(node => node === document.activeElement)) {
+      throw Error('The keyboard did not advance to the email field')
+    }
     await page.getByLabel('Email', { exact: true }).fill(email)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
     await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('wrong')
@@ -361,6 +406,23 @@ async function smoke() {
     await peerClick('Nâng cấp tài khoản')
     await peer.getByText('Thành viên', { exact: true }).last().waitFor()
     await peerClick('Trang chủ')
+    await peer.getByText('1.234.659.890đ', { exact: true }).first().waitFor()
+    // Switch the selected trip from both pilot screens and verify the associated ledger.
+    const longTrip = 'Hành trình khám phá miền Trung cùng gia đình và những người bạn'
+    await peer.setViewportSize({ width: 320, height: 812 })
+    await peerClick('Chuyến đi')
+    await peerClick('Tạo chuyến đi')
+    await peer.getByPlaceholder('Đà Lạt mùa hoa').fill(longTrip)
+    await peerClick('Lưu chuyến đi')
+    await peer.getByRole('heading', { name: longTrip }).waitFor()
+    await peer.getByRole('button', { name: 'Đà Nẵng', exact: true }).click()
+    await peer.getByRole('heading', { name: 'Đà Nẵng', exact: true }).waitFor()
+    await peerClick('Trang chủ')
+    await peer.getByRole('button', { name: longTrip }).click()
+    await peer.getByText('Chưa có điểm dừng.', { exact: true }).first().waitFor()
+    await peer.getByText('0 khoản chi', { exact: true }).first().waitFor()
+    await capture(peer, 'multiple')
+    await peer.getByRole('button', { name: 'Đà Nẵng', exact: true }).click()
     await peer.getByText('1.234.659.890đ', { exact: true }).first().waitFor()
     if (errors.length) throw errors[0]
     console.log('Guest sessions, invite, collaborative itinerary, offline Live Trip, realtime expenses and sign-out passed')

@@ -1,13 +1,12 @@
+import { AppModal, Button, Icon, TextField } from "../../../shared/pilot";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
+  ScrollView,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { colors, spacing, radius, typography } from "../../../shared/theme";
@@ -66,7 +65,7 @@ export function JoinTripModal({
   }
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -76,64 +75,40 @@ export function JoinTripModal({
         style={styles.overlay}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.card}>
-          <Text style={styles.title}>Tham gia chuyến đi</Text>
+        <Pressable accessible={false} style={styles.backdrop} onPress={onClose} />
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.card}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+          <Icon name="members" size="navigation" color={colors.primary} />
+          <Text accessibilityRole="header" style={styles.title}>Tham gia chuyến đi</Text>
           <Text style={styles.subtitle}>
-            Nhập mã mời hoặc dán Deep Link (travelmate://join?code=...) mà trưởng
-            đoàn đã gửi cho bạn.
+            Dán mã hoặc đường dẫn do trưởng đoàn gửi để mở lịch trình chung.
           </Text>
-
-          <Text style={styles.label}>Mã mời hoặc đường dẫn *</Text>
-          <TextInput
-            style={[styles.input, error && styles.inputError]}
+          <TextField label="Mã mời hoặc đường dẫn" error={error ?? undefined}
             value={rawInput}
             onChangeText={(text) => {
               setRawInput(text);
               setError(null);
             }}
-            placeholder="Dán mã mời hoặc link travelmate://join?code=..."
+            placeholder="Dán mã mời hoặc đường dẫn"
             placeholderTextColor={colors.muted}
             autoCapitalize="none"
             autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={() => { if (!submitting) void handleJoin(); }}
           />
 
           {rawInput.includes("join") && extracted ? (
             <View style={styles.detectedBox}>
-              <Text style={styles.detectedLabel}>Mã trích xuất từ Deep Link:</Text>
+              <Text style={styles.detectedLabel}>Mã mời trong đường dẫn</Text>
               <Text style={styles.detectedCode}>{extracted}</Text>
             </View>
           ) : null}
 
-          {error ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.actions}>
-            <Pressable
-              onPress={onClose}
-              disabled={submitting}
-              style={styles.cancelBtn}
-            >
-              <Text style={styles.cancelText}>Đóng</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void handleJoin()}
-              disabled={submitting}
-              style={[styles.joinBtn, submitting && styles.btnDisabled]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.joinText}>Tham gia ngay</Text>
-              )}
-            </Pressable>
-          </View>
-        </View>
+          <Button label="Tham gia ngay" loading={submitting} onPress={() => void handleJoin()} />
+          <Button label="Đóng" variant="quiet" disabled={submitting} onPress={onClose} />
+        </ScrollView>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -156,7 +131,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     maxWidth: 400,
-    padding: 22,
+    flexGrow: 0, maxHeight: "100%",
     width: "100%",
   },
   title: { color: colors.ink, ...typography.section },
@@ -165,23 +140,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     marginTop: 6,
   },
-  label: {
-    color: colors.ink,
-    ...typography.badge,
-    marginBottom: 6,
-    marginTop: 14,
-  },
-  input: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    color: colors.ink,
-    ...typography.body,
-    minHeight: 48,
-    paddingHorizontal: spacing.md,
-  },
-  inputError: { borderColor: colors.danger },
   detectedBox: {
     backgroundColor: colors.primarySoft,
     borderRadius: radius.md,
@@ -194,31 +152,4 @@ const styles = StyleSheet.create({
     ...typography.label,
     marginTop: 2,
   },
-  errorBox: {
-    backgroundColor: colors.dangerSoft,
-    borderRadius: radius.md,
-    marginTop: 10,
-    padding: 10,
-  },
-  errorText: { color: colors.danger, ...typography.badge },
-  actions: { flexDirection: "row", gap: 10, marginTop: 18 },
-  cancelBtn: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    justifyContent: "center",
-    minHeight: 46,
-    paddingHorizontal: spacing.lg,
-  },
-  cancelText: { color: colors.muted, ...typography.label },
-  joinBtn: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 46,
-  },
-  btnDisabled: { opacity: 0.6 },
-  joinText: { color: colors.onPrimary, ...typography.label },
 });

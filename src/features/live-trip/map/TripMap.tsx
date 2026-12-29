@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { WebView } from 'react-native-webview'
 import { Linking } from 'react-native'
-import { Button } from '../../../shared/Primitives'
+import { Button } from '../../../shared/pilot'
 import { valid } from '../model'
 import { html, mapData, type MapProps } from './mapData'
 

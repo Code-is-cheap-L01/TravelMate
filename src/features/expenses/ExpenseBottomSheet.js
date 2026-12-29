@@ -1,8 +1,8 @@
 import { track, reportFailure } from "../../monitoring/metrics";
-import { Button, TextField } from "../../shared/Primitives";
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import { AppModal, Button, ChoiceChip, Icon, TextField } from "../../shared/pilot";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -37,7 +37,11 @@ export default function ExpenseBottomSheet({
   const [openedAtMs, setOpenedAtMs] = useState(0);
   const initialized = useRef(false);
   const submitting = useRef(false);
-  const [error, setError] = useState("");
+  const amountInput = useRef(null);
+  const titleInput = useRef(null);
+  const scroll = useRef(null);
+  const amountBottom = useRef(0);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     // Background sync refreshes members while this form is open.
@@ -52,7 +56,7 @@ export default function ExpenseBottomSheet({
     track("expense_form_opened");
     setTitle(activity ? activity.name : "");
     setAmountText("");
-    setError("");
+    setError(null);
     setSelectedIds(activeMembers.map((m) => m.id));
     setPayerId(
       defaultPayerId && activeMembers.some((m) => m.id === defaultPayerId)
@@ -82,18 +86,18 @@ export default function ExpenseBottomSheet({
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
-    setError("");
+    setError(null);
   }
 
   function handleAddQuickAmount(val) {
     setAmountText(String(val));
-    setError("");
+    setError(null);
   }
 
   function handlePlus50k() {
     const next = parsedAmount + 50000;
     setAmountText(String(next));
-    setError("");
+    setError(null);
   }
 
   const [saving, setSaving] = useState(false);
@@ -101,19 +105,21 @@ export default function ExpenseBottomSheet({
     if (submitting.current) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setError("Vui lòng nhập tên khoản chi.");
+      setError({ field: "title", message: "Vui lòng nhập tên khoản chi." });
+      titleInput.current?.focus();
       return;
     }
     if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
-      setError("Vui lòng nhập số tiền lớn hơn 0đ.");
+      setError({ field: "amount", message: "Vui lòng nhập số tiền lớn hơn 0đ." });
+      amountInput.current?.focus();
       return;
     }
     if (!payerId) {
-      setError("Vui lòng chọn người trả tiền.");
+      setError({ message: "Vui lòng chọn người trả tiền." });
       return;
     }
     if (selectedIds.length === 0) {
-      setError("Chọn ít nhất 1 thành viên cùng chia.");
+      setError({ message: "Chọn ít nhất 1 thành viên cùng chia." });
       return;
     }
 
@@ -137,7 +143,7 @@ export default function ExpenseBottomSheet({
     } catch {
       track("expense_save_failed");
       reportFailure("EXPENSE_SAVE_FAILED");
-      setError("Không lưu được khoản chi. Vui lòng thử lại.");
+      setError({ message: "Không lưu được khoản chi. Vui lòng thử lại." });
     } finally {
       submitting.current = false;
       setSaving(false);
@@ -146,10 +152,11 @@ export default function ExpenseBottomSheet({
 
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
+      onShow={Platform.OS === "android" ? () => amountInput.current?.focus() : undefined}
       onRequestClose={() => { if (!saving) onClose(); }}
     >
       <KeyboardAvoidingView
@@ -157,45 +164,50 @@ export default function ExpenseBottomSheet({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableOpacity
+          accessible={false}
           style={styles.backdrop}
           activeOpacity={1}
           disabled={saving} onPress={onClose}
         />
-        <View style={styles.sheet}>
+        <SafeAreaView edges={["left", "right", "bottom"]} style={styles.sheet}>
           <View style={styles.handle} />
 
-          <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Ghi chi phí nhanh</Text>
-              {activity ? (
-                <Text style={styles.contextBadge} numberOfLines={1}>
-                  Điểm dừng: {activity.name}
-                </Text>
-              ) : (
-                <Text style={styles.contextBadge}>
-                  Chi phí chung của chuyến đi
-                </Text>
-              )}
+          <ScrollView
+            ref={scroll}
+            onLayout={({ nativeEvent: { layout } }) => {
+              // Android can scroll past the sheet title when the keyboard resizes the modal.
+              if (Platform.OS === "android" && amountInput.current?.isFocused() &&
+                  amountBottom.current > 0 && amountBottom.current <= layout.height) {
+                scroll.current?.scrollTo({ y: 0, animated: false });
+              }
+            }}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingHorizontal: spacing.xs, paddingVertical: spacing.sm }}
+          >
+            <View style={styles.headerRow}>
+              <Icon name="expenses" color={colors.primary} size="navigation" />
+              <View style={{ flex: 1 }}>
+                <Text accessibilityRole="header" style={styles.title}>Ghi chi phí nhanh</Text>
+                {activity ? (
+                  <Text style={styles.contextBadge} numberOfLines={2}>
+                    Điểm dừng: {activity.name}
+                  </Text>
+                ) : (
+                  <Text style={styles.contextBadge}>
+                    Chi phí chung của chuyến đi
+                  </Text>
+                )}
+              </View>
             </View>
 
-          </View>
-
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <TextField label="Tên khoản chi"
-              value={title}
-              onChangeText={(t) => {
-                setTitle(t);
-                setError("");
-              }}
-              placeholder="Ví dụ: Cơm trưa, Gửi xe..."
-              placeholderTextColor={colors.subtle}
-            />
-
-            <View style={styles.amountField}>
-              <TextField label="Số tiền (VND)"
+            <View style={styles.amountField} onLayout={({ nativeEvent: { layout } }) => {
+              amountBottom.current = layout.y + layout.height;
+            }}>
+              <TextField label="Số tiền (VND)" ref={amountInput}
+                error={error?.field === "amount" ? error.message : undefined}
+                returnKeyType="next" submitBehavior="submit"
+                onSubmitEditing={() => titleInput.current?.focus()}
                 style={styles.amountInput}
                 value={
                   amountText
@@ -206,19 +218,19 @@ export default function ExpenseBottomSheet({
                 }
                 onChangeText={(t) => {
                   setAmountText(t.replace(/\D/g, ""));
-                  setError("");
+                  setError(null);
                 }}
                 keyboardType="numeric"
                 placeholder="Số tiền (VND)"
                 placeholderTextColor={colors.subtle}
-                autoFocus
+                autoFocus={Platform.OS !== "android"}
               />
             </View>
 
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((val) => (
                 <TouchableOpacity
-                  key={val}
+                  key={val} accessibilityRole="button" accessibilityLabel={formatVnd(val)}
                   style={styles.quickBtn}
                   onPress={() => handleAddQuickAmount(val)}
                 >
@@ -226,6 +238,7 @@ export default function ExpenseBottomSheet({
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
+                accessibilityRole="button" accessibilityLabel="Cộng 50.000 đồng"
                 style={[styles.quickBtn, styles.quickBtnPlus]}
                 onPress={handlePlus50k}
               >
@@ -235,78 +248,62 @@ export default function ExpenseBottomSheet({
               </TouchableOpacity>
             </View>
 
+            <TextField label="Tên khoản chi" ref={titleInput}
+              error={error?.field === "title" ? error.message : undefined}
+              value={title}
+              onChangeText={(t) => {
+                setTitle(t);
+                setError(null);
+              }}
+              placeholder="Ví dụ: Cơm trưa, Gửi xe..."
+              placeholderTextColor={colors.subtle}
+            />
+
             <Text style={styles.label}>Người trả tiền</Text>
             <View style={styles.chipWrap}>
               {activeMembers.map((m) => {
                 const active = payerId === m.id;
                 return (
-                  <TouchableOpacity
-                    key={m.id}
-                    style={[
-                      styles.memberChip,
-                      active && styles.payerChipActive,
-                    ]}
-                    onPress={() => setPayerId(m.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipLabel,
-                        active && styles.chipLabelActive,
-                      ]}
-                    >
-                      {m.name}
-                    </Text>
-                  </TouchableOpacity>
+                  <ChoiceChip key={m.id} label={m.name} selected={active}
+                    style={styles.member} onPress={() => { setPayerId(m.id); setError(null); }} />
                 );
               })}
             </View>
 
             <Text style={styles.label}>
-              Chia cho ({selectedIds.length}/{activeMembers.length} người — mặc
-              định chọn hết)
+              Chia cho {selectedIds.length}/{activeMembers.length} người
             </Text>
             <View style={styles.chipWrap}>
               {activeMembers.map((m) => {
                 const selected = selectedIds.includes(m.id);
                 return (
-                  <TouchableOpacity
-                    key={m.id}
-                    style={[
-                      styles.memberChip,
-                      selected && styles.splitChipActive,
-                    ]}
-                    onPress={() => toggleMember(m.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipLabel,
-                        selected && styles.chipLabelActive,
-                      ]}
-                    >
-                      {selected ? "✓ " : ""}
-                      {m.name}
-                    </Text>
-                  </TouchableOpacity>
+                  <ChoiceChip key={m.id} label={m.name} selected={selected}
+                    style={styles.member} onPress={() => toggleMember(m.id)} />
                 );
               })}
             </View>
 
             {previewText ? (
               <View style={styles.previewBox}>
-                <Text style={styles.previewText}>{previewText}</Text>
+                <Text accessibilityLiveRegion="polite" style={styles.previewText}>{previewText}</Text>
               </View>
             ) : null}
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error && !error.field && (
+              <Text accessibilityRole="alert" style={styles.errorText}
+                onLayout={() => scroll.current?.scrollToEnd({ animated: false })}>
+                {error.message}
+              </Text>
+            )}
 
-            <View style={styles.footerRow}>
-              <Button label="Đóng" variant="secondary" disabled={saving} onPress={onClose} style={{ flex: 1 }} />
-              <Button label="Lưu chi phí" loading={saving} onPress={handleSubmit} style={{ flex: 2 }} />
-            </View>
           </ScrollView>
-        </View>
+          <View style={styles.footerRow}>
+            <Button label="Đóng" variant="secondary" disabled={saving} onPress={onClose} style={styles.close} />
+            <Button label="Lưu chi phí" loading={saving} onPress={handleSubmit} style={styles.save} />
+          </View>
+        </SafeAreaView>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -323,10 +320,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    paddingHorizontal: spacing.xl,
+    width: "100%", maxWidth: 600, alignSelf: "center",
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    paddingBottom: Platform.OS === "ios" ? 32 : 20,
-    maxHeight: "88%",
+    paddingBottom: spacing.md,
+    maxHeight: "94%",
   },
   handle: {
     width: 40,
@@ -338,7 +336,7 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
     marginBottom: spacing.sm,
@@ -353,23 +351,25 @@ const styles = StyleSheet.create({
     marginTop: spacing.xxs,
   },
   label: {
-    ...typography.badge,
-    color: colors.muted,
+    ...typography.label,
+    color: colors.ink,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
-  amountField: { marginTop: spacing.md },
+  amountField: { marginBottom: spacing.xs },
+  member: { maxWidth: "100%" },
   amountInput: {
-    ...typography.title,
+    ...typography.title, fontVariant: ["tabular-nums"],
     color: colors.primary,
   },
   quickRow: {
+    flexWrap: "wrap", marginBottom: spacing.md,
     flexDirection: "row",
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
   quickBtn: {
-    flex: 1,
+    flexGrow: 1, minWidth: 44, minHeight: 44, justifyContent: "center",
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
@@ -390,29 +390,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.sm,
   },
-  memberChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  payerChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  splitChipActive: {
-    backgroundColor: colors.secondary,
-    borderColor: colors.secondary,
-  },
-  chipLabel: {
-    ...typography.label,
-    color: colors.ink,
-  },
-  chipLabelActive: {
-    color: colors.onPrimary,
-  },
   previewBox: {
     marginTop: spacing.md,
     backgroundColor: colors.secondarySoft,
@@ -429,6 +406,8 @@ const styles = StyleSheet.create({
     ...typography.label,
     marginTop: spacing.sm,
   },
+  close: { flex: 1, paddingHorizontal: spacing.sm },
+  save: { flex: 2, paddingHorizontal: spacing.sm },
   footerRow: {
     flexDirection: "row",
     gap: spacing.sm,

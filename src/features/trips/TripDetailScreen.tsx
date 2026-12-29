@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { api } from '../../api'
 import type { Stop, Trip } from '../../models'
-import { Button, Card, SectionTitle } from '../../shared/Primitives'
-import { SegmentTabs } from '../../shared/Navigation'
-import { colors, spacing, typography } from '../../shared/theme'
+import { Button, Card, ChoiceChip, Icon, ModalSurface, SectionTitle, SegmentTabs, StatusMessage, StatusTag } from '../../shared/pilot'
+import { pilotTheme as t } from '../../shared/pilotTheme'
 import { useAccount } from '../../store/AccountProvider'
 import { uuid } from '../auth/storage'
 import type { AccountView } from './accountView'
@@ -43,11 +42,13 @@ export function TripDetailScreen({ view, trip, save, openLive, openExpenses, cha
   const days = getTripTotalDays(trip.startDate, trip.endDate)
   const day = Math.min(selectedDay, days)
   const today = stops.filter(stop => stop.day === day)
+  const pendingToday = pendingStops.filter(row => row.mutation.payload?.day === day)
   const isOwner = owner?.role === 'owner'
   const waiting = !!pendingFor(trip.id)
   const hasPending = waiting || today.some(s => pendingFor(s.id)) || pendingStops.length > 0
   const canReorder = online && !hasPending && !busy && today.length > 1
   const activeMembers = members.filter(m => m.status === 'active')
+  const phase = getTripPhase(trip.startDate, trip.endDate)
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -72,48 +73,60 @@ export function TripDetailScreen({ view, trip, save, openLive, openExpenses, cha
   }
 
   return <>
-    <Card style={s.stack}>
-      <SectionTitle title={trip.name} action={isOwner && !waiting ? 'Chỉnh sửa' : undefined} onAction={() => setEditTrip(trip)} />
-      <Text style={s.note}>{getTripPhaseLabel(getTripPhase(trip.startDate, trip.endDate))} · {activeMembers.length} thành viên</Text>
-      <Text style={s.note}>{dateRange(trip.startDate, trip.endDate)}</Text>
-      <Button label="Thành viên và mã mời" variant="secondary" onPress={() => setShowMembers(true)} />
-      {!!stops.length && <Button label={next ? 'Mở hành trình trực tiếp' : 'Xem lại tổng kết'} onPress={() => openLive(trip.id)} />}
+    <Card style={s.summary}>
+      <View style={s.row}>
+        <Text accessibilityRole="header" style={s.title}>{trip.name}</Text>
+        {isOwner && !waiting && <Button label="Chỉnh sửa" icon="edit" variant="quiet" style={s.edit} onPress={() => setEditTrip(trip)} />}
+      </View>
+      <View style={s.meta}>
+        <StatusTag label={getTripPhaseLabel(phase)} tone={phase === 'ongoing' ? 'success' : 'info'} />
+        <Text style={s.note}>{dateRange(trip.startDate, trip.endDate)}</Text>
+      </View>
+      <View style={s.row}>
+        <View style={s.meta}>
+          <Icon name="members" size="inline" color={t.color.supporting} />
+          <Text style={s.note}>{activeMembers.length} thành viên</Text>
+        </View>
+        <Button label="Thành viên và mã mời" variant="quiet" style={s.edit} onPress={() => setShowMembers(true)} />
+      </View>
+      {!!stops.length && <Button label={next ? 'Mở hành trình trực tiếp' : 'Xem lại tổng kết'} icon="live" onPress={() => openLive(trip.id)} />}
     </Card>
     <View style={s.stack}>
-      <SectionTitle title="Lịch trình" />
+      <SectionTitle title="Lịch trình" action="Xem sổ chi phí" onAction={openExpenses} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.days}>
-        {Array.from({ length: days }, (_, i) => <Button key={i} label={'Ngày ' + (i + 1)}
-          variant={day === i + 1 ? 'primary' : 'secondary'} onPress={() => { setDay(i + 1); setTab(0); setError('') }} />)}
+        {Array.from({ length: days }, (_, i) => <ChoiceChip key={i} label={'Ngày ' + (i + 1)}
+          style={s.day} selected={day === i + 1} onPress={() => { setDay(i + 1); setTab(0); setError('') }} />)}
       </ScrollView>
       <Text style={s.note}>{getDateForTripDay(trip.startDate, day).split('-').reverse().join('/')} · {today.length} điểm dừng</Text>
       <SegmentTabs labels={['Theo chặng', 'Theo giờ', 'Sắp xếp']} selected={tab} onSelect={setTab} />
-      {tab === 2 && (!canReorder
-        ? <Text style={s.note}>Cần kết nối mạng và ít nhất hai điểm đã đồng bộ để sắp xếp.</Text>
+      {tab === 2 && (busy ? <StatusMessage busy message="Đang lưu thứ tự…" /> : !canReorder
+        ? <StatusMessage tone="warning" message={!online ? 'Kết nối mạng để sắp xếp lịch trình.'
+          : hasPending ? 'Đợi đồng bộ các thay đổi trước khi sắp xếp.' : 'Cần ít nhất hai điểm dừng trong ngày để sắp xếp.'} />
         : <Button label="Xếp theo giờ" variant="secondary" onPress={() => void reorder(sortStopsChronologically(today))} />)}
-      {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+      {!!error && <StatusMessage tone="error" message={error} />}
       {tab === 1 ? <ItineraryHourlyView stops={today} timeZone={trip.timeZone} onEdit={editStop} /> :
         <DraggableStopList stops={today} timeZone={trip.timeZone} reorderMode={tab === 2}
           disabled={busy || (tab === 2 && !canReorder)} onEdit={editStop} onCharge={charge} onRequestDelete={setDeleting}
           onChangeStatus={(stop, status) => run(() => save({ kind: 'status', stop, status }))}
           onDragActiveChange={onDrag} onReorder={reorder} />}
-      {pendingStops.filter(row => row.mutation.payload?.day === day).map(row =>
-        <Text key={row.mutation.entityId} style={s.note}>{row.label} · Chờ đồng bộ</Text>)}
-      {!today.length && <Text style={s.note}>Bạn có thể thêm địa điểm, giờ ghé thăm và ghi chú cho ngày này.</Text>}
-      <Button label="Thêm điểm dừng" disabled={waiting || busy} onPress={() => setStopForm({ trip })} />
-      <Button label="Xem sổ chi phí" variant="secondary" onPress={openExpenses} />
+      {pendingToday.map(row =>
+        <StatusMessage key={row.mutation.entityId} tone="warning" icon="pending" message={row.label + ' · Chờ đồng bộ'} />)}
+      {!today.length && !pendingToday.length && <Text style={s.note}>
+        {waiting ? 'Đợi đồng bộ chuyến đi trước khi thêm điểm.' : 'Thêm điểm dừng đầu tiên cho ngày ' + day + '. Bạn có thể chọn giờ và vị trí sau.'}
+      </Text>}
+      <Button label="Thêm điểm dừng" icon="add" variant={today.length ? 'secondary' : 'primary'}
+        disabled={waiting || busy} onPress={() => setStopForm({ trip })} />
     </View>
-    {isOwner && <Button variant="quiet" label="Lưu trữ chuyến đi" disabled={waiting} onPress={() => setDeleting(trip)} />}
-    {deleting && <Modal transparent animationType="fade" onRequestClose={() => setDeleting(undefined)}>
-      <View style={s.overlay}><Card style={s.stack}>
-          <Text style={s.warning}>{'day' in deleting ? 'Xóa điểm dừng' : 'Lưu trữ chuyến đi'} “{deleting.name}”?</Text>
+    {isOwner && <Button variant="quiet" icon="archive" label="Lưu trữ chuyến đi" disabled={waiting} onPress={() => setDeleting(trip)} />}
+    {deleting && <ModalSurface visible onRequestClose={() => setDeleting(undefined)}
+      title={('day' in deleting ? 'Xóa điểm dừng' : 'Lưu trữ chuyến đi') + ' “' + deleting.name + '”?'}>
           {!!pendingFor(deleting.id) && <Text style={s.note}>Hãy đồng bộ thay đổi trước khi xóa.</Text>}
-          <Button label="Xác nhận" disabled={busy || !!pendingFor(deleting.id)} variant="danger" onPress={() => void run(async () => {
+          <Button label="Xác nhận" loading={busy} disabled={!!pendingFor(deleting.id)} variant="danger" onPress={() => void run(async () => {
             await save('day' in deleting ? { kind: 'deleteStop', stop: deleting } : { kind: 'archive', trip: deleting })
             setDeleting(undefined)
           })} />
           <Button label="Hủy" variant="quiet" onPress={() => setDeleting(undefined)} />
-      </Card></View>
-    </Modal>}
+    </ModalSurface>}
     {editTrip && <TripFormModal visible editingTrip={editTrip} onClose={() => setEditTrip(undefined)}
       onSubmit={data => save({ kind: 'updateTrip', trip: editTrip, data })} />}
     {stopForm && <StopFormModal visible trip={stopForm.trip} defaultDay={day} editingStop={stopForm.stop ?? null}
@@ -138,10 +151,13 @@ export function TripDetailScreen({ view, trip, save, openLive, openExpenses, cha
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', backgroundColor: colors.scrim, padding: spacing.xl },
-  stack: { gap: spacing.md },
-  days: { gap: spacing.sm },
-  note: { color: colors.muted, ...typography.body },
-  warning: { color: colors.ink, ...typography.subtitle },
-  error: { color: colors.danger, ...typography.body },
+  stack: { gap: t.spacing.md },
+  summary: { gap: t.spacing.sm, paddingTop: t.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.sm, flexWrap: 'wrap' },
+  title: { ...t.text.screenTitle, color: t.color.text, flexShrink: 1 },
+  edit: { minHeight: t.layout.minTouchSize, paddingHorizontal: 0, maxWidth: '100%' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, flexWrap: 'wrap' },
+  days: { gap: t.spacing.sm, padding: t.spacing.xs, flexGrow: 1 },
+  day: { minWidth: 88, flexBasis: 88, flexGrow: 1 },
+  note: { color: t.color.supporting, ...t.text.supporting, flexShrink: 1 },
 })

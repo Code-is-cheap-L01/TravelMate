@@ -1,8 +1,8 @@
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AppModal, Button } from "../../../shared/pilot";
 import { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -201,41 +201,39 @@ export function InviteMembersModal({
   }
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.sheet}>
+        <Pressable accessible={false} style={styles.backdrop} onPress={onClose} />
+        <SafeAreaView edges={["bottom", "left", "right"]} style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Thành viên & Lời mời</Text>
-              <Text style={styles.subtitle}>{trip.name}</Text>
+              <Text accessibilityRole="header" style={styles.title}>Thành viên và lời mời</Text>
+              <Text numberOfLines={2} style={styles.subtitle}>{trip.name}</Text>
             </View>
-            <Pressable onPress={onClose} style={styles.closePill}>
-              <Text style={styles.closePillText}>Đóng</Text>
-            </Pressable>
+            <Button label="Đóng" variant="quiet" onPress={onClose} />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {error ? (
               <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
+                <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
               </View>
             ) : null}
 
             {/* INVITE SECTION */}
             <View style={styles.sectionBox}>
-              <Text style={styles.sectionTitle}>Mời bạn bè (QR & Deep Link)</Text>
+              <Text style={styles.sectionTitle}>Mời bạn đồng hành</Text>
               {isOwner ? (
                 <>
                   <Text style={styles.sectionDesc}>
                     Mỗi mã mời dùng một lần và tự hết hạn sau 24 giờ. Bạn bè có
-                    thể quét QR hoặc mở Deep Link để vào ngay lịch trình.
+                    thể quét QR hoặc mở đường dẫn để tham gia.
                   </Text>
 
                   {latestInvite ? (
@@ -249,7 +247,7 @@ export function InviteMembersModal({
                         {latestInvite.inviteCode}
                       </Text>
 
-                      <Text style={styles.inviteLabel}>Deep Link</Text>
+                      <Text style={styles.inviteLabel}>Đường dẫn tham gia</Text>
                       <Text selectable style={styles.deepLinkText}>
                         {deepLink}
                       </Text>
@@ -260,51 +258,20 @@ export function InviteMembersModal({
                       </Text>
 
                       <View style={styles.inviteActions}>
-                        <Pressable
-                          onPress={() => void handleShareInvite()}
-                          style={styles.shareBtn}
-                        >
-                          <Text style={styles.shareBtnText}>Chia sẻ lời mời</Text>
-                        </Pressable>
-                        <Pressable
-                          onPress={confirmRevoke}
-                          disabled={busy}
-                          style={styles.revokeBtn}
-                        >
-                          <Text style={styles.revokeBtnText}>Thu hồi</Text>
-                        </Pressable>
+                        <Button label="Chia sẻ lời mời" icon="share" onPress={() => void handleShareInvite()} />
+                        <Button label="Thu hồi" variant="danger" disabled={busy} onPress={confirmRevoke} />
+                        <Button label="Tạo mã mới cho người tiếp theo" variant="secondary"
+                          disabled={busy} onPress={() => void handleGenerateInvite()} />
                       </View>
-
-                      <Pressable
-                        onPress={() => void handleGenerateInvite()}
-                        disabled={busy}
-                        style={styles.newCodeBtn}
-                      >
-                        <Text style={styles.newCodeBtnText}>
-                          + Tạo mã mới cho người tiếp theo
-                        </Text>
-                      </Pressable>
                     </View>
                   ) : (
-                    <Pressable
-                      onPress={() => void handleGenerateInvite()}
-                      disabled={busy}
-                      style={styles.primaryBtn}
-                    >
-                      {busy ? (
-                        <ActivityIndicator color={colors.onPrimary} size="small" />
-                      ) : (
-                        <Text style={styles.primaryBtnText}>
-                          Tạo mã mời & QR ngay
-                        </Text>
-                      )}
-                    </Pressable>
+                    <Button label="Tạo mã mời & QR ngay" icon="add" loading={busy}
+                      style={{ marginTop: spacing.md }} onPress={() => void handleGenerateInvite()} />
                   )}
                 </>
               ) : (
                 <Text style={styles.sectionDesc}>
-                  Chỉ trưởng đoàn (Owner) mới có quyền tạo hoặc thu hồi mã mời
-                  thành viên mới.
+                  Chỉ trưởng đoàn mới có thể tạo hoặc thu hồi mã mời.
                 </Text>
               )}
             </View>
@@ -335,20 +302,10 @@ export function InviteMembersModal({
 
                     {isOwner && !isMe ? (
                       <View style={styles.memberBtns}>
-                        <Pressable
-                          onPress={() => confirmTransferOwner(member)}
-                          disabled={busy}
-                          style={styles.miniBtn}
-                        >
-                          <Text style={styles.miniBtnText}>Trao quyền</Text>
-                        </Pressable>
-                        <Pressable
-                          onPress={() => confirmRemoveMember(member)}
-                          disabled={busy}
-                          style={[styles.miniBtn, styles.miniDangerBtn]}
-                        >
-                          <Text style={styles.miniDangerText}>Loại</Text>
-                        </Pressable>
+                        <Button label="Trao quyền" variant="secondary" disabled={busy}
+                          onPress={() => confirmTransferOwner(member)} />
+                        <Button label="Loại" variant="danger" disabled={busy}
+                          onPress={() => confirmRemoveMember(member)} />
                       </View>
                     ) : null}
                   </View>
@@ -370,18 +327,12 @@ export function InviteMembersModal({
             </View>
 
             {!isOwner ? (
-              <Pressable
-                onPress={confirmLeaveTrip}
-                disabled={busy}
-                style={styles.leaveBtn}
-              >
-                <Text style={styles.leaveBtnText}>Rời khỏi chuyến đi</Text>
-              </Pressable>
+              <Button label="Rời khỏi chuyến đi" variant="danger" disabled={busy} onPress={confirmLeaveTrip} />
             ) : null}
           </ScrollView>
-        </View>
+        </SafeAreaView>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -399,8 +350,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    maxHeight: "90%",
-    paddingBottom: Platform.OS === "ios" ? 30 : 20,
+    maxHeight: "90%", width: "100%", alignSelf: "center", maxWidth: 600,
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.xl,
     paddingTop: 10,
   },
@@ -420,13 +371,6 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.ink, ...typography.section },
   subtitle: { color: colors.muted, ...typography.caption, marginTop: 2 },
-  closePill: {
-    backgroundColor: colors.background,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  closePillText: { color: colors.ink, ...typography.badge },
   errorBox: {
     backgroundColor: colors.dangerSoft,
     borderRadius: radius.md,
@@ -434,32 +378,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   errorText: { color: colors.danger, ...typography.badge },
-  sectionBox: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    marginBottom: 14,
-    padding: 14,
-  },
-  sectionTitle: { color: colors.ink, ...typography.button },
+  sectionBox: { marginBottom: spacing.lg, padding: spacing.xs },
+  sectionTitle: { color: colors.ink, ...typography.subtitle },
   sectionDesc: {
     color: colors.muted,
     ...typography.caption,
     marginTop: spacing.xs,
   },
-  primaryBtn: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    marginTop: spacing.md,
-    minHeight: 46,
-    justifyContent: "center",
-  },
-  primaryBtnText: { color: colors.onPrimary, ...typography.label },
   inviteCard: {
     alignItems: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -473,8 +401,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   inviteCode: {
-    color: colors.ink,
-    ...typography.button,
+    color: colors.primaryDark,
+    ...typography.section,
     letterSpacing: 0.5,
     marginTop: 2,
     textAlign: "center",
@@ -487,38 +415,17 @@ const styles = StyleSheet.create({
   },
   expiryText: { color: colors.muted, ...typography.caption, marginTop: spacing.sm },
   inviteActions: {
-    flexDirection: "row",
     gap: spacing.sm,
     marginTop: spacing.md,
     width: "100%",
   },
-  shareBtn: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 11,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 42,
-  },
-  shareBtnText: { color: colors.onPrimary, ...typography.label },
-  revokeBtn: {
-    alignItems: "center",
-    backgroundColor: colors.dangerSoft,
-    borderRadius: 11,
-    justifyContent: "center",
-    minHeight: 42,
-    paddingHorizontal: 14,
-  },
-  revokeBtnText: { color: colors.danger, ...typography.label },
-  newCodeBtn: { marginTop: 10, paddingVertical: 6 },
-  newCodeBtnText: { color: colors.primary, ...typography.badge },
   memberRow: {
     alignItems: "center",
     borderBottomColor: colors.border,
     borderBottomWidth: 1,
     flexDirection: "row",
-    gap: 10,
-    paddingVertical: 10,
+    gap: spacing.sm, flexWrap: "wrap",
+    paddingVertical: spacing.md,
   },
   avatar: {
     alignItems: "center",
@@ -531,26 +438,8 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.primaryDark, ...typography.button },
   memberName: { color: colors.ink, ...typography.label },
   memberRole: { color: colors.muted, ...typography.caption, marginTop: 2 },
-  memberBtns: { flexDirection: "row", gap: 6 },
-  miniBtn: {
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.sm,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  miniBtnText: { color: colors.primaryDark, ...typography.badge },
-  miniDangerBtn: { backgroundColor: colors.dangerSoft },
-  miniDangerText: { color: colors.danger, ...typography.badge },
+  memberBtns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, width: "100%", justifyContent: "flex-end" },
   inactiveSection: { marginTop: 10 },
   inactiveTitle: { color: colors.muted, ...typography.badge },
   inactiveName: { color: colors.muted, ...typography.caption, marginTop: 3 },
-  leaveBtn: {
-    alignItems: "center",
-    backgroundColor: colors.dangerSoft,
-    borderRadius: 13,
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-    minHeight: 46,
-  },
-  leaveBtnText: { color: colors.danger, ...typography.label },
 });

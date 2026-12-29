@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TravelMate · Kiểm thử Android · Giai đoạn 6</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #1f2024; background: #f8fafc; font: 1rem/1.5 system-ui, sans-serif }
+    header { background: white; border-bottom: 1px solid #e5e6e8 }
+    .wrap { width: min(1160px, 92%); margin: auto; padding-block: 24px }
+    h1 { margin: .3em 0; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2 }
+    p { max-width: 74ch; color: #515258; margin: 8px 0 }
+    strong { color: #0f766e }
+    a { color: #0054be; text-underline-offset: 3px }
+    a:focus-visible { outline: 3px solid #0063df; outline-offset: 2px }
+    nav, h2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+    nav { margin-top: 20px }
+    nav a, h2 a { padding: 11px 14px; border-radius: 12px; background: #eaf2ff; font: 600 .95rem/1.5 system-ui; text-decoration: none }
+    nav a:hover, h2 a:hover { text-decoration: underline }
+    h2 { justify-content: space-between; margin: 0 0 16px; font-size: 1.35rem }
+    section { margin-bottom: 32px; scroll-margin-top: 16px }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(232px, 100%), 1fr)) }
+    .grid a { padding: 8px; border-radius: 16px; background: white; border: 1px solid #e5e6e8; color: inherit; text-decoration: none }
+    .grid a:hover { border-color: #0063df }
+    img { display: block; width: 100%; height: auto; border-radius: 10px }
+    span { display: block; padding: 12px 6px 6px; font-weight: 600 }
+    aside { background: #fff4e4; color: #78350f; padding: 16px; border-radius: 12px; margin-bottom: 24px }
+  </style>
+</head>
+<body>
+<header id="top">
+  <div class="wrap">
+    <strong>TravelMate · Giai đoạn 6 · 29/12/2026</strong>
+    <h1>Kiểm thử trên Galaxy A14</h1>
+    <p>57 ảnh · Android 15 · Expo Go. Chọn ảnh để xem riêng. Các phiên thử dùng dữ liệu cục bộ. Số tiền thay đổi theo từng bước, mã QR chỉ dùng để kiểm tra hiển thị.</p>
+    <p>Ảnh đã cắt thanh trạng thái và điều hướng Android, sau đó thu nhỏ còn 50%. Nút bánh răng nổi thuộc Expo Go.</p>
+    <nav aria-label="Các nhóm màn hình">
+      <a href="#auth">Bắt đầu và tài khoản (8)</a>
+      <a href="#trips">Trang chủ và chuyến đi (8)</a>
+      <a href="#group">Thành viên và quyền (4)</a>
+      <a href="#itinerary">Lịch trình (11)</a>
+      <a href="#live">Hành trình trực tiếp (9)</a>
+      <a href="#money">Chi phí và quyết toán (11)</a>
+      <a href="#sync">Đồng bộ và cài đặt (6)</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <aside>Nền bản đồ chưa tải được trên máy thử. <a href="map-retry.png">Xem ảnh sau khi thử lại</a>.</aside>
+  <section id="auth">
+    <h2>Bắt đầu và tài khoản<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="startup.png"><img src="startup.png" alt="" loading="lazy" width="540" height="1104"><span>Đang khởi động</span></a>
+      <a href="welcome.png"><img src="welcome.png" alt="" loading="lazy" width="540" height="1104"><span>Chào mừng</span></a>
+      <a href="survey.png"><img src="survey.png" alt="" loading="lazy" width="540" height="1104"><span>Sở thích</span></a>
+      <a href="guest-keyboard.png"><img src="guest-keyboard.png" alt="" loading="lazy" width="540" height="1104"><span>Nhập tên khách</span></a>
+      <a href="login.png"><img src="login.png" alt="" loading="lazy" width="540" height="1104"><span>Đăng nhập</span></a>
+      <a href="register.png"><img src="register.png" alt="" loading="lazy" width="540" height="1104"><span>Đăng ký</span></a>
+      <a href="signup-error.png"><img src="signup-error.png" alt="" loading="lazy" width="540" height="1104"><span>Lỗi ngay dưới ô nhập</span></a>
+      <a href="upgrade.png"><img src="upgrade.png" alt="" loading="lazy" width="540" height="1104"><span>Nâng cấp tài khoản khách</span></a>
+    </div>
+  </section>
+  <section id="trips">
+    <h2>Trang chủ và chuyến đi<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="home-empty.png"><img src="home-empty.png" alt="" loading="lazy" width="540" height="1104"><span>Chưa có chuyến đi</span></a>
+      <a href="home.png"><img src="home.png" alt="" loading="lazy" width="540" height="1104"><span>Chặng kế tiếp và chi phí</span></a>
+      <a href="trips-empty.png"><img src="trips-empty.png" alt="" loading="lazy" width="540" height="1104"><span>Danh sách trống</span></a>
+      <a href="trip-form.png"><img src="trip-form.png" alt="" loading="lazy" width="540" height="1104"><span>Tạo chuyến đi</span></a>
+      <a href="calendar.png"><img src="calendar.png" alt="" loading="lazy" width="540" height="1104"><span>Chọn ngày đi và về</span></a>
+      <a href="trip-edit.png"><img src="trip-edit.png" alt="" loading="lazy" width="540" height="1104"><span>Sửa chuyến đi</span></a>
+      <a href="trip-empty.png"><img src="trip-empty.png" alt="" loading="lazy" width="540" height="1104"><span>Chưa có điểm dừng</span></a>
+      <a href="archive.png"><img src="archive.png" alt="" loading="lazy" width="540" height="1104"><span>Xác nhận lưu trữ</span></a>
+    </div>
+  </section>
+  <section id="group">
+    <h2>Thành viên và quyền<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="members.png"><img src="members.png" alt="" loading="lazy" width="540" height="1104"><span>Góc nhìn trưởng đoàn</span></a>
+      <a href="join.png"><img src="join.png" alt="" loading="lazy" width="540" height="1104"><span>Nhập mã mời</span></a>
+      <a href="member-role.png"><img src="member-role.png" alt="" loading="lazy" width="540" height="1104"><span>Góc nhìn thành viên</span></a>
+      <a href="member-trip.png"><img src="member-trip.png" alt="" loading="lazy" width="540" height="1104"><span>Lịch trình của thành viên</span></a>
+    </div>
+  </section>
+  <section id="itinerary">
+    <h2>Lịch trình<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="itinerary.png"><img src="itinerary.png" alt="" loading="lazy" width="540" height="1104"><span>Xem theo chặng</span></a>
+      <a href="hourly.png"><img src="hourly.png" alt="" loading="lazy" width="540" height="1104"><span>Xem theo giờ</span></a>
+      <a href="stop-create.png"><img src="stop-create.png" alt="" loading="lazy" width="540" height="1104"><span>Nhập điểm dừng</span></a>
+      <a href="time-picker.png"><img src="time-picker.png" alt="" loading="lazy" width="540" height="1104"><span>Chọn giờ</span></a>
+      <a href="time-overlap.png"><img src="time-overlap.png" alt="" loading="lazy" width="540" height="1104"><span>Cảnh báo giờ trùng</span></a>
+      <a href="reorder.png"><img src="reorder.png" alt="" loading="lazy" width="540" height="1104"><span>Điều khiển thứ tự</span></a>
+      <a href="reordered.png"><img src="reordered.png" alt="" loading="lazy" width="540" height="1104"><span>Sau khi chuyển chặng</span></a>
+      <a href="drag.png"><img src="drag.png" alt="" loading="lazy" width="540" height="1104"><span>Kết quả kéo thả</span></a>
+      <a href="edit-stop.png"><img src="edit-stop.png" alt="" loading="lazy" width="540" height="1104"><span>Sửa điểm dừng</span></a>
+      <a href="pin-test.png"><img src="pin-test.png" alt="" loading="lazy" width="540" height="1104"><span>Ghim điểm khi thiếu nền bản đồ</span></a>
+      <a href="delete-stop.png"><img src="delete-stop.png" alt="" loading="lazy" width="540" height="1104"><span>Xác nhận xóa điểm</span></a>
+    </div>
+  </section>
+  <section id="live">
+    <h2>Hành trình trực tiếp<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="live-entry.png"><img src="live-entry.png" alt="" loading="lazy" width="540" height="1104"><span>Giải thích quyền vị trí</span></a>
+      <a href="overview.png"><img src="overview.png" alt="" loading="lazy" width="540" height="1104"><span>Chặng thiếu tọa độ</span></a>
+      <a href="timeline.png"><img src="timeline.png" alt="" loading="lazy" width="540" height="1104"><span>Lịch trình trong Live</span></a>
+      <a href="map-retry.png"><img src="map-retry.png" alt="" loading="lazy" width="540" height="1104"><span>Thiếu nền bản đồ sau khi thử lại</span></a>
+      <a href="stop-info.png"><img src="stop-info.png" alt="" loading="lazy" width="540" height="1104"><span>Chi tiết điểm dừng</span></a>
+      <a href="stable-before.png"><img src="stable-before.png" alt="" loading="lazy" width="540" height="1104"><span>Trước khi bắt đầu chặng</span></a>
+      <a href="stable-during.png"><img src="stable-during.png" alt="" loading="lazy" width="540" height="1104"><span>Đang gửi thay đổi</span></a>
+      <a href="stable-after.png"><img src="stable-after.png" alt="" loading="lazy" width="540" height="1104"><span>Đã gửi thay đổi</span></a>
+      <a href="summary.png"><img src="summary.png" alt="" loading="lazy" width="540" height="1104"><span>Tổng kết khi đi hết 2 chặng</span></a>
+    </div>
+  </section>
+  <section id="money">
+    <h2>Chi phí và quyết toán<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="expenses-empty.png"><img src="expenses-empty.png" alt="" loading="lazy" width="540" height="1104"><span>Chưa có chuyến để ghi chi</span></a>
+      <a href="trip-expense.png"><img src="trip-expense.png" alt="" loading="lazy" width="540" height="1104"><span>Ghi chi cho cả chuyến</span></a>
+      <a href="live-expense.png"><img src="live-expense.png" alt="" loading="lazy" width="540" height="1104"><span>Ghi chi cho chặng từ Live</span></a>
+      <a href="amount-missing.png"><img src="amount-missing.png" alt="" loading="lazy" width="540" height="1104"><span>Lỗi thiếu số tiền</span></a>
+      <a href="split.png"><img src="split.png" alt="" loading="lazy" width="540" height="1104"><span>Chia đều 81.000 ₫</span></a>
+      <a href="balances.png"><img src="balances.png" alt="" loading="lazy" width="540" height="1104"><span>Gợi ý chuyển 40.500 ₫</span></a>
+      <a href="bank-form.png"><img src="bank-form.png" alt="" loading="lazy" width="540" height="1104"><span>Thông tin nhận tiền mẫu</span></a>
+      <a href="vietqr.png"><img src="vietqr.png" alt="" loading="lazy" width="540" height="1104"><span>VietQR thử nghiệm</span></a>
+      <a href="ledger.png"><img src="ledger.png" alt="" loading="lazy" width="540" height="1104"><span>Sổ chi sau khi thêm 19.000 ₫</span></a>
+      <a href="edit-expense.png"><img src="edit-expense.png" alt="" loading="lazy" width="540" height="1104"><span>Sửa số tiền</span></a>
+      <a href="delete-expense.png"><img src="delete-expense.png" alt="" loading="lazy" width="540" height="1104"><span>Xác nhận xóa khoản chi</span></a>
+    </div>
+  </section>
+  <section id="sync">
+    <h2>Đồng bộ và cài đặt<a href="#top">Lên đầu trang</a></h2>
+    <div class="grid">
+      <a href="sync-failure.png"><img src="sync-failure.png" alt="" loading="lazy" width="540" height="1104"><span>Lỗi kết nối máy chủ</span></a>
+      <a href="sync.png"><img src="sync.png" alt="" loading="lazy" width="540" height="1104"><span>Đã gửi hết thay đổi</span></a>
+      <a href="profile.png"><img src="profile.png" alt="" loading="lazy" width="540" height="1104"><span>Hồ sơ cá nhân</span></a>
+      <a href="rename.png"><img src="rename.png" alt="" loading="lazy" width="540" height="1104"><span>Đổi tên hiển thị</span></a>
+      <a href="settings.png"><img src="settings.png" alt="" loading="lazy" width="540" height="1104"><span>Cài đặt</span></a>
+      <a href="logout-confirm.png"><img src="logout-confirm.png" alt="" loading="lazy" width="540" height="1104"><span>Xác nhận đăng xuất</span></a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -68,14 +68,14 @@ Chạy `pnpm test:api` để kiểm tra với PGlite tạm và `pnpm test:auth:w
 
 - `src/shared/theme.ts` định nghĩa màu, kiểu chữ Inter, khoảng cách và bán kính góc. Dùng `colors.background` cho nền trang, `colors.surface` cho thẻ và hộp thoại, `colors.onPrimary` cho chữ trên nền chính.
 - `src/App.tsx` tải Inter một lần. Dùng `typography.title` cho tiêu đề trang, `section` cho đề mục, `body` cho nội dung, `caption` cho ghi chú. Dùng `spacing` và `radius` khi tạo kiểu cho màn hình mới.
-- `src/shared/Primitives.tsx` cung cấp Page, Card, SectionTitle, Button và TextField. Truyền `loading` vào Button khi chờ lưu để ngăn bấm lặp. TextField hỗ trợ nhãn, trạng thái focus và thông báo lỗi qua `error`.
+- [src/shared/pilot](src/shared/pilot/index.ts) cung cấp các thành phần giao diện dùng chung. `Layout.tsx` định nghĩa Page, Card, PageHeading và SectionTitle. `Controls.tsx` định nghĩa Button, SegmentTabs và TextField. Truyền `loading` vào Button khi chờ lưu để ngăn bấm lặp. TextField hỗ trợ nhãn, trạng thái focus và thông báo lỗi qua `error`.
 - Chạy `pnpm test:web` để kiểm tra giao diện trên Chrome, bao gồm nhãn tab ở chiều rộng 320 px.
 
 ### Dữ liệu ứng dụng
 
 - `src/api/index.ts` cung cấp API v1 cho tài khoản, chuyến đi, chi phí và đồng bộ. `src/store/AccountProvider.tsx` quản lý kết nối và cập nhật khi có thay đổi từ thành viên khác.
 - `src/features/trips/accountView.ts` kết hợp bản dữ liệu máy chủ với thay đổi đang chờ gửi. Khi chưa chọn chuyến, ứng dụng ưu tiên chuyến đang diễn ra, tiếp đến chuyến sắp tới gần nhất và cuối cùng là chuyến vừa kết thúc.
-- `pnpm typecheck:models` đối chiếu model với backend. Dữ liệu mô phỏng cũ của ứng dụng nằm trong `tests/fixtures/legacy/`. Máy chủ demo riêng chỉ phục vụ phát triển.
+- `pnpm typecheck:models` đối chiếu model với backend. Dữ liệu mô phỏng cũ nằm trong `tests/fixtures/`. Máy chủ demo riêng trong `backend/src/demo/` chỉ phục vụ phát triển.
 
 ## Cấu trúc dự án
 
@@ -88,7 +88,9 @@ TravelMate/
 │   ├── storage/             # SQLite theo tài khoản và hàng đợi đồng bộ API v1
 │   ├── store/               # Zustand và AccountProvider
 │   ├── models/              # User, Trip, Member, Stop, Expense và Allocation
+│   ├── monitoring/          # Firebase và chỉ số vận hành
 │   ├── shared/              # Thành phần giao diện và bảng màu dùng chung
+│   │   └── pilot/           # Điều khiển, bố cục, phản hồi và chuyển động
 │   └── features/
 │       ├── auth/            # Phiên khách, đổi tên, lưu phiên và đăng xuất
 │       ├── home/            # Tổng quan chuyến đang chọn
@@ -98,21 +100,21 @@ TravelMate/
 │       ├── settings/
 │       ├── expenses/        # Chi phí, chia tiền, lưu trữ, đồng bộ và VietQR
 │       └── live-trip/       # Hành trình, bản đồ, GPS và thông báo
-├── tests/                   # expenses, live-trip và kiểm thử giao diện e2e
+├── tests/                   # API, model, chi phí, Live, monitoring, UI và E2E
+│   └── fixtures/            # Dữ liệu và mô phỏng dùng trong kiểm thử
+├── scripts/                 # Kiểm tra cấu hình và tạo biểu tượng Android
 ├── backend/
 │   ├── src/
 │   │   ├── modules/         # Route và service theo nghiệp vụ
-│   │   ├── demo/            # Kết nối, schema và dữ liệu mẫu của demo-server.ts
+│   │   ├── demo/            # server.ts, seed.ts, migrate.ts, kết nối và schema demo
 │   │   ├── db/              # Truy cập PostgreSQL và PGlite
 │   │   ├── middleware/
 │   │   ├── scripts/
 │   │   └── utils/
 │   ├── migrations/
 │   └── tests/
-├── assets/screenshots/
-│   ├── design/              # Thiết kế màn hình ban đầu
-│   ├── expenses/            # Chi phí, đồng bộ, VietQR và kết quả kiểm thử
-│   └── live-trip/           # Bản đồ và hành trình trực tiếp
+├── assets/                  # Biểu tượng, ảnh bìa và ảnh chụp màn hình
+├── reports/                 # Báo cáo và bằng chứng kiểm thử
 ├── docs/
 └── index.html               # Trang giới thiệu
 ```

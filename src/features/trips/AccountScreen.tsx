@@ -16,7 +16,7 @@ import { Button, Card, ChoiceChip, EmptyState, Page, PageHeading, StatusMessage 
 import { pilotTheme as t } from '../../shared/pilotTheme'
 import type { Stop } from '../../models'
 import type { LocalChange } from '../../storage/account'
-import type { ExpenseInput } from '../expenses/localModels'
+import type { ExpenseInput } from '../expenses/types'
 import ExpenseBottomSheet from '../expenses/ExpenseBottomSheet'
 
 type Props = {

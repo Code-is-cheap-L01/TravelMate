@@ -7,15 +7,6 @@ export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_REGEX.test(value);
 }
 
-export function assertUuid(value: unknown, fieldName: string): string {
-  if (!isUuid(value)) {
-    throw validationError({
-      [fieldName]: { code: 'INVALID_UUID', message: `${fieldName} phải là UUID hợp lệ.` },
-    });
-  }
-  return value.toLowerCase();
-}
-
 export function assertUuidParam(value: unknown, paramName: string): string {
   if (!isUuid(value)) {
     throw badRequest(`Tham số ${paramName} không phải UUID hợp lệ.`);

@@ -1,4 +1,4 @@
-import type { ScheduledStop } from '../../../src/models'
+import type { ScheduledStop } from '../../src/models'
 import { DEMO_TRIP_ID } from './demoTrip.ts'
 
 export function sample(now = new Date()): ScheduledStop[] {

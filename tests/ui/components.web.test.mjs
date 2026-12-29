@@ -104,15 +104,20 @@ test('pilot controls on React Native Web', async t => {
     await page.emulateMedia({ reducedMotion })
     for (const name of ['Lưu', 'Mở hồ sơ']) {
       await button(name).click()
-      // RN Web mounts a hidden overlay before applying its modal animation.
-      // Wait for the overlay itself to be painted, independent of the expected motion.
+      // RN Web fixes the inner dialog before its outer animation wrapper is visible.
+      // Inspect the whole chain so a hidden parent cannot satisfy this wait.
       await page.waitForFunction(() => {
         const cancel = document.querySelector('[aria-label="Hủy"]')
+        let fixed = false
         for (let el = cancel; el; el = el.parentElement) {
           const style = getComputedStyle(el)
-          if (style.position === 'fixed') return Number(style.opacity) > 0 && style.pointerEvents !== 'none'
+          if (Number(style.opacity) === 0) return false
+          if (style.position === 'fixed') {
+            if (style.pointerEvents === 'none') return false
+            fixed = true
+          }
         }
-        return false
+        return fixed
       })
       const animated = await button('Hủy').evaluate(node => {
         for (let el = node; el; el = el.parentElement) {

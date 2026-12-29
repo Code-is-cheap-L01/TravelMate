@@ -1,15 +1,17 @@
-import type { ComponentProps, PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
 import {
   KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  type StyleProp, type ViewStyle,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type * as Legacy from '../Primitives'
-import type * as Navigation from '../Navigation'
 import { pilotTheme as t } from '../pilotTheme'
 import { AppModal } from './Motion'
 import { Button, IconButton } from './Controls'
 
-export function Page({ children, padded = true, scrollEnabled = true }: ComponentProps<typeof Legacy.Page>) {
+export function Page({ children, padded = true, scrollEnabled = true }: PropsWithChildren<{
+  padded?: boolean
+  scrollEnabled?: boolean
+}>) {
   const { width } = useWindowDimensions()
   return <ScrollView style={s.canvas} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag"
     keyboardShouldPersistTaps="handled" scrollEnabled={scrollEnabled}
@@ -18,7 +20,11 @@ export function Page({ children, padded = true, scrollEnabled = true }: Componen
   </ScrollView>
 }
 
-export function PageHeading({ eyebrow, title, onProfile }: ComponentProps<typeof Navigation.PageHeading>) {
+export function PageHeading({ eyebrow, title, onProfile }: {
+  title: string
+  eyebrow: string
+  onProfile?: () => void
+}) {
   const { width } = useWindowDimensions()
   return <View style={s.heading}>
     <View style={s.copy}>
@@ -29,16 +35,21 @@ export function PageHeading({ eyebrow, title, onProfile }: ComponentProps<typeof
   </View>
 }
 
-export function SectionTitle({ title, action, onAction }: ComponentProps<typeof Legacy.SectionTitle>) {
+export function SectionTitle({ title, action, onAction }: {
+  title: string
+  action?: string
+  onAction?: () => void
+}) {
   return <View style={[s.heading, s.wrap]}>
     <Text accessibilityRole="header" style={s.section}>{title}</Text>
     {action && onAction ? <Button label={action} variant="quiet" onPress={onAction} style={s.link} /> : null}
   </View>
 }
 
-export function Card({ children, style, variant = 'standard' }: ComponentProps<typeof Legacy.Card> & {
+export function Card({ children, style, variant = 'standard' }: PropsWithChildren<{
+  style?: StyleProp<ViewStyle>
   variant?: keyof typeof t.card
-}) {
+}>) {
   const { background, foreground: _foreground, ...elevation } = t.card[variant]
   return <View style={[s.card, { backgroundColor: background }, elevation, style]}>{children}</View>
 }

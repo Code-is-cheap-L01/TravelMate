@@ -1,10 +1,10 @@
 import test from 'node:test'
-import { SEED_TRIP, SEED_ACTIVITIES, SEED_EXPENSES, SEED_MEMBERS } from '../fixtures/legacy/seedData.ts'
+import { SEED_TRIP, SEED_ACTIVITIES, SEED_EXPENSES, SEED_MEMBERS } from '../fixtures/seedData.ts'
 import assert from 'node:assert/strict'
-import { mapDemoTrip } from '../fixtures/legacy/homeTrip.ts'
-import { sample } from '../fixtures/legacy/itinerary.ts'
-import { restoreItinerary } from '../fixtures/legacy/restoreItinerary.ts'
-import { DEMO_TRIP_ID } from '../fixtures/legacy/demoTrip.ts'
+import { mapDemoTrip } from '../fixtures/homeTrip.ts'
+import { sample } from '../fixtures/itinerary.ts'
+import { restoreItinerary } from '../fixtures/restoreItinerary.ts'
+import { DEMO_TRIP_ID } from '../fixtures/demoTrip.ts'
 
 test('legacy stops keep the run key, status and order when tripId is added', () => {
   const current = sample()

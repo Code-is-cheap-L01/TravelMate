@@ -6,7 +6,7 @@ const {
   createMockServerAdapter,
   createHttpServerAdapter,
   createSyncQueueEngine,
-} = require("../fixtures/legacy/syncQueueCore");
+} = require("../fixtures/syncQueueCore");
 
 test("getBackoffMs: tang luy thua 1s, 2s, 4s, 8s va gioi han o 60s", () => {
   assert.equal(getBackoffMs(1), 1000);

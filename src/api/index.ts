@@ -1,7 +1,6 @@
 import Constants from 'expo-constants'
 import { createSessionManager } from '../features/auth/session'
 import { sessionStorage, uuid } from '../features/auth/storage'
-import { createClient } from './client'
 import { apiFromClient } from './createApi'
 
 const host = Constants.expoConfig?.hostUri?.replace(/^https?:\/\//, '').split(':')[0] || 'localhost'

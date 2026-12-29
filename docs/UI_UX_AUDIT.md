@@ -26,7 +26,7 @@ Ngày 28/12/2026 · Nhánh `upgrade-ui` · Mốc mã nguồn `72fe030` · [Yêu 
 ## Thành phần và quyết định thiết kế
 
 1. **Tái sử dụng nền hiện có.** Giữ nguyên [theme.ts](../src/shared/theme.ts) cho các màn đang dùng. Theo quyết định điều chỉnh giai đoạn 2, bản thử nghiệm kế thừa xanh dương chủ đạo và teal phụ từ Figma, giữ Inter 400/600/700.
-2. **Giới hạn ảnh hưởng.** [Primitives](../src/shared/Primitives.tsx) có Page, Card, SectionTitle, TextField và Button primary/secondary/quiet/danger cao tối thiểu 48 với disabled/busy. [Navigation](../src/shared/Navigation.tsx) có PageHeading và SegmentTabs với trạng thái chọn. Giữ mặc định, bổ sung biến thể chỉ khi được duyệt. Kiểm tra pressed, focus, loading, lỗi và phản hồi thành công có căn cứ. Ưu tiên Ionicons hiện có thay ký tự điều khiển. Giữ tiến độ có nhãn của Home.
+2. **Giới hạn ảnh hưởng.** [Layout](../src/shared/pilot/Layout.tsx) cung cấp Page, Card, SectionTitle và PageHeading. [Controls](../src/shared/pilot/Controls.tsx) cung cấp TextField, SegmentTabs với trạng thái chọn và Button cao tối thiểu 48 với disabled/busy. Giữ mặc định, bổ sung biến thể chỉ khi được duyệt. Kiểm tra pressed, focus, loading, lỗi và phản hồi thành công có căn cứ. Ưu tiên Ionicons hiện có thay ký tự điều khiển. Giữ tiến độ có nhãn của Home.
 3. **Ảnh bìa.** [Trip](../src/models/Trip.ts) chưa có trường ảnh. TravelBanner dùng hình vẽ. Bản thử nghiệm cần hoạt động khi không có ảnh và không có mạng. Chỉ dùng tài sản phù hợp đã được duyệt. Không dùng ảnh kiểm thử làm dữ liệu, thêm dịch vụ ảnh hay đổi model.
 4. **Tách phạm vi.** Bản thử nghiệm gồm Home và phần chi tiết trong trips, kể cả cách tiếp cận các hành động hiện có. Chưa thay toàn bộ danh sách chuyến, biểu mẫu, chi tiết từng chặng, thanh tab chung hay giao diện các module khác. Ghi lại mọi thay đổi và bằng chứng duyệt trong tài liệu này.
 
@@ -60,7 +60,7 @@ Ngày 28/12/2026 · Nhánh `upgrade-ui` · Mốc mã nguồn `72fe030` · [Yêu 
 
 ### Giai đoạn 3 · Thành phần dùng chung
 
-[Điểm nhập pilot](../src/shared/pilot/index.ts) cung cấp 17 thành phần. Bảy thành phần cùng tên kế thừa kiểu props từ Primitives và Navigation qua import type. Không đổi export cũ, không bật theme toàn cục. Trong 4A chỉ Home và Trip Detail dùng bộ mới. Giai đoạn 4B bổ sung FormHeader và mở rộng phạm vi sử dụng.
+[Điểm nhập pilot](../src/shared/pilot/index.ts) ban đầu cung cấp 17 thành phần. Trong giai đoạn 3, bảy thành phần kế thừa kiểu props từ Primitives và Navigation qua import type. Trong 4A chỉ Home và Trip Detail dùng bộ mới. Giai đoạn 4B bổ sung FormHeader và mở rộng phạm vi sử dụng. Sau khi dọn mã, các kiểu props nằm trực tiếp trong Controls và Layout, giữ nguyên cách gọi.
 
 | Nhóm | Thành phần và cách sử dụng |
 |---|---|

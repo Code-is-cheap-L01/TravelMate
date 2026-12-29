@@ -23,7 +23,7 @@ import { useTrip } from './useTrip'
 import { meters, valid, tripCosts, type Draft, type Stop, type Point } from './model'
 import { nativeBuild } from './device/device'
 import ExpenseBottomSheet from '../expenses/ExpenseBottomSheet'
-import type { ExpenseInput } from '../expenses/localModels'
+import type { ExpenseInput } from '../expenses/types'
 import { colors, spacing, radius, typography } from '../../shared/theme'
 
 const { primary: blue, primarySoft: pale, ink, muted: gray } = colors

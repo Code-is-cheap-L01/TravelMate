@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useId, useState, type ComponentProps } from 'react'
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
-import type * as Legacy from '../Primitives'
-import type * as Navigation from '../Navigation'
+import type { StyleProp, TextInputProps, ViewStyle } from 'react-native'
 import { pilotTheme as t } from '../pilotTheme'
 
 type IconName = keyof typeof t.icon.names
-type ButtonProps = Omit<ComponentProps<typeof Legacy.Button>, 'variant'> & {
+type ButtonProps = {
+  label: string
+  onPress: () => void
+  disabled?: boolean
+  loading?: boolean
+  style?: StyleProp<ViewStyle>
   variant?: keyof typeof t.button
   icon?: IconName
 }
@@ -71,7 +75,11 @@ export function ChoiceChip(props: Omit<ButtonProps, 'variant'> & { selected: boo
   return <Action {...props} />
 }
 
-export function SegmentTabs({ labels, selected, onSelect }: ComponentProps<typeof Navigation.SegmentTabs>) {
+export function SegmentTabs({ labels, selected, onSelect }: {
+  labels: string[]
+  selected: number
+  onSelect: (index: number) => void
+}) {
   const { fontScale } = useWindowDimensions()
   const stacked = fontScale > 1.4
   return <View accessibilityRole="tablist" style={[s.tabs, stacked && s.stacked]}>
@@ -80,7 +88,12 @@ export function SegmentTabs({ labels, selected, onSelect }: ComponentProps<typeo
   </View>
 }
 
-export function TextField({ label, error, onFocus, onBlur, style, ...props }: ComponentProps<typeof Legacy.TextField> & Pick<ComponentProps<typeof TextInput>, 'ref'>) {
+type TextFieldProps = TextInputProps & Pick<ComponentProps<typeof TextInput>, 'ref'> & {
+  label: string
+  error?: string
+}
+
+export function TextField({ label, error, onFocus, onBlur, style, ...props }: TextFieldProps) {
   const errorId = useId()
   const [focused, setFocused] = useState(false)
   const disabled = props.editable === false || props.readOnly

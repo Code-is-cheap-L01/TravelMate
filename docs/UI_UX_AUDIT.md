@@ -2,7 +2,7 @@
 
 Ngày 28/12/2026 · Nhánh `upgrade-ui` · Mốc mã nguồn `72fe030` · [Yêu cầu thiết kế](UI_UX_GUIDELINES.md)
 
-**Đã hoàn tất đợt QA giai đoạn 6 ngày 29/12/2026. Còn lỗi tải nền bản đồ trên Galaxy A14.** [Kết quả và giới hạn](#phase-6) · [57 ảnh Android](ui/phase-6/index.html) · [6 ảnh giai đoạn 5](ui/phase-5/index.html) · [65 ảnh 4B](ui/phase-4b/index.html) · [So sánh Home và Trip Detail](ui/pilot/index.html). Mỗi giai đoạn cần phê duyệt riêng. Quy tắc này ưu tiên hơn chỉ dẫn tự động tiếp tục tại mục 16.
+**29/12/2026 · Đã kiểm tra bản sửa bản đồ và biểu tượng mới bằng APK trên Galaxy A14.** [Kết quả và 4 màn hình thay đổi](#map-icon) · [QA giai đoạn 6](#phase-6) · [57 ảnh Android trước khi sửa](ui/phase-6/index.html) · [6 ảnh giai đoạn 5](ui/phase-5/index.html) · [65 ảnh 4B](ui/phase-4b/index.html) · [So sánh Home và Trip Detail](ui/pilot/index.html). Mỗi giai đoạn cần phê duyệt riêng. Quy tắc này ưu tiên hơn chỉ dẫn tự động tiếp tục tại mục 16.
 
 ## Phát hiện ban đầu theo thứ tự ưu tiên
 
@@ -245,8 +245,25 @@ Tạo [Motion.tsx](../src/shared/pilot/Motion.tsx), [trang xem ảnh](ui/phase-5
 
 #### Việc còn mở
 
-- [ ] **Ưu tiên kiểm tra nền bản đồ trước phát hành.** Trên A14, [sau khi thử lại](ui/phase-6/map-retry.png) vẫn thiếu nền OpenStreetMap. Điểm ghim, thông tin chặng và nút thử lại còn hiển thị. Chưa xác định nguyên nhân. Lượt Chrome tự động chặn tải nền bên ngoài. Cần kiểm tra phản hồi mạng của WebView trên bản Android độc lập và một mạng khác trước khi cân nhắc đổi dịch vụ.
+- [x] **Nền bản đồ trên A14.** [Ảnh lỗi ban đầu](ui/phase-6/map-retry.png) · [Đã xác minh nguồn dự phòng trên APK](#map-icon).
 - [ ] Chưa có lệnh hoặc cấu hình lint trong dự án. Kiểm tra bổ sung `pnpm exec tsc --noEmit --noUnusedLocals` báo TS6133 tại [src/api/index.ts dòng 4](../src/api/index.ts#L4) cho import `createClient` có từ trước. Giữ nguyên tệp ngoài phạm vi.
-- [ ] Chưa kiểm tra iOS, kích thước thiết bị Android khác, phóng chữ hệ thống, TalkBack/VoiceOver, GPS thực và chạy nền, thông báo hệ thống hay Firebase trên bản cài độc lập. Không cấp quyền mới trên máy thử.
+- [ ] Chưa kiểm tra iOS, kích thước thiết bị Android khác, phóng chữ hệ thống, TalkBack/VoiceOver, GPS thực và chạy nền, thông báo hệ thống hay dữ liệu Firebase trên bản cài độc lập. Không cấp quyền mới trên máy thử.
 
 **Dừng ở giai đoạn 6.** Chưa có đề xuất nào cần thay đổi nghiệp vụ từ đợt QA này. Chờ người dùng duyệt phạm vi tiếp theo.
+
+<a id="map-icon"></a>
+
+### Kiểm tra bổ sung trước phát hành · 29/12/2026
+
+Theo yêu cầu bổ sung, chỉ lưu ảnh bốn màn hình đã sửa. Ảnh chụp trên Samsung Galaxy A14, Android 15, đã bỏ hai thanh hệ thống và thu nhỏ 50%.
+
+| [Chào mừng](ui/map-icon/welcome.png) | [Đăng nhập](ui/map-icon/login.png) | [Bản đồ Live](ui/map-icon/map-city.png) | [Chỉnh ghim](ui/map-icon/pin.png) |
+|---|---|---|---|
+| ![Biểu tượng ở màn chào](ui/map-icon/welcome.png) | ![Biểu tượng ở biểu mẫu](ui/map-icon/login.png) | ![Cầu Rồng trên sông Hàn](ui/map-icon/map-city.png) | ![Ghim sau khi di chuyển](ui/map-icon/pin.png) |
+
+- [x] **Nền bản đồ.** Cả máy tính và điện thoại đều không phân giải được `tile.openstreetmap.org` trên mạng thử. Giữ OpenStreetMap làm nguồn chính. Khi toàn bộ ô nền lỗi hoặc tải quá 10 giây, dùng [OpenFreeMap với MapLibre](https://openfreemap.org/quick_start/) trong cùng bản đồ Leaflet. Chỉ tải dữ liệu bản đồ từ xa, đóng gói mã JavaScript và CSS cùng ứng dụng. Khi nguồn dự phòng được dùng, dịch vụ nhận yêu cầu ô bản đồ theo vùng đang xem. Thiếu WebGL 2 hoặc mất cả hai nguồn thì vẫn có thể thử lại. Giữ nguyên tọa độ, tuyến đường và xử lý thao tác.
+- [x] **Biểu tượng.** Dùng [icon.png](../assets/icon.png) do người dùng cung cấp cho Android và TravelBanner. Giữ nền trắng và lề 20% mỗi cạnh ở lớp trước của biểu tượng thích ứng. Kiểm tra hiển thị trong thông tin ứng dụng Android, màn chào và đăng nhập.
+- [x] **Kiểm tra ứng dụng.** Đạt `pnpm typecheck`, `pnpm test:map`, xuất web và kịch bản Chrome 375 × 812. Kiểm tra riêng khi chặn nguồn chính với dữ liệu OpenFreeMap thực, khi tắt WebGL và khi hai nguồn lỗi rồi nguồn chính phục hồi.
+- [x] **APK.** Gradle `assembleRelease` cho arm64-v8a, Android Lint bản release và `apksigner verify` đạt. Cài mới, mở trực tiếp, đăng nhập, tải nền, thu phóng, xem toàn tuyến, chạm ghim mở chi tiết Cầu Rồng và đặt lại ghim trong biểu mẫu sửa điểm. Không thấy lỗi ReactNativeJS, AndroidRuntime hay Chromium trong nhật ký tiến trình lúc kiểm tra. Không bật GPS hoặc cấp quyền mới.
+- **Phạm vi.** APK 1.0.0 dùng khóa thử cục bộ và API HTTPS thử nghiệm qua USB. Đã gỡ APK thử và dừng máy chủ sau khi kiểm tra. Chưa kiểm tra khóa phát hành, API thật hay thiết bị khác. Trước khi phân phối, cần chạy lại các bước trên với bản ký chính thức và mạng phân giải được nguồn chính.
+- **Tệp liên quan.** `app.json`, `assets/icon.png`, `scripts/with-android-icon.js`, `src/shared/TravelBanner.tsx`, `src/features/live-trip/map/map.html`, `metro.config.js`, `package.json`, `pnpm-lock.yaml`, `tests/live-trip/map-bridge.mjs`, `tests/e2e/auth.ts`, nhật ký này và bốn ảnh tại `docs/ui/map-icon/`.

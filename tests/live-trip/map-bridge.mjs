@@ -13,6 +13,11 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort())
+  const vectorRequests = []
+  await page.route('https://tiles.openfreemap.org/**', (route) => {
+    vectorRequests.push(route.request().url())
+    return route.abort()
+  })
   await page.evaluate(() => {
     window.ReactNativeWebView = { postMessage: (msg) => (window.lastStop = msg) }
   })
@@ -29,7 +34,10 @@ try {
     window.ReactNativeWebView = { postMessage: (id) => (window.lastStop = id) }
     window.updateTrip({ points, position: null })
   }, points)
-  await page.locator('#retry').waitFor({ timeout: 4000 })
+  await page.locator('#retry').waitFor()
+  if (await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) {
+    assert.deepEqual(vectorRequests, ['https://tiles.openfreemap.org/styles/liberty'])
+  }
   assert.equal(await page.locator('.trip-stop').count(), 4)
   await page.locator('.trip-stop').nth(1).tap()
   assert.equal(await page.evaluate(() => window.lastStop), points[1].id)
@@ -43,6 +51,8 @@ try {
   await page.locator('#retry').tap()
   await page.locator('.leaflet-tile-loaded').first().waitFor()
   await page.locator('#retry').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.leaflet-gl-layer').count(), 0)
+  assert.equal(await page.locator('.trip-stop').count(), 4)
   await page.evaluate(() => window.updateTrip({ points: [], pin: [16, 108], picking: true }))
   await page.locator('#map').tap({ position: { x: 110, y: 170 } })
   const pin = JSON.parse(await page.evaluate(() => window.lastStop))

@@ -58,12 +58,6 @@
     </script>
     <script>
       const get = (id) => document.getElementById(id)
-      if (window.ReactNativeWebView) {
-        const meta = document.createElement('meta')
-        meta.name = 'referrer'
-        meta.content = 'no-referrer'
-        document.head.appendChild(meta)
-      }
       const view = L.map('map', {
         zoomSnap: 0.25,
         minZoom: 2,
@@ -79,26 +73,67 @@
         maxZoom: 19,
         keepBuffer: 1,
       }).addTo(view)
-      let tileFailed = false
-      let tileTimer
-      layer.on('loading', () => {
-        tileFailed = false
+      const retry = get('retry')
+      const credit = 'OpenFreeMap · © OpenMapTiles · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      let fallback, tileTimer
+      // The Leaflet adapter registers zoom listeners before creating its GL canvas.
+      // Skip it on older WebViews so a failed context cannot break zoom or pinning.
+      function supportsVectorMap() {
+        const gl = document.createElement('canvas').getContext('webgl2')
+        if (!gl) return false
+        gl.getExtension('WEBGL_lose_context')?.loseContext()
+        return true
+      }
+      // Keep Leaflet in charge of the viewport, route, pins and touch events.
+      function useFallback() {
+        if (fallback || !view.hasLayer(layer)) return
         clearTimeout(tileTimer)
-        tileTimer = setTimeout(() => { get('retry').hidden = false }, 10000)
-      })
-      layer.on('tileerror', () => {
-        tileFailed = true
-        get('retry').hidden = false
+        if (!supportsVectorMap()) {
+          retry.hidden = false
+          return
+        }
+        layer.remove()
+        try {
+          fallback = L.maplibreGL({
+            style: 'https://tiles.openfreemap.org/styles/liberty',
+            attributionControl: false,
+            pixelRatio: Math.min(devicePixelRatio, 2),
+          }).addTo(view)
+          view.attributionControl.addAttribution(credit)
+          const map = fallback.getMaplibreMap()
+          tileTimer = setTimeout(() => { retry.hidden = false }, 12000)
+          map.on('error', (event) => {
+            if (event.tile || !map.isStyleLoaded()) retry.hidden = false
+          })
+          map.on('idle', () => {
+            clearTimeout(tileTimer)
+            retry.hidden = map.queryRenderedFeatures().length > 0
+          })
+        } catch {
+          retry.hidden = false
+        }
+      }
+      layer.on('loading', () => {
+        clearTimeout(tileTimer)
+        tileTimer = setTimeout(useFallback, 10000)
       })
       layer.on('load', () => {
         clearTimeout(tileTimer)
-        get('retry').hidden = !tileFailed && ![...document.querySelectorAll('.leaflet-tile')].some(
-          (img) => img.complete && !img.naturalWidth,
-        )
+        const tiles = [...layer.getContainer().querySelectorAll('img')]
+        // Leaflet still needs its map reference to finish the tile load callback.
+        if (!tiles.some(img => img.naturalWidth)) queueMicrotask(useFallback)
+        else retry.hidden = tiles.every(img => img.naturalWidth)
       })
-      get('retry').onclick = () => {
-        get('retry').hidden = true
-        layer.redraw()
+      retry.onclick = () => {
+        clearTimeout(tileTimer)
+        retry.hidden = true
+        if (fallback) {
+          fallback.remove()
+          fallback = null
+          view.attributionControl.removeAttribution(credit)
+        }
+        if (view.hasLayer(layer)) layer.redraw()
+        else layer.addTo(view)
       }
       const group = L.layerGroup().addTo(view)
       let previous, dot

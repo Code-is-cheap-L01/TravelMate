@@ -26,7 +26,8 @@ async function smoke() {
       const root = resolve('dist')
       await page.route('**/*', async route => {
         const url = new URL(route.request().url())
-        if (process.argv.includes('--screenshots') && url.origin === 'https://tile.openstreetmap.org') return route.continue()
+        if (process.argv.includes('--screenshots') &&
+          ['https://tile.openstreetmap.org', 'https://tiles.openfreemap.org'].includes(url.origin)) return route.continue()
         if (url.origin === origin && url.pathname === '/') return route.continue()
         if (url.hostname === 'photon.komoot.io') {
           return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { features: [

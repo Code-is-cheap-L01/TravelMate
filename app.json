@@ -4,13 +4,15 @@
     "slug": "travelmate",
     "scheme": "travelmate",
     "version": "1.0.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.codeischeap.travelmate",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#006FFD"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FFFFFF"
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -34,6 +36,7 @@
       }
     },
     "plugins": [
+      "./scripts/with-android-icon.js",
       [
         "expo-location",
         {

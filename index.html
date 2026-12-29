@@ -1,536 +1,529 @@
 <!doctype html>
-<html lang="vi" class="scroll-smooth">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TravelMate — Điều Hành Du Lịch Nhóm</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: { sans: ["Inter", "sans-serif"] },
-            colors: {
-              primary: {
-                DEFAULT: "#006FFD",
-                hover: "#005AD1",
-                light: "#EAF2FF",
-                soft: "#D0E3FF",
-              },
-              secondary: {
-                DEFAULT: "#0D9488",
-                light: "#D1E8F2",
-              },
-              ink: {
-                DEFAULT: "#1F2024",
-                muted: "#76777E",
-                subtle: "#8F9098",
-              },
-              surface: "#F9F9F9",
-            },
-          },
-        },
-      };
-    </script>
-  </head>
-  <body
-    class="bg-white text-ink antialiased selection:bg-primary-light selection:text-primary"
-  >
-    <!-- NAVBAR -->
-    <header
-      class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-gray-100"
-    >
-      <div
-        class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between"
-      >
-        <!-- Logo SVG tối giản -->
-        <a href="#" class="flex items-center gap-2.5 group">
-          <div
-            class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm group-hover:bg-primary-hover transition"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="w-5 h-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2.2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"
-              />
-              <circle cx="12" cy="11" r="2.2" fill="currentColor" />
-            </svg>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TravelMate — Lên lịch trình và chia chi phí du lịch nhóm</title>
+  <meta name="description" content="Lên lịch trình cùng bạn bè, xem đường đến điểm dừng tiếp theo, ghi chi phí và quyết toán nhóm với TravelMate cho Android.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="preload" href="assets/travel-bay.webp" as="image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+  <style>
+    :root {
+      --blue: #0063df;
+      --ink: #102443;
+      --muted: #50617a;
+      --line: #e1e9f2;
+      --teal: #08796e;
+      --header: 80px;
+      --wrap: min(1180px, 88%);
+      font: 16px/1.6 Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      scroll-padding-top: var(--header);
+      scroll-behavior: smooth;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p, figure { margin: 0 }
+    a { color: inherit; text-decoration: none }
+    button { cursor: pointer; color: inherit; font: inherit; border: 0; background: none; padding: 0 }
+    img { display: block; max-width: 100% }
+    svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+    .symbols { position: absolute; width: 0; height: 0 }
+    :focus-visible { outline: 3px solid #0057c9; outline-offset: 4px }
+    [hidden] { display: none !important }
+    .wrap { width: var(--wrap); margin-inline: auto }
+    .btn, .round, .brand, .badge, .actions, .status, .float, .nav, .links, .foot { display: flex; align-items: center }
+    .btn, .round {
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid #cddaea;
+      border-radius: 14px;
+      background: white;
+      min-height: 54px;
+      padding: 0 23px;
+      font-size: .97rem;
+      font-weight: 650;
+      transition: transform .2s, box-shadow .2s, color .2s, background-color .2s;
+    }
+    .btn:hover, .round:hover { transform: translateY(-2px); box-shadow: 0 6px 18px #12427216; color: var(--blue) }
+    .primary { background: var(--blue); color: white; border-color: transparent; box-shadow: 0 7px 18px #0063df30 }
+    .primary:hover { color: white; background: #0054be; box-shadow: 0 8px 24px #0063df40 }
+    .round { border-radius: 50%; padding: 0; width: 46px; min-height: 46px }
+    .skip { position: fixed; z-index: 30; top: -6em; left: 12px }
+    .skip:focus { top: 12px }
+    header { position: sticky; top: 0; background: white; z-index: 10; border-bottom: 1px solid #1123420c }
+    .nav { height: calc(var(--header) - 1px); justify-content: space-between; gap: 20px }
+    .brand { gap: 9px; font-weight: 800; font-size: 1.56rem; line-height: 1; letter-spacing: -.05em; color: #0059c8 }
+    .brand img { width: 39px; height: 39px }
+    .brand span span { color: #068677 }
+    nav { display: flex; align-items: center; gap: clamp(24px, 3vw, 46px) }
+    nav a { position: relative; padding: 13px 0; font-size: .94rem; font-weight: 600; color: #354760 }
+    nav a:hover, nav a[aria-current] { color: var(--blue) }
+    nav a[aria-current]::after { content: ""; position: absolute; bottom: 3px; height: 3px; border-radius: 5px; background: currentColor; inset-inline: 16% }
+    .nav .btn { min-height: 44px; padding-inline: 17px; border-radius: 12px; font-size: .92rem; gap: 8px }
+    #menu { display: none }
+
+    /* The landscape is decorative. All copy and controls are real HTML. */
+    .hero { position: relative; isolation: isolate; overflow: hidden; background: white }
+    .hero::before {
+      content: ""; position: absolute; z-index: -1; inset: 0;
+      background: linear-gradient(90deg, #fff 0%, #ffffffbd 31%, #fff0 59%), url("assets/travel-bay.webp") center / 100% 100% no-repeat;
+    }
+    .hero-inner { display: grid; grid-template-columns: 56% 44%; align-items: center; min-height: clamp(616px, 48vw, 712px); position: relative }
+    .intro { position: relative; z-index: 1; padding: 60px 0 }
+    .badge { gap: 8px; width: fit-content; padding: 7px 14px; background: #e6f8f4; color: var(--teal); font-size: .86rem; font-weight: 650; border-radius: 100px }
+    .badge svg { width: 18px; height: 18px }
+    h1 { font-size: clamp(3.4rem, 5.15vw, 4.85rem); line-height: 1.13; letter-spacing: -.054em; margin: 24px 0 22px; font-weight: 800 }
+    h1 span { display: block; color: var(--blue) }
+    .intro p { font-size: clamp(1.06rem, 1.36vw, 1.23rem); color: var(--muted); line-height: 1.7; max-width: 27em; width: 92%; text-wrap: pretty }
+    .actions { gap: 14px; margin-top: 33px; flex-wrap: wrap }
+    .android { width: 24px; height: 24px; fill: currentColor; stroke: none }
+    .intro small { display: block; font-size: .84rem; color: #52657d; margin-top: 18px }
+    .flight { width: clamp(146px, 15vw, 224px); height: auto; position: absolute; top: 13%; left: 37%; color: #0671ef; transform: rotate(-8deg) }
+    .showcase { width: fit-content; position: relative; margin-left: 18%; padding: 44px 0 }
+    .phone {
+      width: clamp(238px, 18vw, 271px); border-radius: 15% / 7%; padding: 8px;
+      background: #11161d; box-shadow: inset 0 0 0 1px #0c1016, inset 0 0 0 3px #636970, inset 0 0 0 4px #1e2227,
+        0 28px 46px -12px #07293861, 0 8px 16px -6px #1e405c38;
+      position: relative; isolation: isolate;
+    }
+    .phone::before, .phone::after { content: ""; position: absolute; width: 2px; background: #313841; border-radius: 0 2px 2px 0; right: -2px }
+    .phone::before { top: 19%; height: 12% }
+    .phone::after { top: 34%; height: 6% }
+    .display { overflow: hidden; border-radius: 12.8% / 6%; background: #f8fafc; container-type: inline-size }
+    .display img { width: 100%; height: auto }
+    .status { position: relative; color: #151b24; justify-content: space-between; padding: 4.5% 7.5% 1%; font-size: 4.1cqw; font-weight: 700; line-height: 1.1 }
+    .status svg { width: 20%; height: auto; fill: currentColor; stroke: none }
+    .status::after { content: ""; position: absolute; width: 3.7%; aspect-ratio: 1; background: #101116; border-radius: 50%; left: 48.15% }
+    .float { position: absolute; gap: 11px; border-radius: 17px; padding: 14px 17px; background: white; box-shadow: 0 12px 35px #08304f27, 0 2px 6px #1024430a; font-size: .9rem; line-height: 1.4; font-weight: 700; white-space: nowrap }
+    .float small { display: block; font-size: .75rem; color: var(--muted); font-weight: 500; margin-bottom: 2px }
+    .synced { top: 24%; left: 86%; padding: 12px 16px; border-radius: 50px; gap: 8px; font-size: .84rem }
+    .synced svg { width: 24px; height: 24px; color: #079b7e }
+    .split { top: 72%; right: 81% }
+    .tile { width: 52px; height: 52px; border-radius: 16px; background: #e8f2ff; color: var(--blue); display: grid; place-items: center; flex-shrink: 0 }
+    .tile svg { width: 27px; height: 27px }
+    .split .tile { width: 41px; height: 41px; border-radius: 13px }
+    .split .tile svg { width: 23px; height: 23px }
+
+    .features { display: grid; grid-template-columns: repeat(4, 1fr); padding-block: 60px 66px }
+    .feature { padding-inline: clamp(18px, 2.4vw, 38px); border-left: 1px solid var(--line) }
+    .feature:first-child { padding-left: 0; border: 0 }
+    .feature:last-child { padding-right: 0 }
+    .feature:nth-child(2) .tile { background: #def8f1; color: #078577 }
+    .feature:nth-child(3) .tile { background: #fff1dc; color: #cd6508 }
+    .feature:nth-child(4) .tile { background: #f1ebff; color: #7955cf }
+    h3 { margin: 17px 0 8px; font-size: 1.22rem; letter-spacing: -.035em; line-height: 1.35 }
+    .feature p { color: var(--muted); font-size: .94rem }
+    .feature a { display: inline-flex; align-items: center; gap: 5px }
+    .feature a:hover { color: var(--blue) }
+    .feature a svg { width: 16px; height: 16px; color: var(--blue) }
+    .section { padding: 80px 0; text-align: center }
+    .eyebrow { color: var(--blue); letter-spacing: .13em; font-size: .8rem; font-weight: 750; text-transform: uppercase }
+    h2 { font-size: clamp(2rem, 3vw, 2.8rem); line-height: 1.22; letter-spacing: -.045em; margin: 10px auto 16px; text-wrap: balance }
+    .section p { max-width: 45em; margin-inline: auto; color: var(--muted); text-wrap: balance }
+    #gallery { background: linear-gradient(155deg, #f1f7ff, #e8f8fb); overflow: hidden }
+    .tabs { display: flex; justify-content: center; gap: 6px; margin: 28px auto 20px; flex-wrap: wrap }
+    .tabs button { font-size: .94rem; font-weight: 600; padding-inline: 20px; border-radius: 30px; min-height: 44px; color: var(--muted) }
+    .tabs button:hover { color: var(--blue) }
+    .tabs button[aria-pressed="true"] { background: var(--blue); color: white }
+    .carousel { position: relative; width: min(880px, 100%); margin: 36px auto 32px; display: grid; place-items: center }
+    .carousel .phone { width: clamp(230px, 20vw, 270px) }
+    .carousel .display { cursor: zoom-in; display: block; width: 100%; touch-action: pan-y pinch-zoom }
+    .carousel img { width: 100%; aspect-ratio: 375 / 812; object-fit: contain; background: #f8fafc }
+    .side { position: absolute; width: 24%; border-radius: 11% / 5%; overflow: hidden; opacity: .78; box-shadow: 0 16px 38px #07325f21; transition: opacity .2s }
+    .side:hover { opacity: 1 }
+    .left { left: 10% }
+    .right { right: 10% }
+    .carousel .round { position: absolute; top: calc(50% - 23px); box-shadow: 0 5px 15px #1232560e }
+    #previous { left: 0 }
+    #next { right: 0 }
+    #caption { font-weight: 550; color: var(--ink); min-height: 3.2em }
+    .links { margin: 32px auto 22px; flex-wrap: wrap; gap: 14px; justify-content: center }
+    .feedback { display: inline-block; padding: 10px; font-weight: 600; color: var(--blue) }
+    .feedback:hover { text-decoration: underline }
+    footer { border-top: 1px solid var(--line) }
+    .foot { justify-content: space-between; padding-block: 28px; gap: 14px; font-size: .87rem; color: var(--muted) }
+    .foot .brand { font-size: 1.2rem }
+    .foot img { width: 31px; height: 31px }
+    dialog { border: none; padding: 0; color: var(--ink); border-radius: 24px; width: min(440px, 92%); max-height: 90dvh }
+    dialog::backdrop { background: #081f3bc4 }
+    body:has(dialog[open]) { overflow: hidden }
+    .close { position: absolute; top: 12px; right: 12px; width: 44px; min-height: 44px }
+    #download { padding: 32px }
+    #download img { width: 60px }
+    #download h2 { font-size: 1.65rem; margin-top: 18px }
+    #download p, #download ol { color: var(--muted); font-size: .94rem }
+    #download ol { padding-left: 22px; margin-block: 20px }
+    #download li + li { margin-top: 9px }
+    #download .feedback { font-size: .9rem; display: block; text-align: center; padding-bottom: 0 }
+    #zoom { background: transparent; width: 100%; max-width: 100%; max-height: 100dvh; border-radius: 0 }
+    #zoom img { margin: auto; max-height: 94dvh; border-radius: 16px; object-fit: contain }
+    @media (min-width: 1700px) {
+      .hero::before { background-size: 100% 100%, calc(50% + 930px) 100%; background-position: right }
+    }
+    @media (max-width: 1100px) {
+      :root { --wrap: 91% }
+      .showcase { margin-left: 12% }
+      .phone { width: 225px }
+      .synced { left: 76% }
+      .split { right: 71%; top: 73% }
+      .hero-inner { min-height: 580px }
+      .feature { padding-inline: 18px }
+      .feature h3 { font-size: 1.08rem }
+      .intro .btn { padding-inline: 15px }
+    }
+    @media (max-width: 940px) {
+      :root { --header: 70px }
+      .brand { font-size: 1.32rem; gap: 6px }
+      .brand img { width: 34px; height: 34px }
+      nav { gap: 16px }
+      nav a { font-size: .85rem }
+      .nav .btn { padding-inline: 12px }
+      .hero-inner { min-height: 530px }
+      h1 { font-size: 5.3vw }
+      .phone { width: 23vw; padding: 6px }
+      .synced { left: 72%; padding: 9px 12px; font-size: .73rem }
+      .float { gap: 7px }
+      .split { padding: 9px 11px; right: 58%; font-size: .8rem }
+      .intro .btn { font-size: .87rem; padding-inline: 12px; min-height: 48px; gap: 7px }
+      .actions { gap: 10px; margin-top: 23px }
+      .intro p { font-size: 1rem; width: 87% }
+      .features { padding-block: 40px; grid-template-columns: repeat(2, 1fr); gap: 32px 44px }
+      .feature { padding: 0; border-left: none }
+      .feature h3 { font-size: 1.2rem; margin-top: 12px }
+      .carousel { width: 100% }
+      .left { left: 8% }
+      .right { right: 8% }
+    }
+    @media (max-width: 780px) {
+      :root { --wrap: min(90%, 560px); --header: 66px }
+      .nav { gap: 12px }
+      .nav .btn { margin-left: auto; min-height: 40px; font-size: .83rem; border-radius: 11px }
+      #menu { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px }
+      #menu svg { width: 25px; height: 25px }
+      nav { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 5% 18px; background: white; box-shadow: 0 14px 20px #0d3d6417 }
+      nav.open { display: grid; gap: 0 }
+      nav a { width: 100%; font-size: 1rem }
+      nav a[aria-current]::after { display: none }
+      .hero-inner { display: block }
+      .intro { text-align: center; padding: 44px 0 0 }
+      .badge { margin-inline: auto; font-size: .79rem }
+      h1 { font-size: clamp(2.15rem, 10vw, 3.6rem); line-height: 1.16; margin: 18px 0 15px }
+      .intro p { margin-inline: auto; width: 100%; max-width: 425px; font-size: 1rem; text-wrap: balance }
+      .actions { justify-content: center }
+      .intro small { font-size: .78rem; margin-top: 12px }
+      .hero::before {
+        inset: auto 0 0; height: 565px;
+        background: linear-gradient(white, #fff0 38%), url("assets/travel-bay.webp") 90% bottom / auto 100% no-repeat;
+      }
+      .flight { width: min(110px, 20vw); left: 0; top: auto; bottom: 410px; transform: rotate(-18deg) }
+      .showcase { margin: 0 auto; padding: 38px 0 42px }
+      .phone { width: 207px; padding: 7px }
+      .synced { top: 25%; left: auto; right: max(-69px, calc(113px - 50vw)) }
+      .split { top: 72%; right: auto; left: max(-75px, calc(113px - 50vw)) }
+      .split .tile { width: 34px; height: 34px; border-radius: 10px }
+      .section { padding: 56px 0 }
+      .features { gap: 28px 21px }
+      .feature h3 { font-size: 1.05rem }
+      .feature p { font-size: .9rem }
+      .feature a svg { display: none }
+      .tile { width: 46px; height: 46px; border-radius: 14px }
+      .tabs { gap: 4px }
+      .tabs button { font-size: .84rem; padding: 0 10px }
+      .carousel { margin-top: 24px }
+      .carousel .phone { width: min(62vw, 245px) }
+      .carousel .round { width: 44px; min-height: 44px }
+      .side { display: none }
+      .foot { flex-direction: column; text-align: center }
+      .links { gap: 10px }
+      .links .btn { flex: 1 1 165px; font-size: .9rem; padding-inline: 12px }
+    }
+    @media (max-width: 430px) {
+      .nav { gap: 6px }
+      .intro .btn { padding-inline: 10px; font-size: .81rem; gap: 6px; flex: 1 }
+      .intro .btn svg { width: 19px }
+      .intro p { font-size: .94rem }
+      .hero::before { background-position: center, 88% bottom }
+      .flight { width: 19vw; left: -2%; bottom: 426px }
+      .features { display: flex; flex-direction: column; gap: 24px }
+      .feature { display: grid; grid-template-columns: 46px 1fr; column-gap: 15px }
+      .feature h3 { margin: 0 0 5px }
+      .feature p { grid-column: 2 }
+      .feature a svg { display: inline-block }
+      .links .btn { flex-basis: 100% }
+      #download { padding: 22px }
+    }
+    @media (max-width: 365px) {
+      .brand { font-size: 1.12rem }
+      .brand img { width: 29px; height: 29px }
+      .nav .btn { font-size: .8rem; padding: 0 9px }
+      .nav .btn svg, .intro .btn:not(.primary) svg { display: none }
+      .intro .btn { padding-inline: 7px }
+      .intro .primary { flex: 1.15 }
+      .flight { display: none }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :root { scroll-behavior: auto }
+      *, *::before, *::after { transition: none !important }
+    }
+  </style>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24">
+      <path d="M1 18a11 11 0 0 1 22 0H1Z"/><path d="m5 4 3 5m11-5-3 5" stroke="currentColor" stroke-width="1.55"/>
+      <circle cx="7" cy="13.5" r="1.1" fill="#0063df"/><circle cx="17" cy="13.5" r="1.1" fill="#0063df"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8V6H5a2 2 0 0 1 0-4h13v4M3 4v15a2 2 0 0 0 2 2h15V10h-5a3 3 0 0 0 0 6h5"/><circle cx="15.5" cy="13" r=".65" fill="currentColor"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.3 7.7-2.6 6-6 2.6 2.6-6z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
+  </svg>
+  <a class="skip btn" href="#problem">Đến nội dung chính</a>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#problem" aria-label="TravelMate – Trang chủ"><img width="39" height="39" src="assets/icon.png" alt=""><span>Travel<span>Mate</span></span></a>
+      <nav id="navigation" aria-label="Điều hướng chính">
+        <a href="#problem" aria-current="location">Tổng quan</a>
+        <a href="#features">Tính năng</a>
+        <a href="#gallery">Giao diện</a>
+        <a href="#links">Tài nguyên</a>
+      </nav>
+      <a class="btn primary" href="https://github.com/Code-is-cheap-L01/TravelMate/releases/tag/v1.0.0" aria-haspopup="dialog" data-download><svg aria-hidden="true"><use href="#i-down"/></svg>Tải ứng dụng</a>
+      <button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Mở menu">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <section id="problem" class="hero" aria-labelledby="title">
+      <div class="wrap hero-inner">
+        <div class="intro">
+          <div class="badge"><svg aria-hidden="true"><use href="#i-compass"/></svg>Ứng dụng du lịch nhóm</div>
+          <h1 id="title">Đi cùng nhau,<span>vui trọn chuyến.</span></h1>
+          <p>TravelMate giúp cả nhóm cùng lên lịch trình, tìm đường đến từng điểm dừng và chia chi phí trong một ứng dụng.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/Code-is-cheap-L01/TravelMate/releases/tag/v1.0.0" aria-haspopup="dialog" data-download><svg class="android" aria-hidden="true"><use href="#i-android"/></svg>Tải cho Android</a>
+            <a class="btn" href="#gallery"><svg aria-hidden="true"><use href="#i-phone"/></svg>Xem giao diện</a>
           </div>
-          <span class="text-xl font-extrabold tracking-tight text-ink"
-            >Travel<span class="text-primary">Mate</span></span
-          >
-        </a>
-
-        <!-- Menu điều hướng -->
-        <nav
-          class="hidden md:flex items-center gap-8 text-sm font-medium text-ink-muted"
-        >
-          <a href="#problem" class="hover:text-primary transition">Bài toán</a>
-          <a href="#features" class="hover:text-primary transition"
-            >Tính năng MVP</a
-          >
-          <a href="#gallery" class="hover:text-primary transition">Giao diện</a>
-          <a href="#links" class="hover:text-primary transition"
-            >Tài nguyên dự án</a
-          >
-        </nav>
-
-        <!-- CTA Button -->
-        <a
-          href="https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=1-199&t=uRCwIO466Zq3vyqT-1"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm"
-        >
-          Xem Prototype
-        </a>
-      </div>
-    </header>
-
-    <!-- 1. HERO SECTION -->
-    <section
-      class="relative overflow-hidden bg-gradient-to-b from-primary-light/60 via-white to-white pt-14 pb-20 lg:pt-20 lg:pb-28"
-    >
-      <div
-        class="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center"
-      >
-        <div class="lg:col-span-7 space-y-6">
-          <div
-            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-xs font-semibold"
-          >
-            <span class="w-2 h-2 rounded-full bg-secondary"></span>
-            Đồ án Phát triển Ứng dụng Thiết bị Di động • Nhóm Code is cheap
-          </div>
-
-          <h1
-            class="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.15]"
-          >
-            Điều hành du lịch nhóm
-            <span class="text-primary">liền mạch</span> từ lịch trình đến chia
-            tiền.
-          </h1>
-
-          <p class="text-lg text-ink-muted leading-relaxed max-w-xl">
-            Giải quyết triệt để sự đứt gãy thông tin giữa
-            <strong>Lịch trình</strong>, <strong>Ngữ cảnh thực địa</strong> và
-            <strong>Quyết toán chi phí</strong> trong một ứng dụng duy nhất —
-            tối ưu cho thao tác nhanh dưới 10 giây khi đang di chuyển.
-          </p>
-
-          <div class="flex flex-wrap gap-3.5 pt-2">
-            <a
-              href="https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=1-199&t=uRCwIO466Zq3vyqT-1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3.5 rounded-xl transition shadow-md shadow-primary/20"
-            >
-              Trải nghiệm Figma Prototype
-              <svg
-                class="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2.2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
-            </a>
-            <a
-              href="#gallery"
-              class="inline-flex items-center justify-center gap-2 bg-white hover:bg-surface text-ink font-semibold px-6 py-3.5 rounded-xl border border-gray-200 transition"
-            >
-              Xem giao diện App
-            </a>
-          </div>
-
-          <div
-            class="grid grid-cols-3 gap-4 pt-4 max-w-md border-t border-gray-100"
-          >
-            <div>
-              <p class="text-2xl font-extrabold text-primary">&lt; 10s</p>
-              <p class="text-xs text-ink-muted">Ghi chi phí tại chỗ</p>
-            </div>
-            <div>
-              <p class="text-2xl font-extrabold text-secondary">-40%</p>
-              <p class="text-xs text-ink-muted">Số lần chuyển khoản</p>
-            </div>
-            <div>
-              <p class="text-2xl font-extrabold text-ink">100%</p>
-              <p class="text-xs text-ink-muted">Đồng bộ real-time</p>
-            </div>
-          </div>
+          <small>Phiên bản 1.0.0 &nbsp;·&nbsp; Tệp APK &nbsp;·&nbsp; 88,3 MB</small>
         </div>
-
-        <!-- App Preview Mockup -->
-        <div class="lg:col-span-5 flex justify-center">
-          <div
-            class="relative w-[280px] sm:w-[300px] bg-ink rounded-[2.6rem] p-3 shadow-2xl border-4 border-gray-800"
-          >
-            <div
-              class="w-24 h-5 bg-ink rounded-b-2xl mx-auto absolute top-3 left-1/2 -translate-x-1/2 z-10"
-            ></div>
-            <div
-              class="bg-white rounded-[2rem] overflow-hidden aspect-[9/19.5]"
-            >
-              <!-- Thay đường dẫn ảnh màn hình Tổng quan chuyến đi vào đây -->
-              <img
-                src="./assets/screenshots/live-trip/map.png"
-                alt="Bản đồ hành trình TravelMate"
-                class="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. PROBLEM & VALUE PROPOSITION -->
-    <section id="problem" class="py-20 bg-surface">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <span class="text-xs font-bold uppercase tracking-wider text-primary"
-            >Bài toán & Giá trị cốt lõi</span
-          >
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-ink mt-2">
-            Chấm dứt cảnh chuyển qua lại giữa 3 ứng dụng rời rạc
-          </h2>
-          <p class="text-ink-muted mt-3">
-            Nhóm bạn 3–8 người đi chơi ngắn ngày thường bị đứt gãy thông tin khi
-            phải vừa xem tin nhắn, vừa mở bản đồ, vừa nhập bảng tính chia tiền.
-          </p>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-8">
-          <!-- Trước khi có TravelMate -->
-          <div class="bg-white p-7 rounded-2xl border border-red-100 shadow-sm">
-            <div
-              class="inline-flex items-center gap-2 text-sm font-bold text-[#ED3241] bg-[#FFE2E5] px-3 py-1 rounded-lg mb-5"
-            >
-              Cách tổ chức cũ: Chat + Maps + Splitwise
-            </div>
-            <ul class="space-y-4 text-sm text-ink-muted">
-              <li class="flex gap-3">
-                <span class="text-[#ED3241] font-bold">✕</span>
-                <span
-                  ><strong>Dữ liệu tách rời:</strong> Bàn bạc trên
-                  Zalo/Messenger rất dễ trôi tin nhắn, liên tục hỏi
-                  <em>"Giờ đi đâu tiếp?"</em>.</span
-                >
-              </li>
-              <li class="flex gap-3">
-                <span class="text-[#ED3241] font-bold">✕</span>
-                <span
-                  ><strong>Gõ lặp lại nhiều lần:</strong> Đã chốt trên chat, lại
-                  mở Maps tìm đường rồi mở app khác gõ lại tên quán để chia
-                  tiền.</span
-                >
-              </li>
-              <li class="flex gap-3">
-                <span class="text-[#ED3241] font-bold">✕</span>
-                <span
-                  ><strong>Ám ảnh đối chiếu nợ cuối chuyến:</strong> Ngại ghi
-                  bill tại chỗ dẫn đến quên khoản chi, mất hàng giờ tính nợ
-                  chéo.</span
-                >
-              </li>
-            </ul>
-          </div>
-
-          <!-- Với TravelMate -->
-          <div
-            class="bg-white p-7 rounded-2xl border-2 border-primary/20 shadow-sm relative"
-          >
-            <div
-              class="inline-flex items-center gap-2 text-sm font-bold text-primary bg-primary-light px-3 py-1 rounded-lg mb-5"
-            >
-              Với TravelMate: Chuỗi ngữ cảnh liền mạch
-            </div>
-            <ul class="space-y-4 text-sm text-ink">
-              <li class="flex gap-3">
-                <span class="text-secondary font-bold">✓</span>
-                <span
-                  ><strong>Một nguồn chân lý duy nhất:</strong> Cả nhóm cùng xem
-                  và cập nhật chung một lịch trình đồng bộ theo thời gian
-                  thực.</span
-                >
-              </li>
-              <li class="flex gap-3">
-                <span class="text-secondary font-bold">✓</span>
-                <span
-                  ><strong>Tự động liên kết ngữ cảnh:</strong> Lịch trình → Địa
-                  điểm → Chi phí → Người thụ hưởng tự động nối với nhau chỉ với
-                  1 chạm.</span
-                >
-              </li>
-              <li class="flex gap-3">
-                <span class="text-secondary font-bold">✓</span>
-                <span
-                  ><strong>Quyết toán tối ưu nợ:</strong> Thuật toán tự động bù
-                  trừ công nợ ròng, rút gọn tối đa số lần chuyển khoản cuối
-                  chuyến.</span
-                >
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. FEATURE HIGHLIGHTS (MVP) -->
-    <section id="features" class="py-20 bg-white">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <span
-            class="text-xs font-bold uppercase tracking-wider text-secondary"
-            >Tính năng MVP cốt lõi</span
-          >
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-ink mt-2">
-            Quy trình vận hành 4 bước khép kín
-          </h2>
-        </div>
-
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div
-            class="p-6 rounded-2xl bg-surface border border-gray-100 hover:border-primary/40 transition"
-          >
-            <div
-              class="w-11 h-11 rounded-xl bg-primary-light text-primary font-extrabold flex items-center justify-center mb-4"
-            >
-              01
-            </div>
-            <h3 class="text-lg font-bold text-ink mb-2">
-              Lập Lịch Trình Cộng Tác
-            </h3>
-            <p class="text-sm text-ink-muted leading-relaxed">
-              Cả nhóm cùng thêm, sắp xếp chặng đi theo ngày trên bảng thời gian
-              chung với cơ chế đồng bộ tức thì.
-            </p>
-          </div>
-
-          <div
-            class="p-6 rounded-2xl bg-surface border border-gray-100 hover:border-primary/40 transition"
-          >
-            <div
-              class="w-11 h-11 rounded-xl bg-primary-light text-primary font-extrabold flex items-center justify-center mb-4"
-            >
-              02
-            </div>
-            <h3 class="text-lg font-bold text-ink mb-2">
-              Dẫn Dắt Live Trip Mode
-            </h3>
-            <p class="text-sm text-ink-muted leading-relaxed">
-              Nhận diện thời gian & GPS để đẩy chặng kế tiếp (Next Activity) lên
-              đầu, tích hợp nút mở Google Maps 1 chạm.
-            </p>
-          </div>
-
-          <div
-            class="p-6 rounded-2xl bg-surface border border-gray-100 hover:border-primary/40 transition"
-          >
-            <div
-              class="w-11 h-11 rounded-xl bg-secondary/15 text-secondary font-extrabold flex items-center justify-center mb-4"
-            >
-              03
-            </div>
-            <h3 class="text-lg font-bold text-ink mb-2">Ghi Chi Phí Tại Chỗ</h3>
-            <p class="text-sm text-ink-muted leading-relaxed">
-              Nhập khoản chi dưới 10 giây, hỗ trợ chia đều hoặc tùy chỉnh từng
-              thành viên, lưu được ngay cả khi mất sóng 4G.
-            </p>
-          </div>
-
-          <div
-            class="p-6 rounded-2xl bg-surface border border-gray-100 hover:border-primary/40 transition"
-          >
-            <div
-              class="w-11 h-11 rounded-xl bg-secondary/15 text-secondary font-extrabold flex items-center justify-center mb-4"
-            >
-              04
-            </div>
-            <h3 class="text-lg font-bold text-ink mb-2">
-              Quyết Toán Tối Ưu Nợ
-            </h3>
-            <p class="text-sm text-ink-muted leading-relaxed">
-              Tự động bù trừ công nợ ròng (ví dụ gom 5 khoản chi còn 3 giao
-              dịch), giải quyết dứt điểm tiền nong dưới 3 phút.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. UI SCREEN GALLERY -->
-    <section id="gallery" class="py-20 bg-surface">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <span class="text-xs font-bold uppercase tracking-wider text-primary"
-            >UI Screen Gallery</span
-          >
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-ink mt-2">
-            Giao diện tinh gọn, rõ ràng ngoài thực địa
-          </h2>
-          <p class="text-ink-muted mt-3">
-            Thiết kế tối giản trên nền sáng giúp dễ đọc dưới trời nắng và thao
-            tác nhanh bằng một tay.
-          </p>
-        </div>
-
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <!-- Màn hình 1 -->
-          <div class="flex flex-col items-center">
-            <div
-              class="w-full max-w-[240px] bg-ink rounded-[2rem] p-2.5 shadow-lg"
-            >
-              <div
-                class="bg-white rounded-[1.5rem] overflow-hidden aspect-[9/19.5]"
-              >
-                <img
-                  src="./assets/screenshots/live-trip/timeline.png"
-                  alt="Lịch trình chuyến đi"
-                  class="w-full h-full object-cover"
-                />
+        <svg class="flight" aria-hidden="true" viewBox="0 0 208 106">
+          <path d="M3 87C42 97 92 93 104 63C117 29 73 23 75 51C78 84 140 76 167 36" stroke-dasharray="5 7" stroke-width="2" opacity=".64"/>
+          <path d="m153 19 50-13-27 46-3-23-20-10Z" stroke-linejoin="round" fill="currentColor"/>
+          <path d="M173 29 197 11" stroke="white" stroke-width="2.2"/>
+          <path d="m172 31-3 12 6-5" fill="#0053ac" stroke="none"/>
+        </svg>
+        <div class="showcase">
+          <div class="phone">
+            <div class="display">
+              <div class="status" aria-hidden="true">9:41
+                <svg viewBox="0 0 53 12">
+                  <path d="M0 7h2v4H0zm3.5-2h2v6h-2zM7 3h2v8H7zm3.5-2h2v10h-2zM16 4q7-7 15 0l-7.5 7Z"/>
+                  <rect x="34" y="1" width="16" height="10" rx="2.5" stroke="currentColor" stroke-width=".9" fill="none"/><rect x="35.5" y="2.5" width="13" height="7" rx="1.5"/><rect x="51" y="4" width="1.6" height="4" rx=".8"/>
+                </svg>
               </div>
+              <img src="docs/ui/phase-4b/screens/home.png" alt="Trang chủ TravelMate với chuyến đi Đà Nẵng, điểm tiếp theo là Cầu Rồng lúc 9 giờ." width="375" height="812" fetchpriority="high">
             </div>
-            <h3 class="font-bold text-ink mt-4">Lịch trình chuyến đi</h3>
-            <p class="text-xs text-ink-muted text-center mt-1">
-              Xem giờ đến và tiến độ từng điểm dừng
-            </p>
           </div>
-
-          <!-- Màn hình 2 -->
-          <div class="flex flex-col items-center">
-            <div
-              class="w-full max-w-[240px] bg-ink rounded-[2rem] p-2.5 shadow-lg"
-            >
-              <div
-                class="bg-white rounded-[1.5rem] overflow-hidden aspect-[9/19.5]"
-              >
-                <img
-                  src="./assets/screenshots/expenses/04_chi_phi_va_no.png"
-                  alt="Sổ quỹ nhóm"
-                  class="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-            <h3 class="font-bold text-ink mt-4">Sổ quỹ nhóm</h3>
-            <p class="text-xs text-ink-muted text-center mt-1">
-              Theo dõi tổng chi và số tiền từng thành viên còn nợ
-            </p>
+          <div class="float synced">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19H6a5 5 0 0 1-.6-10A7 7 0 0 1 19 10a4.5 4.5 0 0 1-.5 9H17M9 14l2.5 2.5L16 12"/></svg>Đã đồng bộ
           </div>
-
-          <!-- Màn hình 3 -->
-          <div class="flex flex-col items-center">
-            <div
-              class="w-full max-w-[240px] bg-ink rounded-[2rem] p-2.5 shadow-lg"
-            >
-              <div
-                class="bg-white rounded-[1.5rem] overflow-hidden aspect-[9/19.5]"
-              >
-                <img
-                  src="./assets/screenshots/expenses/02_ghi_chi_nhanh.png"
-                  alt="Chia tiền linh hoạt"
-                  class="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-            <h3 class="font-bold text-ink mt-4">Chia tiền linh hoạt</h3>
-            <p class="text-xs text-ink-muted text-center mt-1">
-              Chia đều hoặc tùy chỉnh, tự động cảnh báo lệch tiền
-            </p>
-          </div>
-
-          <!-- Màn hình 4 -->
-          <div class="flex flex-col items-center">
-            <div
-              class="w-full max-w-[240px] bg-ink rounded-[2rem] p-2.5 shadow-lg"
-            >
-              <div
-                class="bg-white rounded-[1.5rem] overflow-hidden aspect-[9/19.5]"
-              >
-                <img
-                  src="./assets/screenshots/expenses/05_vietqr_offline.png"
-                  alt="Mã VietQR để thanh toán"
-                  class="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-            <h3 class="font-bold text-ink mt-4">Thanh toán bằng VietQR</h3>
-            <p class="text-xs text-ink-muted text-center mt-1">
-              Tạo mã chuyển khoản ngay cả khi ngoại tuyến
-            </p>
+          <div class="float split">
+            <span class="tile"><svg aria-hidden="true"><use href="#i-wallet"/></svg></span>
+            <div><small>Chia đều 2 người</small>46.000đ / người</div>
           </div>
         </div>
       </div>
     </section>
-
-    <!-- 5. PROJECT LINKS (CTA) -->
-    <section id="links" class="py-20 bg-white">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6">
-        <div
-          class="bg-gradient-to-br from-primary to-[#0050B8] rounded-3xl p-8 sm:p-12 text-center text-white shadow-xl"
-        >
-          <h2 class="text-2xl sm:text-3xl font-extrabold">
-            Khám phá toàn bộ thiết kế & tài liệu TravelMate
-          </h2>
-          <p
-            class="text-primary-light/90 mt-3 max-w-xl mx-auto text-sm sm:text-base"
-          >
-            Trải nghiệm luồng tương tác thực tế trên Figma Prototype hoặc xem
-            chi tiết quy trình nghiên cứu UI/UX của nhóm trên Behance.
-          </p>
-
-          <div class="flex flex-wrap justify-center gap-4 mt-8">
-            <a
-              href="https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=1-199&t=uRCwIO466Zq3vyqT-1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 bg-white text-primary hover:bg-primary-light font-bold px-6 py-3.5 rounded-xl transition shadow-sm"
-            >
-              Mở Figma Prototype
-            </a>
-
-            <!-- Thay dấu # bằng link Behance Case Study khi task #14 hoàn thành -->
-            <a
-              href="https://www.behance.net/gallery/258699167/TravelMate"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-bold px-6 py-3.5 rounded-xl transition"
-            >
-              Xem Behance Case Study
-            </a>
-          </div>
+    <section id="features" class="wrap features" aria-label="Tính năng">
+      <article class="feature">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2.5 2.5L16 13"/></svg></div>
+        <h3><a href="#gallery" data-screen="1">Lịch trình chung<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></h3>
+        <p>Mời bạn bè bằng mã hoặc liên kết. Cả nhóm cùng xem các điểm dừng theo ngày và giờ.</p>
+      </article>
+      <article class="feature">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zm6-3v15m8-12v15"/></svg></div>
+        <h3><a href="#gallery" data-screen="2">Bản đồ hành trình<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></h3>
+        <p>Xem điểm đến tiếp theo, mở chỉ đường và đánh dấu những nơi cả nhóm đã ghé qua.</p>
+      </article>
+      <article class="feature">
+        <div class="tile"><svg aria-hidden="true"><use href="#i-wallet"/></svg></div>
+        <h3><a href="#gallery" data-screen="3">Ghi chi phí nhanh<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></h3>
+        <p>Ghi khoản chi ngay tại điểm dừng. Khi mất mạng, ứng dụng lưu trên máy và gửi lại khi có kết nối.</p>
+      </article>
+      <article class="feature">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <h3><a href="#gallery" data-screen="4">Chia tiền rõ ràng<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></h3>
+        <p>Biết ai cần trả cho ai và bao nhiêu sau khi bù trừ. Tạo mã VietQR để bạn bè chuyển khoản.</p>
+      </article>
+    </section>
+    <section class="section" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <div class="eyebrow">Giao diện ứng dụng</div>
+        <h2 id="gallery-title">Một ngày ở Đà Nẵng cùng TravelMate</h2>
+        <p>Khám phá bản giao diện mới qua chuyến đi mẫu. Chọn ảnh ở giữa để phóng to.</p>
+        <div class="tabs" role="group" aria-label="Chọn màn hình">
+          <button aria-pressed="true" data-src="docs/ui/phase-4b/screens/home.png" data-caption="Xem ngay điểm dừng tiếp theo và các khoản chi gần nhất của nhóm.">Trang chủ</button>
+          <button aria-pressed="false" data-src="docs/ui/phase-6/itinerary.png" data-caption="Chọn ngày để xem các chặng. Cả nhóm hẹn nhau tại Cầu Rồng lúc 9 giờ.">Lịch trình</button>
+          <button aria-pressed="false" data-src="docs/ui/map-icon/map-city.png" data-caption="Chạm vào ghim Cầu Rồng trên bản đồ để xem chi tiết hoặc mở chỉ đường.">Bản đồ</button>
+          <button aria-pressed="false" data-src="docs/ui/phase-6/split.png" data-caption="Chọn người trả và người cùng chia. Khoản chi 81.000đ được chia thành hai phần 40.500đ.">Ghi chi</button>
+          <button aria-pressed="false" data-src="docs/ui/phase-6/balances.png" data-caption="Sau khi Linh trả trước, Minh Anh cần chuyển lại cho Linh 40.500đ.">Quyết toán</button>
         </div>
+        <div class="carousel" role="group" aria-label="Ảnh ứng dụng">
+          <button class="round" id="previous" aria-label="Ảnh trước"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-arrow"/></svg></button>
+          <button class="side left" tabindex="-1" aria-label="Xem ảnh trước"><img loading="lazy" alt=""></button>
+          <div class="phone">
+            <button class="display" id="enlarge" aria-label="Phóng to ảnh" aria-haspopup="dialog">
+              <img loading="lazy" id="screen" src="docs/ui/phase-4b/screens/home.png" alt="Trang chủ" width="375" height="812">
+            </button>
+          </div>
+          <button class="side right" tabindex="-1" aria-label="Xem ảnh tiếp"><img loading="lazy" alt=""></button>
+          <button class="round" id="next" aria-label="Ảnh tiếp"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
+        <p id="caption" aria-live="polite" aria-atomic="true"></p>
       </div>
     </section>
-
-    <!-- FOOTER -->
-    <footer class="border-t border-gray-100 py-8 bg-surface">
-      <div
-        class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-ink-muted"
-      >
-        <div class="font-semibold text-ink">
-          Travel<span class="text-primary">Mate</span> — Nhóm Code is cheap
-        </div>
-        <div>Môn học: Phát triển Ứng dụng Thiết bị Di động • 2026</div>
+    <section id="links" class="section wrap" aria-labelledby="resources-title">
+      <div class="eyebrow">Tài nguyên dự án</div>
+      <h2 id="resources-title">Tìm hiểu thêm về TravelMate</h2>
+      <p>Khám phá bản thiết kế, quá trình phát triển và mã nguồn của nhóm Code is cheap.</p>
+      <div class="links">
+        <a class="btn" href="https://www.figma.com/design/CZABZnP40F3PHmhCYVFLZY/Figma-Design-TravelMate?node-id=1-199&amp;t=uRCwIO466Zq3vyqT-1" target="_blank" rel="noopener noreferrer">Thiết kế Figma <svg aria-hidden="true" style="transform:rotate(-45deg)"><use href="#i-arrow"/></svg></a>
+        <a class="btn" href="https://www.behance.net/gallery/258699167/TravelMate" target="_blank" rel="noopener noreferrer">Dự án Behance <svg aria-hidden="true" style="transform:rotate(-45deg)"><use href="#i-arrow"/></svg></a>
+        <a class="btn" href="https://github.com/Code-is-cheap-L01/TravelMate" target="_blank" rel="noopener noreferrer">Mã nguồn GitHub <svg aria-hidden="true" style="transform:rotate(-45deg)"><use href="#i-arrow"/></svg></a>
       </div>
-    </footer>
-  </body>
+      <a class="feedback" href="https://github.com/Code-is-cheap-L01/TravelMate/issues" target="_blank" rel="noopener noreferrer">Góp ý hoặc báo lỗi trên GitHub ↗</a>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <a class="brand" href="#problem"><img src="assets/icon.png" alt="" width="31" height="31"><span>Travel<span>Mate</span></span></a>
+      <span>Phát triển Ứng dụng Thiết bị Di động · Nhóm Code is cheap · 2026</span>
+    </div>
+  </footer>
+
+  <dialog id="download" aria-labelledby="download-title">
+    <button class="round close" aria-label="Đóng"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    <img src="assets/icon.png" width="60" height="60" alt="">
+    <h2 id="download-title">TravelMate cho Android</h2>
+    <p>Phiên bản 1.0.0 · APK · 88,3 MB</p>
+    <ol>
+      <li>Tải tệp APK từ GitHub về điện thoại Android.</li>
+      <li>Mở tệp đã tải và làm theo hướng dẫn cài đặt trên điện thoại.</li>
+      <li>Mở TravelMate để đăng nhập hoặc tạo tài khoản khách.</li>
+    </ol>
+    <p>Giao diện mới trên trang này chưa có trong bản 1.0.0.</p>
+    <a class="btn primary" style="margin-top:20px" href="https://github.com/Code-is-cheap-L01/TravelMate/releases/download/v1.0.0/TravelMate-release-1.0.0.apk"><svg aria-hidden="true"><use href="#i-down"/></svg>Tải APK 1.0.0</a>
+    <a class="feedback" href="https://github.com/Code-is-cheap-L01/TravelMate/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Xem thông tin bản phát hành ↗</a>
+  </dialog>
+  <dialog id="zoom" aria-label="Xem ảnh giao diện">
+    <button class="round close" aria-label="Đóng ảnh"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    <img alt="">
+  </dialog>
+
+  <script>
+    const menu = document.querySelector('#menu')
+    const navigation = document.querySelector('#navigation')
+    const anchors = [...navigation.querySelectorAll('a')]
+    const sections = anchors.map(link => document.querySelector(link.hash))
+    function showMenu(open) {
+      navigation.classList.toggle('open', open)
+      menu.setAttribute('aria-expanded', String(open))
+      menu.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu')
+    }
+    menu.onclick = event => {
+      const open = !navigation.classList.contains('open')
+      showMenu(open)
+      if (open && event.detail === 0) anchors[0].focus()
+    }
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) showMenu(false)
+    })
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && navigation.classList.contains('open')) {
+        showMenu(false)
+        menu.focus()
+      }
+    })
+    function updateNav() {
+      const atEnd = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1
+      const threshold = document.querySelector('header').offsetHeight + 48
+      const visible = sections.filter(section => section.getBoundingClientRect().top <= threshold)
+      const active = atEnd ? anchors.length - 1 : Math.max(0, visible.length - 1)
+      anchors.forEach((link, index) => {
+        if (index === active) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      })
+    }
+    window.addEventListener('scroll', updateNav, { passive: true })
+    window.addEventListener('resize', updateNav)
+    updateNav()
+
+    const tabs = [...document.querySelectorAll('.tabs button')]
+    const screenImage = document.querySelector('#screen')
+    const zoom = document.querySelector('#zoom')
+    const largeImage = zoom.querySelector('img')
+    let current = 0
+    function showScreen(index) {
+      current = (index + tabs.length) % tabs.length
+      const tab = tabs[current]
+      tabs.forEach(item => item.setAttribute('aria-pressed', String(item === tab)))
+      screenImage.src = largeImage.src = tab.dataset.src
+      screenImage.alt = largeImage.alt = 'TravelMate – ' + tab.textContent
+      document.querySelector('.left img').src = tabs.at(current - 1).dataset.src
+      document.querySelector('.right img').src = tabs[(current + 1) % tabs.length].dataset.src
+      document.querySelector('#caption').textContent = tab.dataset.caption
+    }
+    tabs.forEach((tab, i) => tab.onclick = () => showScreen(i))
+    document.querySelectorAll('[data-screen]').forEach(link => {
+      link.onclick = () => showScreen(Number(link.dataset.screen))
+    })
+    document.querySelector('#previous').onclick = document.querySelector('.left').onclick = () => showScreen(current - 1)
+    document.querySelector('#next').onclick = document.querySelector('.right').onclick = () => showScreen(current + 1)
+    const enlarge = document.querySelector('#enlarge')
+    enlarge.onclick = () => zoom.showModal()
+    let startX
+    enlarge.addEventListener('touchstart', event => {
+      startX = event.touches.length === 1 ? event.touches[0].clientX : null
+    }, { passive: true })
+    enlarge.addEventListener('touchend', event => {
+      if (startX == null) return
+      const distance = event.changedTouches[0].clientX - startX
+      if (Math.abs(distance) > 45) {
+        event.preventDefault()
+        showScreen(current + (distance < 0 ? 1 : -1))
+      }
+    }, { passive: false })
+    document.addEventListener('keydown', event => {
+      if (!zoom.open && !event.target.closest('#gallery')) return
+      if (event.key === 'ArrowLeft') showScreen(current - 1)
+      if (event.key === 'ArrowRight') showScreen(current + 1)
+    })
+    showScreen(0)
+
+    document.querySelectorAll('[data-download]').forEach(link => {
+      link.onclick = event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || !HTMLDialogElement.prototype.showModal) return
+        event.preventDefault()
+        document.querySelector('#download').showModal()
+      }
+    })
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.querySelector('.close').onclick = () => dialog.close()
+      dialog.onclick = event => {
+        if (event.target === dialog) {
+          const rect = dialog.getBoundingClientRect()
+          if (dialog === zoom || event.clientX < rect.left || event.clientX > rect.right ||
+              event.clientY < rect.top || event.clientY > rect.bottom) dialog.close()
+        }
+      }
+    })
+  </script>
+</body>
 </html>

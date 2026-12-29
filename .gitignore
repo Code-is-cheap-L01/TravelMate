@@ -25,3 +25,5 @@ firebase-debug*.log
 # Local delivery archives and editing notes
 *.zip
 /HUONG_DAN_HOAN_THIEN_BAO_CAO.md
+
+presentation/
